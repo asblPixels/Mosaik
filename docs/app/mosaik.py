@@ -484,6 +484,12 @@ class Carvers:
         """Vérifie qu'un bloc ressemble à des données JPEG compressées."""
         if not data or data.count(0) > len(data) * 0.6 or looks_like_header(data[:16]):
             return False
+        # Les données JPEG compressées contiennent un « FF 00 » (octet d'échappement)
+        # environ tous les 256 octets ; des données quelconques presque jamais.
+        end = data.find(b"\xff\xd9")
+        span = data if end == -1 else data[:end]
+        if (len(span) >= 2048 or end != -1) and span.count(b"\xff\x00") < len(span) // 4096 + 1:
+            return False
         i = data.find(b"\xff")
         rst = expect_rst
         while i != -1 and i + 1 < len(data):
