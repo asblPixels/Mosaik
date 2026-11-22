@@ -1,9 +1,9 @@
-name: Windows .exe
+name: Release (Windows .exe + Linux)
 
 on:
   push:
     branches: [main]
-    paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", ".github/workflows/release.yml"]
+    paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", "install.sh", "scripts/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +48,17 @@ jobs:
           Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue
           Stop-Process -Id $p.Id -Force
           if ($r.StatusCode -ne 200 -or $f.StatusCode -ne 200) { exit 1 }
+      - name: Paquet Linux (sources prêtes à installer)
+        shell: bash
+        run: |
+          D="Mosaik-linux"
+          mkdir -p "pkg/$D/turbo" "pkg/$D/scripts"
+          cp mosaik.py ui.html install.sh uninstall.sh LICENSE README.md README.fr.md CHANGELOG.md "pkg/$D/"
+          cp turbo/*.py "pkg/$D/turbo/"
+          cp -r assets packaging "pkg/$D/"
+          cp scripts/install-linux.sh "pkg/$D/scripts/"
+          tar -C pkg -czf "dist/$D.tar.gz" "$D"
+          ls -la dist
       - name: Publier la release
         shell: bash
         env:
@@ -59,11 +70,11 @@ jobs:
           import re
           s = open("CHANGELOG.md", encoding="utf-8").read()
           m = re.search(r"\n## \[[0-9][^\n]*\n(.*?)(?=\n## \[|\Z)", s, re.S)
-          print((m.group(1).strip() if m else "") + "\n\n**Windows** : téléchargez `Mosaik.exe` et double-cliquez (Windows demande l'autorisation administrateur, nécessaire pour lire un disque).\n**En ligne** : https://asblpixels.github.io/Mosaik/")
+          print((m.group(1).strip() if m else "") + "\n\n**Windows** : téléchargez `Mosaik.exe` et double-cliquez (Windows demande l'autorisation administrateur, nécessaire pour lire un disque).\n**Linux** : téléchargez `Mosaik-linux.tar.gz`, puis `tar xzf Mosaik-linux.tar.gz && cd Mosaik-linux && sh install.sh` (Python 3.8+ requis, aucune autre dépendance).\n**En ligne** : https://asblpixels.github.io/Mosaik/")
           PY
           )
           if gh release view "$V" >/dev/null 2>&1; then
-            gh release upload "$V" dist/Mosaik.exe --clobber
+            gh release upload "$V" dist/Mosaik.exe dist/Mosaik-linux.tar.gz --clobber
           else
-            gh release create "$V" dist/Mosaik.exe --title "Mosaïk ${{ steps.v.outputs.version }}" --notes "$NOTES" --latest
+            gh release create "$V" dist/Mosaik.exe dist/Mosaik-linux.tar.gz --title "Mosaïk ${{ steps.v.outputs.version }}" --notes "$NOTES" --latest
           fi
