@@ -10,6 +10,10 @@ sys.path.insert(0, ROOT)
 from turbo import repair_runner as rr  # noqa: E402
 from turbo.dense_logger import DenseLogger  # noqa: E402
 
+if os.name == "nt":  # les outils fsck (e2fsck, xfs_repair…) et leurs simulations shell sont propres à Linux
+    print("OK (test réservé à Linux)")
+    sys.exit(0)
+
 tmp = tempfile.mkdtemp(prefix="mosaik_repair_")
 for name in ("e2fsck", "fsck.fat", "xfs_repair"):
     path = os.path.join(tmp, name)
