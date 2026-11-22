@@ -57,7 +57,13 @@ jobs:
           cp turbo/*.py "pkg/$D/turbo/"
           cp -r assets packaging "pkg/$D/"
           cp scripts/install-linux.sh "pkg/$D/scripts/"
+          # Le runner Windows extrait le dépôt en CRLF : fins de ligne Linux obligatoires (shebangs, sh)
+          find "pkg/$D" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.html' -o -name '*.md' \
+            -o -name '*.desktop' -o -name '*.svg' -o -name '*.txt' -o -name 'LICENSE' \) -exec sed -i 's/\r$//' {} +
+          chmod +x "pkg/$D/mosaik.py" "pkg/$D/install.sh" "pkg/$D/uninstall.sh" "pkg/$D/scripts/install-linux.sh"
+          if grep -rlI $'\r' "pkg/$D" --include='*.sh' --include='*.py'; then echo "CRLF restant"; exit 1; fi
           tar -C pkg -czf "dist/$D.tar.gz" "$D"
+          tar -tvzf "dist/$D.tar.gz" | grep -E 'install.sh|mosaik.py$'   # contrôle des droits d'exécution
           ls -la dist
       - name: Publier la release
         shell: bash

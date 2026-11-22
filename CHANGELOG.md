@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux package** attached to each release: `Mosaik-linux.tar.gz` (sources ready to install with `sh install.sh`, Python 3.8+ only).
 
 ### Fixed
+- Linux package: Unix line endings and executable permissions (the first upload, built on the Windows runner, had CRLF line endings and `install.sh` failed).
 - The Linux (`install.sh`) and Windows (`install-windows.ps1`) installers now copy the `turbo/` package: the **Organise & search** mode and `mosaik turbo` failed with `No module named 'turbo'` after installation.
 
 ## [3.0.0] - 2026-11-22 — Organise & search (Mosaïk Turbo)
