@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2.2.0"
+VERSION = "3.0.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -1307,10 +1307,15 @@ class Job:
             if PRIORITY[state] >= PRIORITY[self.cells[i]]:
                 self.cells[i] = state
 
-    def say(self, msg):
+    def say(self, msg, status=None, module="CARVE"):
+        """Journal compact : [HH:MM:SS] [STATUT] [MODULE] message."""
+        if status is None:
+            low = msg.lower()
+            status = ("ERR" if low.startswith("erreur") else "FIX" if low.startswith("recollé")
+                      else "WARN" if ("arrêt" in low or "abîmée" in low) else "OK")
         stamp = datetime.datetime.now().strftime("%H:%M:%S")
         with self.lock:
-            self.log.append("%s  %s" % (stamp, msg))
+            self.log.append("[%s] [%-4s] [%s] %s" % (stamp, status, module, msg))
             self.log = self.log[-200:]
 
     def status(self, since=0):
@@ -1695,6 +1700,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"version": VERSION, "root": is_admin(), "windows": WINDOWS,
                                     "out": DEFAULT_OUT, "families": FAMILIES,
                                     "tsk": tsk_available(), "tsk_hint": tsk_install_hint()})
+        if u.path == "/api/turbo/status":
+            return self._send(200, TURBO.status() if TURBO else {"phase": "attente", "running": False, "log": []})
+        if u.path == "/api/turbo/search":
+            return self._send(*turbo_search(q))
+        if u.path == "/api/turbo/report":
+            p = (TURBO.reports or {}).get("html") if TURBO else None
+            if p and os.path.exists(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            return self._send(404, "Aucun rapport", "text/plain; charset=utf-8")
         if u.path == "/api/devices":
             return self._send(200, list_devices())
         if u.path == "/api/status":
@@ -1723,6 +1738,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"erreur": "requête invalide"})
         if u.path == "/api/start":
             return self._send(*start_job(body))
+        if u.path == "/api/turbo/start":
+            return self._send(*turbo_start(body))
+        if u.path == "/api/turbo/stop":
+            if TURBO:
+                TURBO.stop()
+            return self._send(200, {"ok": True})
+        if u.path == "/api/turbo/open":
+            from turbo.index_locator import locate_and_open
+            return self._send(200, {"ok": bool(locate_and_open(body.get("path") or ""))})
         if u.path == "/api/quit":
             JOB.stop_flag = True
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()
@@ -1732,6 +1756,62 @@ class Handler(BaseHTTPRequestHandler):
             JOB.say("Arrêt demandé…")
             return self._send(200, {"ok": True})
         return self._send(404, {"erreur": "inconnu"})
+
+
+TURBO = None          # exécution « Organiser & rechercher » en cours ou terminée
+
+
+def turbo_start(cfg):
+    global TURBO
+    if TURBO and TURBO.running:
+        return 409, {"erreur": "Un tri est déjà en cours."}
+    src = (cfg.get("source") or "").strip()
+    dest = os.path.expanduser((cfg.get("dest") or "").strip() or os.path.join(DEFAULT_OUT, "Tri"))
+    if not src or not (os.path.exists(src) or "://" in src or src.startswith("//")):
+        return 400, {"erreur": "Source introuvable : %s" % src}
+    if os.path.exists(src) and not os.path.isdir(src) and same_physical_device(src, dest):
+        return 400, {"erreur": "La destination est sur le support à traiter : choisissez un autre disque."}
+    try:
+        os.makedirs(dest, exist_ok=True)
+    except OSError as e:
+        return 400, {"erreur": "Destination impossible : %s" % e}
+    from turbo.pipeline import TurboRun
+    from turbo.sector_reader import parse_offset
+    from turbo.dense_logger import DenseLogger
+    c = {"source": src, "dest": dest, "move": bool(cfg.get("move")) and os.path.isdir(src),
+         "key": cfg.get("key") or None, "include_deleted": cfg.get("include_deleted", True),
+         "check": bool(cfg.get("check")), "repair": bool(cfg.get("repair")),
+         "force_sectors": bool(cfg.get("force_sectors")), "sector_size": int(cfg.get("sector_size") or 512),
+         "offset_start": parse_offset(str(cfg.get("offset_start") or "0")) or 0,
+         "offset_end": parse_offset(str(cfg["offset_end"])) if cfg.get("offset_end") else None,
+         "retries": int(cfg.get("retries") or 1), "map_path": cfg.get("map_path") or None,
+         "retry_bad_only": bool(cfg.get("retry_bad_only")), "carve": cfg.get("carve", True),
+         "workers": int(cfg["workers"]) if cfg.get("workers") else None}
+    log = DenseLogger("TURBO", file=os.path.join(dest, "mosaik.log"))
+    TURBO = TurboRun(c, logger=log)
+
+    def go():
+        try:
+            TURBO.run()
+        finally:
+            chown_tree(dest, OWNER)
+    threading.Thread(target=go, daemon=True).start()
+    return 200, {"ok": True, "dest": dest}
+
+
+def turbo_search(q):
+    from turbo.index_locator import Index
+    from turbo.pipeline import INDEX_NAME
+    dest = (q.get("dest") or [""])[0] or (TURBO.cfg["dest"] if TURBO else "")
+    db = os.path.join(dest, INDEX_NAME)
+    if not dest or not os.path.exists(db):
+        return 404, {"erreur": "Aucun index dans ce dossier. Lancez d'abord un tri."}
+    idx = Index(db)
+    try:
+        res = idx.search((q.get("q") or [""])[0], limit=200)
+    finally:
+        idx.close()
+    return 200, {"results": res, "dest": dest}
 
 
 def start_job(cfg):
@@ -1904,6 +1984,10 @@ def relaunch_as_root(argv):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "turbo":       # mosaik turbo run|search|open …
+        sys.path.insert(0, HERE)
+        from turbo.cli import main as turbo_main
+        sys.exit(turbo_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(prog="mosaik", description="%s — récupération visuelle de fichiers" % APP)
     ap.add_argument("--cli", metavar="SOURCE", help="mode texte : disque, partition ou image à analyser")
     ap.add_argument("--sortie", metavar="DOSSIER", help="dossier où enregistrer les fichiers")

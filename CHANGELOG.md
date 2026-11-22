@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-22 — Organise & search (Mosaïk Turbo)
+
+### Added
+- New **Organise & search** mode and `mosaik turbo` command (`run`, `search`, `open`), package `turbo/`:
+  - `dense_logger` (one line = one event: OK, FIX, DUP, WARN, ERR), `perf` (adaptive parallelism by CPU, RAM and medium),
+  - `crypto_lock` (read-only unlock of LUKS, BitLocker, VeraCrypt; locked volumes reported without blocking),
+  - `mounter` (read-only mounts: local devices, images via loop, LVM, SMB/CIFS, NFS, SFTP),
+  - `fs_universal` (filesystem switch: mount → TSK / 7-Zip extraction → sector reading; built-in Commodore 64 .d64 reader),
+  - `repair_runner` (fsck tools with timeout, non-modifying by default, repair refused on devices),
+  - `sector_reader` (sector reads 512/4096/65536, offsets, retries, ddrescue-compatible .map resume),
+  - `classifier` (magic-byte identification, extension fixes, funnel deduplication into `_Doublons/`),
+  - `index_locator` (SQLite WAL index, live existence check, open in file manager), `reporter` (HTML/JSON/TXT).
+- Interface: Standard / Bit-à-Bit switch, RO badge, expert drawer, live CLI command generator, KPI counters, search with EXISTE · OUVRIR / MANQUANT.
+
+### Changed
+- Recovery log lines now use the dense format `[HH:MM:SS] [STATUS] [MODULE] message`.
+
 ## [2.2.0] - 2026-11-17 — Windows: Mosaik.exe
 
 ### Added

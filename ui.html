@@ -62,6 +62,32 @@ a{color:var(--teal)}
 .drop:hover,.drop.over{border-color:var(--teal);background:#0b2a24}
 .drop .big-ico{font-size:34px;display:block;margin-bottom:6px}
 .f{cursor:default}.web .f{cursor:pointer}
+
+/* ─── modes / organiser ─── */
+.modes{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;width:max-content;margin:0 0 18px}
+.modes button,.seg button{background:none;border:none;color:var(--muted);font:inherit;font-weight:600;padding:9px 16px;border-radius:9px;cursor:pointer}
+.modes button.on,.seg button.on{background:var(--teal);color:#00140f}
+.seg{display:inline-flex;gap:4px;background:#050a09;border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{padding:6px 14px;font-size:13px}
+.ro{font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;color:var(--teal);border:1px solid #1f5f58;border-radius:6px;padding:4px 7px;letter-spacing:.5px}
+.xp{display:none;margin-top:14px;border-top:1px dashed var(--line);padding-top:14px}
+.xp.open{display:block}
+.xp .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.xp label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+.xp label.check{flex-direction:row;color:var(--text);font-size:14px}
+.xp select{background:#050a09;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px;font:inherit}
+.mono{font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.cmd{font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#050a09;border:1px solid var(--line);border-radius:9px;padding:10px 12px;word-break:break-all;color:#bff7ee;margin-top:8px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kpi{background:var(--panel2);border-radius:9px;padding:8px 12px;min-width:74px}
+.kpi b{display:block;font-size:20px}.kpi span{font-size:11px;color:var(--muted);letter-spacing:.6px}
+.k-OK b{color:var(--green)}.k-FIX b{color:var(--orange)}.k-DUP b{color:var(--violet)}.k-WARN b{color:var(--yellow)}.k-ERR b{color:var(--red)}
+.res{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);font-size:13.5px}
+.res .nm{flex:1;min-width:0}.res .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .nm small{color:var(--muted)}
+.pill{font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;padding:6px 8px;white-space:nowrap;border:none;cursor:pointer}
+.pill.ok{background:#0b2a24;color:var(--teal)}.pill.ko{background:#3a1621;color:#fda4af;cursor:default}
+.log.dense{max-height:260px}
 .err{color:#fda4af;background:#3a1621;border:1px solid #6b2134;padding:10px 14px;border-radius:10px;margin-top:12px;display:none}
 /* ─── écran d'analyse ─── */
 #run{display:none}
@@ -116,6 +142,7 @@ footer a{color:var(--teal)}
 </header>
 
 <main>
+<nav class="modes" id="modes"><button class="on" data-m="recup">Récupérer des fichiers</button><button data-m="turbo">Organiser &amp; rechercher</button></nav>
 <!-- ═══════════ PRÉPARATION ═══════════ -->
 <section id="setup">
   <div class="step">
@@ -226,6 +253,54 @@ footer a{color:var(--teal)}
     <div class="log" id="log"></div>
   </div>
 </section>
+
+<!-- ═══════════ ORGANISER & RECHERCHER ═══════════ -->
+<section id="turbo" style="display:none">
+  <div class="step">
+    <div class="row" style="justify-content:space-between">
+      <h2><span class="n">1</span> Source à remettre en ordre</h2>
+      <div class="row"><span class="ro" title="Toutes les sources sont ouvertes en lecture seule">RO · LECTURE SEULE</span>
+      <div class="seg" id="tMode"><button class="on" data-x="0">Standard</button><button data-x="1">Bit-à-Bit</button></div></div>
+    </div>
+    <p class="hint">Un dossier de fichiers récupérés (f123456.doc, .bin, sans extension…), un disque, une partition, une image (.img, .dd, .iso), un volume chiffré ou un partage réseau (smb://, nfs://, sftp://).</p>
+    <div class="row"><input type="text" id="tSrc" placeholder="/chemin/du/dossier  ·  /dev/sdb1  ·  image.img  ·  smb://serveur/partage"></div>
+    <div class="row" style="margin-top:10px"><input type="text" id="tKey" placeholder="Phrase secrète si le volume est chiffré (LUKS, BitLocker, VeraCrypt) — facultatif" autocomplete="off"></div>
+    <div class="xp" id="tXp">
+      <div class="grid">
+        <label>Taille de secteur<select id="tSector"><option>512</option><option>4096</option><option>65536</option></select></label>
+        <label>Offset de début<input type="text" id="tOff0" class="mono" value="0"><span class="mono" id="tOff0v"></span></label>
+        <label>Offset de fin (vide = fin du support)<input type="text" id="tOff1" class="mono" placeholder="ex. 0x1F400000 ou 2G"><span class="mono" id="tOff1v"></span></label>
+        <label>Essais par secteur illisible<input type="number" id="tRetries" value="1" min="0" max="20"></label>
+        <label>Fichier .map de reprise (format ddrescue)<input type="text" id="tMap" class="mono" placeholder="laisser vide = automatique"></label>
+        <label>Tâches parallèles (vide = auto)<input type="number" id="tWorkers" min="1" max="64" placeholder="auto"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="tSectors"><span><b>Forcer la lecture secteur par secteur</b> puis la recherche par signature (support illisible ou système de fichiers détruit)</span></label>
+      <label class="check"><input type="checkbox" id="tRetryBad"><span><b>Relancer uniquement les zones HS (-)</b> du fichier .map</span></label>
+      <label class="check"><input type="checkbox" id="tCarve" checked><span>Recherche par signature et recollage des fragments</span></label>
+      <label class="check"><input type="checkbox" id="tCheck"><span>Vérifier le système de fichiers (sans rien modifier)</span></label>
+      <label class="check"><input type="checkbox" id="tRepair"><span>Réparer — <b>uniquement sur une image</b>, jamais sur un disque</span></label>
+      <label class="check"><input type="checkbox" id="tDeleted" checked><span>Inclure les fichiers supprimés (extraction The Sleuth Kit)</span></label>
+      <div class="hint" style="margin:10px 0 0">Commande équivalente :</div>
+      <div class="cmd" id="tCmd"></div>
+    </div>
+  </div>
+  <div class="step">
+    <h2><span class="n">2</span> Tri &amp; indexation</h2>
+    <p class="hint">Chaque fichier est identifié par son contenu réel, renommé avec la bonne extension, rangé par catégorie ; les copies identiques vont dans <b>_Doublons</b>.</p>
+    <div class="row"><input type="text" id="tDest" placeholder="Dossier de destination (sur un autre disque)"></div>
+    <label class="check"><input type="checkbox" id="tMove"><span>Déplacer au lieu de copier (dossier source uniquement)</span></label>
+    <div class="row" style="margin-top:12px"><button class="btn" id="tGo">Lancer le tri</button><button class="btn stop" id="tStop" style="display:none">■ Arrêter</button>
+      <span class="phase" id="tPhase">En attente</span><span class="hint mono" id="tCount" style="margin:0"></span></div>
+    <div class="kpis" id="tKpis"></div>
+    <div class="err" id="tErr"></div>
+    <div class="log dense" id="tLog" style="margin-top:12px"></div>
+  </div>
+  <div class="step">
+    <h2><span class="n">3</span> Recherche &amp; rapport</h2>
+    <div class="row"><input type="text" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M"><a class="btn ghost" id="tReport" href="#" target="_blank" style="display:none">📄 Rapport</a></div>
+    <div id="tRes" style="margin-top:10px"></div>
+  </div>
+</section>
 </main>
 <div id="tip"></div>
 <footer>Mosaïk — logiciel libre de <a href="https://www.asblpixels.be" target="_blank" rel="noopener">Pixel's ASBL</a></footer>
@@ -248,6 +323,9 @@ async function init(){
   if(WEB) setupWeb();
   families = info.families;
   $("out").value = info.out;
+  if($("tDest")) $("tDest").placeholder = "Dossier de destination — par défaut : " + info.out + "/Tri";
+  if(WEB) $("modes").style.display = "none";
+  setTimeout(tCmd, 0);
   const rb = $("rootBadge");
   if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "badge ok"; }
   else if(info.root){ rb.textContent = "Droits administrateur ✓"; rb.className = "badge ok"; }
@@ -410,6 +488,76 @@ $("quit").onclick = async () => {
   try{ await api("/api/quit", {}); }catch(e){}
   document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;text-align:center"><div><h2>Mosaïk est fermé.</h2><p style="color:#93a8a3">Vous pouvez fermer cet onglet.</p></div></div>';
 };
+
+/* ═══════════ ORGANISER & RECHERCHER ═══════════ */
+let tTimer = null, tExpert = false, tDestLast = "";
+function showMode(m){
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  const recup = m === "recup";
+  $("turbo").style.display = recup ? "none" : "";
+  if(recup){ $("setup").style.display = (cur && cur.phase !== "attente") ? "none" : ""; $("run").style.display = (cur && cur.phase !== "attente") ? "block" : "none"; }
+  else { $("setup").style.display = "none"; $("run").style.display = "none"; tPoll(); }
+}
+$("modes").onclick = e => { if(e.target.dataset.m) showMode(e.target.dataset.m); };
+$("tMode").onclick = e => { if(e.target.dataset.x === undefined) return; tExpert = e.target.dataset.x === "1";
+  document.querySelectorAll("#tMode button").forEach(b => b.classList.toggle("on", b === e.target)); $("tXp").classList.toggle("open", tExpert); tCmd(); };
+function parseOff(t){ t = String(t||"").trim(); if(!t) return null; let m;
+  if((m = t.match(/^0x([0-9a-f]+)$/i)) || (m = t.match(/^([0-9a-f]+)h$/i))) return parseInt(m[1],16);
+  if((m = t.match(/^(\d+(?:\.\d+)?)\s*([kmgt])?$/i))) return Math.round(parseFloat(m[1]) * Math.pow(1024, " kmgt".indexOf((m[2]||" ").toLowerCase())));
+  return NaN; }
+function offInfo(id){ const v = parseOff($(id).value); $(id+"v").textContent = v === null ? "" : isNaN(v) ? "valeur invalide" : v.toLocaleString("fr-BE") + " o · 0x" + v.toString(16).toUpperCase(); }
+const q1 = s => /[\s"'$`\\]/.test(s) ? '"' + s.replace(/(["$`\\])/g, "\\$1") + '"' : s;
+function tCfg(){ return { source:$("tSrc").value.trim(), dest:$("tDest").value.trim(), key:$("tKey").value, move:$("tMove").checked,
+  include_deleted:$("tDeleted").checked, check:tExpert && ($("tCheck").checked || $("tRepair").checked), repair:tExpert && $("tRepair").checked,
+  force_sectors:tExpert && ($("tSectors").checked || $("tRetryBad").checked), sector_size:tExpert ? +$("tSector").value : 512,
+  offset_start:tExpert ? $("tOff0").value : "0", offset_end:tExpert ? $("tOff1").value : "", retries:tExpert ? +$("tRetries").value : 1,
+  map_path:tExpert ? $("tMap").value.trim() : "", retry_bad_only:tExpert && $("tRetryBad").checked, carve:!tExpert || $("tCarve").checked,
+  workers:tExpert ? $("tWorkers").value : "" }; }
+function tCmd(){
+  ["tOff0","tOff1"].forEach(offInfo);
+  const c = tCfg(), a = ["mosaik","turbo","run","--source",q1(c.source||"SOURCE"),"--dest",q1(c.dest||"DESTINATION")];
+  if(c.move) a.push("--deplacer"); if(!c.include_deleted) a.push("--sans-supprimes");
+  if(c.key) a.push("--cle","••••••");
+  if(tExpert){ if(c.force_sectors && !c.retry_bad_only) a.push("--secteurs"); if(c.sector_size !== 512) a.push("--taille-secteur",c.sector_size);
+    if(c.offset_start && c.offset_start !== "0") a.push("--offset-debut",c.offset_start); if(c.offset_end) a.push("--offset-fin",c.offset_end);
+    if(c.retries !== 1) a.push("--essais",c.retries); if(c.map_path) a.push("--map",q1(c.map_path)); if(c.retry_bad_only) a.push("--relancer-hs");
+    if(!c.carve) a.push("--sans-signatures"); if(c.repair) a.push("--reparer"); else if(c.check) a.push("--verifier"); if(c.workers) a.push("--taches",c.workers); }
+  $("tCmd").textContent = (info.root && !WEB ? "sudo " : "") + a.join(" ");
+}
+document.querySelectorAll("#turbo input, #turbo select").forEach(el => { el.addEventListener("input", tCmd); el.addEventListener("change", tCmd); });
+$("tGo").onclick = async () => {
+  $("tErr").style.display = "none";
+  try{ const r = await api("/api/turbo/start", tCfg()); tDestLast = r.dest; if(!$("tDest").value) $("tDest").value = r.dest; $("tKey").value = ""; tCmd();
+       clearInterval(tTimer); tTimer = setInterval(tPoll, 800); tPoll(); }
+  catch(e){ $("tErr").textContent = e.erreur || "Erreur"; $("tErr").style.display = "block"; }
+};
+$("tStop").onclick = () => api("/api/turbo/stop", {});
+async function tPoll(){
+  let s; try{ s = await api("/api/turbo/status"); }catch(e){ return; }
+  $("tPhase").textContent = s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
+  $("tCount").textContent = s.files_total ? s.files_done.toLocaleString("fr-BE") + " / " + s.files_total.toLocaleString("fr-BE") + " fichiers · " + human(s.bytes_done) : "";
+  const c = s.counters || {};
+  $("tKpis").innerHTML = ["OK","FIX","DUP","WARN","ERR"].map(k => `<div class="kpi k-${k}"><b>${(c[k]||0).toLocaleString("fr-BE")}</b><span>${k}</span></div>`).join("");
+  $("tLog").textContent = (s.log||[]).join("\n"); $("tLog").scrollTop = 1e9;
+  $("tGo").style.display = s.running ? "none" : ""; $("tStop").style.display = s.running ? "" : "none";
+  if(s.error){ $("tErr").textContent = s.error; $("tErr").style.display = "block"; }
+  $("tReport").style.display = (s.reports && s.reports.html) ? "" : "none";
+  $("tReport").href = "/api/turbo/report?t=" + TOKEN;
+  if(!s.running){ clearInterval(tTimer); tTimer = null; if(s.db) tSearch(); }
+}
+let tQTimer = null;
+$("tQ").oninput = () => { clearTimeout(tQTimer); tQTimer = setTimeout(tSearch, 250); };
+async function tSearch(){
+  const dest = $("tDest").value.trim() || tDestLast;
+  let r; try{ r = await api("/api/turbo/search?q=" + encodeURIComponent($("tQ").value) + "&dest=" + encodeURIComponent(dest)); }
+  catch(e){ $("tRes").innerHTML = '<div class="empty">' + esc(e.erreur || "Aucun index") + '</div>'; return; }
+  const list = r.results || [];
+  $("tRes").innerHTML = list.length ? list.map((f,i) => `<div class="res"><div class="nm"><div>${esc(f.filename)}</div>
+      <small class="mono">${esc(f.category)} · ${human(f.size||0)} · ${esc(f.current_path)}</small></div>
+      ${f.exists ? `<button class="pill ok" data-i="${i}">EXISTE · OUVRIR</button>` : '<span class="pill ko">MANQUANT</span>'}</div>`).join("")
+    + `<div class="hint" style="margin-top:8px">${list.length} résultat(s)</div>` : '<div class="empty">Aucun résultat.</div>';
+  $("tRes").onclick = e => { const b = e.target.closest(".pill.ok"); if(b) api("/api/turbo/open", {path: list[+b.dataset.i].current_path}); };
+}
 
 init();
 </script>

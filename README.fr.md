@@ -9,7 +9,7 @@
 **Un récupérateur de données visuel, simple et libre, pour Linux (toutes distributions) et Windows**
 
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.2.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.0-26EFC5.svg)](CHANGELOG.md)
 [![En ligne](https://img.shields.io/badge/en%20ligne-sans%20installation-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%26%20Windows-blue.svg)](#️-systèmes-compatibles)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -41,6 +41,34 @@
 Pendant l'analyse, le disque s'affiche comme une **mosaïque** qui se colore au fur et à mesure : on voit où sont les images, les documents, les zones vides, les zones abîmées et les fichiers recollés. Les fichiers retrouvés apparaissent en direct, avec un aperçu des photos.
 
 > **Origine** : ce projet est créé et maintenu par **[asblPixels](https://github.com/asblPixels)**, dans le cadre de son initiative de logiciels libres, sur une idée de **M. Stéphane Quain**, qui a participé au projet et en assure le bêta-test. Il est publié sous licence MIT : libre d'utilisation, de modification et de diffusion.
+
+### 🗂️ Nouveau en 3.0 — Organiser & rechercher (Mosaïk Turbo)
+
+Après une récupération brute, on se retrouve souvent avec des milliers de fichiers renommés (`f123456.doc`, `.bin`, sans extension) et mélangés. Le mode **Organiser & rechercher** les remet en ordre automatiquement :
+
+1. **Source** : dossier de fichiers récupérés, disque, partition, image (.img, .dd, .iso), volume **LVM**, volume chiffré (**LUKS, BitLocker, VeraCrypt**, avec la clé) ou partage réseau (**SMB/CIFS, NFS, SFTP**). Tout est ouvert **en lecture seule (RO)**.
+2. **Tri & indexation** : identification du type réel par signature binaire, extension corrigée, rangement par catégorie, **dédoublonnage en entonnoir** (taille → empreinte rapide 64 Ko → empreinte complète) avec les copies isolées dans `_Doublons/`, puis index **SQLite**.
+3. **Recherche & rapport** : recherche instantanée (`facture 2023`, `ext:pdf`, `cat:Images`, `>10M`), pastille **EXISTE · OUVRIR** qui ouvre l'explorateur sur le bon dossier, ou **MANQUANT** ; rapport **HTML, JSON et TXT**.
+
+| Systèmes de fichiers | Accès |
+|---|---|
+| ext2/3/4, FAT16/32, exFAT, NTFS, HFS/HFS+, Btrfs, XFS, **JFS**, ISO 9660, UDF | montage en lecture seule |
+| APFS, ReiserFS, BeFS, UFS, F2FS, SquashFS, Amiga, **Commodore 64 (.d64)**… | extraction (The Sleuth Kit, 7-Zip, lecteur intégré) |
+| système de fichiers détruit ou inconnu | lecture secteur + recherche par signature |
+
+**Mode Bit-à-Bit (expert)** : taille de secteur (512, 4096, 65536), offsets de début et de fin (décimal ou hexadécimal), nombre d'essais, fichier **.map compatible ddrescue** pour reprendre après une coupure, relance des seules zones HS, vérification/réparation du système de fichiers (réparation uniquement sur une image), et la **commande équivalente** générée en direct.
+
+**Journal compact** : une ligne = un événement complet, `[HH:MM:SS] [STATUT] [MODULE] message | métriques`, avec les statuts `OK`, `FIX`, `DUP`, `WARN`, `ERR`.
+**Performance adaptative** : nombre de tâches parallèles ajusté au processeur, à la mémoire et au support (pleine vitesse sur NVMe, cadence maîtrisée sur clé USB, disque mécanique ou réseau).
+
+```bash
+sudo mosaik turbo run --source /dev/sdb1 --dest /media/externe/Tri
+mosaik turbo run --source ~/Recuperation/brut --dest ~/Tri --deplacer
+sudo mosaik turbo run --source /dev/sdc --dest ~/Tri --secteurs --taille-secteur 4096 --map ~/sdc.map --essais 3
+mosaik turbo search "facture ext:pdf" --dest ~/Tri
+```
+
+> Montage, déchiffrement, LVM et partages réseau nécessitent Linux et les outils correspondants (`cryptsetup`, `lvm2`, `cifs-utils`, `nfs-common`, `sshfs`, `sleuthkit`, `p7zip`). Sous Windows, le tri, le dédoublonnage, l'index, la recherche, le rapport et la lecture secteur fonctionnent sur les dossiers, images et disques.
 
 ### 🌐 Version en ligne (2.1)
 
@@ -343,6 +371,7 @@ mosaik --cli disque.E01 --types jpg,png,pdf --hachages NSRLFile.txt     # image 
 Mosaik/
 ├── mosaik.py                 # Moteur + serveur web local + mode texte
 ├── ui.html                   # Interface (HTML/CSS/JS, sans dépendance)
+├── turbo/                    # Organiser & rechercher : accès RO, tri, dédoublonnage, index, rapport
 ├── install.sh / uninstall.sh # Installation pour l'utilisateur courant
 ├── scripts/
 │   ├── install-linux.sh      # Installation en une ligne (toutes distributions)

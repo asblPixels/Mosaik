@@ -9,7 +9,7 @@
 **A simple, visual, open-source data recovery tool for Linux (any distribution) and Windows**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.2.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -41,6 +41,23 @@
 While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you can see where the images, documents, empty areas, damaged sectors and re-assembled files are. Recovered files appear live, with photo previews.
 
 > **Origin**: This project is created and maintained by **[asblPixels](https://github.com/asblPixels)** as part of its open-source software initiative, based on an idea by **Mr Stéphane Quain**, who took part in the project and leads its beta testing. It is released under the MIT License and is free to use, modify and distribute.
+
+### 🗂️ New in 3.0 — Organise & search (Mosaïk Turbo)
+
+After a raw recovery you often end up with thousands of renamed, mixed files (`f123456.doc`, `.bin`, no extension). **Organise & search** puts them back in order automatically:
+
+1. **Source**: folder of recovered files, disk, partition, image (.img, .dd, .iso), **LVM** volume, encrypted volume (**LUKS, BitLocker, VeraCrypt**, with the key) or network share (**SMB/CIFS, NFS, SFTP**). Everything is opened **read-only (RO)**.
+2. **Sort & index**: real type identified by magic bytes, extension fixed, files sorted by category, **funnel deduplication** (size → 64 KB quick hash → full hash) with copies isolated in `_Doublons/`, then a **SQLite** index.
+3. **Search & report**: instant search (`invoice 2023`, `ext:pdf`, `cat:Images`, `>10M`), **EXISTE · OUVRIR** badge that opens the file manager on the right folder, or **MANQUANT**; **HTML, JSON and TXT** report.
+
+**Bit-by-bit mode (expert)**: sector size (512, 4096, 65536), start/end offsets (decimal or hex), retries, **ddrescue-compatible .map** file to resume after an interruption, re-read of bad areas only, filesystem check/repair (repair on images only), and the **equivalent command line** generated live.
+
+**Dense log**: one line = one complete event, `[HH:MM:SS] [STATUS] [MODULE] message | metrics` with `OK`, `FIX`, `DUP`, `WARN`, `ERR`. **Adaptive performance**: parallelism tuned to CPU, RAM and medium (full speed on NVMe, throttled on USB sticks, HDDs and network shares).
+
+```bash
+sudo mosaik turbo run --source /dev/sdb1 --dest /media/external/Sorted
+mosaik turbo search "invoice ext:pdf" --dest ~/Sorted
+```
 
 ### 🌐 Online version (2.1)
 
@@ -341,6 +358,7 @@ mosaik --cli disk.E01 --types jpg,png,pdf --hachages NSRLFile.txt       # forens
 Mosaik/
 ├── mosaik.py                 # Engine + local web server + text mode
 ├── ui.html                   # Interface (HTML/CSS/JS, no dependency)
+├── turbo/                    # Organise & search: RO access, sorting, dedup, index, report
 ├── install.sh / uninstall.sh # Per-user install
 ├── scripts/
 │   ├── install-linux.sh      # One-line installer (all distributions)

@@ -3,7 +3,7 @@ name: Windows .exe
 on:
   push:
     branches: [main]
-    paths: ["mosaik.py", "ui.html", "assets/**", ".github/workflows/release.yml"]
+    paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,6 +30,7 @@ jobs:
             --add-data "ui.html;." \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
+            --collect-submodules turbo \
             mosaik.py
           ls -la dist
       - name: Tester Mosaik.exe (récupération, fichiers fragmentés)
