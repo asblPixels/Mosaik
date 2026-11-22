@@ -3,7 +3,7 @@ name: Windows .exe
 on:
   push:
     branches: [main]
-    paths: ["mosaik.py", "ui.html", "assets/**", ".github/workflows/release.yml"]
+    paths: ["mosaik.py", "ui.html", "mosaik_ui-v2.html", "mosaik/**", "assets/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,8 @@ jobs:
           pyinstaller --onefile --windowed --uac-admin --name Mosaik \
             --icon assets/mosaik.ico \
             --add-data "ui.html;." \
+            --add-data "mosaik_ui-v2.html;." \
+            --paths . --collect-submodules mosaik.turbo \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             mosaik.py

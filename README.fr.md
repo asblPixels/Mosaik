@@ -9,7 +9,7 @@
 **Un récupérateur de données visuel, simple et libre, pour Linux (toutes distributions) et Windows**
 
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.2.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.0-26EFC5.svg)](CHANGELOG.md)
 [![En ligne](https://img.shields.io/badge/en%20ligne-sans%20installation-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%26%20Windows-blue.svg)](#️-systèmes-compatibles)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -56,6 +56,26 @@ Mosaïk s'utilise aussi **directement dans le navigateur**, sans téléchargemen
 | Version en ligne | Version installée |
 |---|---|
 | <img src="docs/screenshot-web-accueil.png" width="440" alt="Mosaïk en ligne : dépôt d'une image disque"> | <img src="docs/screenshot-analyse.png" width="440" alt="Mosaïk installé : analyse d'un disque"> |
+
+### 🧹 Nouveautés de la version 2.3 — Tri, déduplication et indexation
+
+Après une récupération brute, on se retrouve souvent avec des milliers de fichiers renommés (`f123456.doc`, `.bin`, sans extension) et mélangés. Mosaïk 2.3 les **remet en ordre automatiquement** :
+
+| | |
+|---|---|
+| 🔎 **Type réel** | Identifié par les *signatures binaires* (magic bytes) puis l'extension ; les extensions fausses ou absentes sont corrigées (`f123456.doc` → `f123456.jpg`). |
+| 🗂️ **Arborescence propre** | `Images/jpg/`, `Documents/docx/`, `PDF/`, `Tableurs/`, `Audio/`, `Videos/`, `Archives/`… |
+| 👯 **Doublons isolés** | Entonnoir taille exacte → empreinte rapide 64 Ko → empreinte complète ; les copies vont dans `_Doublons/`. |
+| ⚡ **Recherche instantanée** | Index SQLite (`mosaik_index.sqlite`) ; chaque résultat est vérifié en direct (**EXISTE · OUVRIR** ouvre l'explorateur sur le bon dossier, **MANQUANT** sinon). |
+| 📊 **Rapport complet** | HTML, JSON et TXT : volume, débit Mo/s, répartition, réparations, éléments verrouillés ou ignorés. |
+| 💽 **Toutes les sources** | Dossiers, disques, clés USB, images (`.img`, `.dd`, `.iso`), LVM, partages **SMB/CIFS, NFS, SFTP** ; ext2/3/4, FAT, exFAT, NTFS, HFS/HFS+, APFS, Btrfs, **IBM JFS**, XFS, F2FS, ReiserFS, BeFS, UFS, Amiga, Commodore 64… |
+| 🔐 **Volumes chiffrés** | LUKS, BitLocker, VeraCrypt ouverts **en lecture seule** si la clé est fournie, sinon signalés `LOCKED` sans bloquer le reste. |
+| 🛡️ **Lecture seule (RO)** | Montage RO par défaut (sans rejouer les journaux), vérifications `fsck` sans écriture ; une réparation n'est possible que sur une copie. |
+| 🔬 **Mode Bit-à-Bit** | Taille de secteur (512 / 4096 / 65536), offsets hex/décimal, nouvelles tentatives, fichier **`.map` de reprise compatible ddrescue**, relecture des zones HS. |
+| 🧾 **Journal dense** | 1 ligne = 1 événement : `[HH:MM:SS] [OK\|FIX\|DUP\|WARN\|ERR] [module] message \| métriques`. |
+| 🚦 **Cadence adaptative** | Nombre de workers selon CPU, RAM et support (pleine vitesse sur NVMe, cadence maîtrisée sur clé USB ou réseau). |
+
+La nouvelle interface propose un parcours en **3 étapes** (Source → Tri & Indexation → Recherche & Rapport), un mode **Standard** et un mode **Bit-à-Bit** pour les options bas niveau. L'interface classique reste disponible (lien en bas de page).
 
 ### 🆕 Nouveautés de la version 2.0 — mise à jour majeure
 
@@ -329,6 +349,37 @@ mosaik --cli disque.E01 --types jpg,png,pdf --hachages NSRLFile.txt     # image 
 | `--sans-root` | Ne pas demander les droits (pour analyser une image) |
 | `--version` | Afficher la version |
 
+### Tri et indexation en ligne de commande
+
+```bash
+mosaik trier ~/recuperation-brute --dest /media/externe/trie        # dossier : tri + doublons + index + rapport
+sudo mosaik trier /dev/sdb1 --dest /media/externe/trie --check      # partition montée en lecture seule
+sudo mosaik trier disque.img --dest trie --key-file cle.txt         # volume LUKS / BitLocker / VeraCrypt
+mosaik trier smb://nas/photos --dest trie --net-user alice --net-password-file mdp.txt
+sudo mosaik trier /dev/sdc --dest trie --sector-mode --sector-size 4096 \
+     --offset-start 0x100000 --offset-end 32G --retries 3 --map sdc.map   # mode Bit-à-Bit, reprise possible
+mosaik chercher "facture 2023" --dest /media/externe/trie            # recherche dans l'index
+mosaik chercher --dest /media/externe/trie --open 42                # ouvre l'explorateur sur le fichier n°42
+```
+
+| Option (`mosaik trier`) | Rôle |
+|---|---|
+| `--dest DOSSIER` | Destination : arborescence propre, `_Doublons/`, `_Rapport/`, `mosaik_index.sqlite` |
+| `--move` | Déplacer au lieu de copier (source dossier uniquement) |
+| `--workers N` | Forcer le nombre de workers (automatique sinon) |
+| `--no-dedup` | Ne pas isoler les doublons |
+| `--check` / `--repair` | Vérifier sans écriture / réparer (uniquement sur la copie secteur) |
+| `--key-file` | Clé du volume chiffré (jamais écrite dans le journal) |
+| `--fs TYPE` | Forcer le système de fichiers (`jfs`, `ext4`, `ntfs`, `reiserfs`…) |
+| `--sector-mode` | Lire d'abord la source secteur par secteur vers une image |
+| `--sector-size` | 512, 4096 ou 65536 |
+| `--offset-start` / `--offset-end` | Bornes en décimal, `0x` hexadécimal ou K/M/G |
+| `--retries N` | Nouvelles tentatives par secteur |
+| `--map FICHIER` / `--retry-bad` | Fichier `.map` de reprise (format ddrescue) / relire les zones HS |
+| `--no-carve` | Pas de recherche par signature en dernier recours |
+
+Équivalent sans installation : `python3 -m mosaik.turbo run …` / `python3 -m mosaik.turbo search …`.
+
 ## 💡 Conseils pour maximiser les chances
 
 - 🛑 **N'utilisez plus le disque concerné** dès que vous constatez la perte : chaque nouvelle écriture peut écraser vos fichiers. N'installez pas Mosaïk dessus.
@@ -342,7 +393,20 @@ mosaik --cli disque.E01 --types jpg,png,pdf --hachages NSRLFile.txt     # image 
 ```
 Mosaik/
 ├── mosaik.py                 # Moteur + serveur web local + mode texte
-├── ui.html                   # Interface (HTML/CSS/JS, sans dépendance)
+├── ui.html                   # Interface classique (HTML/CSS/JS, sans dépendance)
+├── mosaik_ui-v2.html         # Interface v2 : Standard / Bit-à-Bit, 3 étapes
+├── mosaik/turbo/             # Tri, déduplication, indexation (bibliothèque standard uniquement)
+│   ├── dense_logger.py       # Journal compact OK / FIX / DUP / WARN / ERR
+│   ├── crypto_lock.py        # LUKS, BitLocker, VeraCrypt en lecture seule
+│   ├── mounter.py            # Montage RO : disques, images, LVM, SMB / NFS / SFTP
+│   ├── fs_universal.py       # Détection des systèmes de fichiers et stratégie
+│   ├── repair_runner.py      # fsck & co. avec délai maximal
+│   ├── sector_reader.py      # Lecture secteur + fichier .map (ddrescue)
+│   ├── classifier.py         # Type réel, reclassement, doublons en entonnoir
+│   ├── index_locator.py      # Index SQLite (WAL) + ouverture de l'explorateur
+│   ├── reporter.py           # Rapport HTML / JSON / TXT
+│   ├── pipeline.py · cli.py  # Orchestration et ligne de commande
+│   └── server_api.py         # API de l'interface v2
 ├── install.sh / uninstall.sh # Installation pour l'utilisateur courant
 ├── scripts/
 │   ├── install-linux.sh      # Installation en une ligne (toutes distributions)
@@ -352,10 +416,11 @@ Mosaik/
 ├── packaging/
 │   └── mosaik.desktop        # Entrée du menu des applications
 ├── assets/                   # Logo, icônes (SVG + PNG 16→512), aperçu social
-├── assets/fonts/             # Police Poppins intégrée (SIL OFL 1.1)
+├── assets/fonts/             # Polices intégrées : Poppins, Instrument Sans, Plus Jakarta Sans, JetBrains Mono (SIL OFL 1.1)
 ├── tools/brand.py            # Génère logo et icônes (couleurs Pixel's, Poppins)
 ├── tests/
-│   └── test_recuperation.py  # Image disque de test avec fichiers fragmentés
+│   ├── test_recuperation.py  # Image disque de test avec fichiers fragmentés
+│   └── test_turbo.py         # Tests du moteur de tri (secteurs, .map, doublons, index, API)
 ├── .github/                  # CI, modèles de tickets
 ├── CHANGELOG.md · CONTRIBUTING.md · LICENSE
 └── README.md · README.fr.md
@@ -367,6 +432,8 @@ Mosaik/
 pip install pillow
 python3 tests/test_recuperation.py
 ```
+
+`python3 tests/test_turbo.py` vérifie le moteur de tri : lecture secteur avec secteurs HS et reprise `.map` (y compris l'élargissement de plage), doublons en mode déplacement, détection des systèmes de fichiers, commandes de montage en lecture seule, index et API locale.
 
 Le test fabrique une image disque contenant des photos, un PDF et un document Word, dont **trois fragmentés** (JPEG, PNG, DOCX) au milieu de données parasites, lance Mosaïk et vérifie que chaque fichier est récupéré **à l'identique, octet pour octet**.
 

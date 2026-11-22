@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaïk</title>
+<link rel="icon" href="favicon.svg">
+<style>
+@font-face{font-family:"Instrument Sans";font-weight:400;font-display:swap;src:url(fonts/InstrumentSans-Regular.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:600;font-display:swap;src:url(fonts/InstrumentSans-SemiBold.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;font-display:swap;src:url(fonts/PlusJakartaSans-Regular.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;font-display:swap;src:url(fonts/PlusJakartaSans-Medium.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:400;font-display:swap;src:url(fonts/JetBrainsMono-Regular.woff2) format("woff2")}
+:root{
+  --bg:#121110; --card:#1b1917; --card2:#221f1c; --raise:#2a2622; --line:#322d28; --line2:#3e3832;
+  --ink:#ede7df; --mute:#a59b90; --faint:#776e65;
+  --cu:#d97736; --cu-ink:#1a0f06; --cu-soft:rgba(217,119,54,.14);
+  --sage:#5ea379; --sage-soft:rgba(94,163,121,.15);
+  --warn:#d9a636; --err:#d0573f; --dup:#8a90c9; --info:#8b9aa6;
+  --zen:linear-gradient(180deg,rgba(255,240,220,.045),rgba(255,240,220,0) 42%);
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -18px rgba(0,0,0,.8);
+  --r:12px;
+  --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --title:"Instrument Sans","Plus Jakarta Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --m0:#1c1a18; --m1:#262320; --m2:#4a433c; --m3:#d0573f; --m4:#6f9fc9; --m5:#d9b44a; --m6:#5ea379; --m7:#c97aa0; --m8:#9a8bc9; --m9:#d97736;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#f4f0ea; --card:#fffdfa; --card2:#f8f4ee; --raise:#efe9e1; --line:#e3dbd0; --line2:#d3c9bc;
+  --ink:#1f1b17; --mute:#6c6258; --faint:#998e82; --cu:#b95f22; --cu-ink:#fff; --cu-soft:rgba(185,95,34,.1);
+  --sage:#3f8a5e; --sage-soft:rgba(63,138,94,.12); --warn:#a87a10; --err:#b23f2a; --dup:#5b62a8; --info:#5d6b77;
+  --zen:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 42%);
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 8px 24px -16px rgba(60,40,20,.25);
+  --m0:#ece5db; --m1:#ddd3c6; --m2:#b3a594; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f4f0ea; --card:#fffdfa; --card2:#f8f4ee; --raise:#efe9e1; --line:#e3dbd0; --line2:#d3c9bc;
+  --ink:#1f1b17; --mute:#6c6258; --faint:#998e82; --cu:#b95f22; --cu-ink:#fff; --cu-soft:rgba(185,95,34,.1);
+  --sage:#3f8a5e; --sage-soft:rgba(63,138,94,.12); --warn:#a87a10; --err:#b23f2a; --dup:#5b62a8; --info:#5d6b77;
+  --zen:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 42%);
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 8px 24px -16px rgba(60,40,20,.25);
+  --m0:#ece5db; --m1:#ddd3c6; --m2:#b3a594; color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2,h3,.title{font-family:var(--title);font-weight:600;letter-spacing:-.01em;margin:0}
+.mono,code,input.mono,.log{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--cu)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;height:62px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:30px;height:30px}
+.brand h1{font-size:20px}
+.brand h1 span{color:var(--cu)}
+.sp{flex:1}
+.seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{white-space:nowrap;border:0;background:transparent;padding:6px 14px;border-radius:7px;cursor:pointer;font-family:var(--title);font-weight:600;font-size:13.5px;color:var(--mute)}
+.seg button.on{background:var(--raise);color:var(--ink);box-shadow:var(--shadow)}
+.seg button.on[data-mode="expert"]{color:var(--cu)}
+.badge{display:inline-flex;align-items:center;gap:6px;font:500 12px var(--sans);padding:4px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
+.badge.ro{border-color:color-mix(in srgb,var(--sage) 55%,transparent);color:var(--sage);background:var(--sage-soft);font-family:var(--mono)}
+.badge.ro::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sage)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.badge.ok{color:var(--sage);border-color:color-mix(in srgb,var(--sage) 45%,transparent)}
+.iconbtn{border:1px solid var(--line2);background:transparent;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--mute);font-size:13px}
+.iconbtn:hover{color:var(--ink);border-color:var(--faint)}
+
+.stepper{display:flex;gap:8px;margin:26px 0 18px;flex-wrap:wrap}
+.stepper button{flex:1;min-width:180px;display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer;background-image:var(--zen)}
+.stepper .n{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:600 14px var(--title);background:var(--raise);color:var(--mute);flex:none}
+.stepper b{display:block;font:600 14.5px var(--title)}
+.stepper small{color:var(--mute);font-size:12.5px}
+.stepper button.on{border-color:color-mix(in srgb,var(--cu) 60%,var(--line))}
+.stepper button.on .n{background:var(--cu);color:var(--cu-ink)}
+.stepper button.done .n{background:var(--sage-soft);color:var(--sage)}
+
+.card{background:var(--card);background-image:var(--zen);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.card + .card{margin-top:16px}
+.grid2 > .card + .card{margin-top:0}
+.card h2{font-size:18px;margin-bottom:4px}
+.card h3{font-size:14px;color:var(--mute);font-weight:600;text-transform:none;margin-bottom:10px}
+.hint{color:var(--mute);font-size:13.5px;margin:2px 0 14px}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid2 > *,.grid3 > *{min-width:0}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.stepper button{min-width:100%}}
+@media (max-width:640px){header .wrap{gap:8px;padding:0 16px}.wrap{padding:0 16px}#rootBadge,#verBadge,.brand h1{display:none}
+  .seg button{padding:6px 10px}.card{padding:16px}}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > input{flex:1;min-width:200px}
+input[type=text],input[type=password],input[type=number],select{background:var(--card2);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:9px 11px;font:inherit;font-size:14px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid color-mix(in srgb,var(--cu) 55%,transparent);outline-offset:1px;border-color:var(--cu)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mute);font-weight:500}
+label.f .x{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+.btn{border:0;background:var(--cu);color:var(--cu-ink);font:600 14.5px var(--title);padding:11px 20px;border-radius:10px;cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.18) inset}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+.btn.stop{background:var(--err);color:#fff}
+.btn.small{padding:7px 12px;font-size:13px}
+
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
+.dev{border:1px solid var(--line);background:var(--card2);border-radius:10px;padding:10px 12px;cursor:pointer}
+.dev:hover{border-color:var(--line2)}
+.dev.sel{border-color:var(--cu);background:var(--cu-soft)}
+.dev.part{margin-left:14px}
+.dev .t{font-weight:500;font-size:14px}
+.dev .s{font:12px var(--mono);color:var(--mute);word-break:break-all}
+.dev .w{color:var(--warn);font-size:12px;margin-top:3px}
+.empty{color:var(--mute);font-size:13.5px;padding:14px;text-align:center;border:1px dashed var(--line2);border-radius:10px}
+.probe{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;min-height:26px}
+.probe .badge{font-family:var(--mono);font-size:11.5px}
+
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+@media (max-width:700px){.choice{grid-template-columns:1fr}}
+.choice button{text-align:left;border:1px solid var(--line);background:var(--card2);border-radius:11px;padding:14px;cursor:pointer}
+.choice button b{display:block;font:600 15px var(--title);margin-bottom:3px}
+.choice button span{color:var(--mute);font-size:13px}
+.choice button.on{border-color:var(--cu);background:var(--cu-soft)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;cursor:pointer;font-size:14px}
+.check input{margin-top:3px;accent-color:var(--cu);width:16px;height:16px;flex:none}
+.check small{display:block;color:var(--mute);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--line2);font-size:13px;cursor:pointer;color:var(--mute);user-select:none}
+.chip.on{background:var(--sage-soft);border-color:color-mix(in srgb,var(--sage) 50%,transparent);color:var(--ink)}
+
+details.drawer{margin-top:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--card2);overflow:hidden}
+details.drawer > summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;font:600 14px var(--title)}
+details.drawer > summary::-webkit-details-marker{display:none}
+details.drawer > summary::after{content:"▸";margin-left:auto;color:var(--mute);transition:transform .15s}
+details.drawer[open] > summary::after{transform:rotate(90deg)}
+details.drawer .body{padding:4px 16px 16px;border-top:1px solid var(--line)}
+.drawer .sec{font:600 12px var(--title);color:var(--cu);letter-spacing:.04em;text-transform:uppercase;margin:16px 0 8px}
+.mapkey{display:flex;gap:12px;flex-wrap:wrap;font:12px var(--mono);color:var(--mute)}
+.mapkey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px;font-style:normal}
+body:not(.expert) .x-only{display:none!important}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:600 21px var(--mono);font-variant-numeric:tabular-nums}
+.kpi span{font:500 11.5px var(--mono);color:var(--mute)}
+.kpi.OK b{color:var(--sage)} .kpi.FIX b{color:var(--cu)} .kpi.DUP b{color:var(--dup)} .kpi.WARN b{color:var(--warn)} .kpi.ERR b{color:var(--err)}
+.bar{height:8px;background:var(--raise);border-radius:5px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cu),color-mix(in srgb,var(--cu) 70%,#fff));transition:width .4s}
+.phase{font:600 13px var(--title);color:var(--cu)}
+.meta{display:flex;gap:16px;flex-wrap:wrap;font:12.5px var(--mono);color:var(--mute)}
+.log{font-size:12px;line-height:1.7;max-height:300px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre;color:var(--mute)}
+.log .OK{color:var(--sage)} .log .FIX{color:var(--cu)} .log .DUP{color:var(--dup)} .log .WARN{color:var(--warn)} .log .ERR{color:var(--err)} .log .INFO{color:var(--info)}
+canvas{width:100%;display:block;border-radius:9px;image-rendering:pixelated}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;max-height:420px;overflow:auto;margin-top:10px}
+.g{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--card2);font-size:12px}
+.g .th{height:86px;display:grid;place-items:center;background:var(--raise);font:600 14px var(--mono);color:var(--mute)}
+.g .th img{width:100%;height:100%;object-fit:cover}
+.g .m{padding:6px 8px;color:var(--mute)}
+.g .nm{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:11.5px}
+
+.search{display:flex;gap:10px;flex-wrap:wrap}
+.search input{flex:1;min-width:220px;font-size:16px;padding:12px 14px}
+.search select{width:auto;min-width:160px}
+.results{margin-top:14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card2)}
+.res:last-child{border-bottom:0}
+.res .ext{font:600 11px var(--mono);padding:3px 6px;border-radius:5px;background:var(--raise);color:var(--mute);min-width:44px;text-align:center}
+.res .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .p{font:11.5px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res .sz{font:12px var(--mono);color:var(--mute)}
+.pill{font:600 11.5px var(--mono);border-radius:999px;padding:5px 10px;border:1px solid;cursor:pointer;background:transparent;white-space:nowrap}
+.pill.yes{color:var(--sage);border-color:color-mix(in srgb,var(--sage) 50%,transparent);background:var(--sage-soft)}
+.pill.yes:hover{background:var(--sage);color:#0c1a11}
+.pill.no{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent);cursor:default}
+.tag{font:500 10.5px var(--mono);color:var(--dup);margin-left:6px}
+@media (max-width:640px){.res{grid-template-columns:auto minmax(0,1fr) auto}.res .sz{display:none}}
+.cmd{display:flex;gap:8px;align-items:stretch}
+.cmd code{flex:1;display:block;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12.5px;white-space:pre-wrap;word-break:break-all;color:var(--ink)}
+.err{display:none;margin-top:12px;color:var(--err);border:1px solid color-mix(in srgb,var(--err) 45%,transparent);background:color-mix(in srgb,var(--err) 10%,transparent);border-radius:10px;padding:10px 12px;font-size:14px}
+.hidden{display:none!important}
+footer{color:var(--faint);font-size:12px;text-align:center;padding:30px 0}
+footer a{color:var(--mute)}
+#tip{position:fixed;pointer-events:none;background:var(--raise);border:1px solid var(--line2);padding:5px 9px;border-radius:7px;font:12px var(--mono);display:none;z-index:9}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><img src="logo.svg" alt=""><h1>Mosa<span>ïk</span></h1></div>
+  <div class="seg" role="tablist" aria-label="Mode">
+    <button data-mode="standard" class="on">Standard</button>
+    <button data-mode="expert">Bit-à-Bit</button>
+  </div>
+  <div class="sp"></div>
+  <span class="badge ro" title="Les sources sont ouvertes en lecture seule">RO</span>
+  <span class="badge" id="rootBadge">…</span>
+  <span class="badge" id="verBadge">v__VERSION__</span>
+  <button class="iconbtn" id="quit" title="Fermer Mosaïk">Quitter</button>
+</div></header>
+
+<main class="wrap">
+  <nav class="stepper">
+    <button data-step="1" class="on"><span class="n">1</span><span><b>Source</b><small>disque, clé, image, dossier, réseau</small></span></button>
+    <button data-step="2"><span class="n">2</span><span><b>Tri &amp; Indexation</b><small>reclassement, doublons, index</small></span></button>
+    <button data-step="3"><span class="n">3</span><span><b>Recherche &amp; Rapport</b><small>trouver, ouvrir, exporter</small></span></button>
+  </nav>
+
+  <!-- ═════════ 1. SOURCE ═════════ -->
+  <section id="s1">
+    <div class="grid2">
+      <div class="card">
+        <h2>Que voulez-vous remettre en ordre ?</h2>
+        <p class="hint">Mosaïk ouvre toujours la source <b>en lecture seule</b> : rien n'y est jamais écrit.</p>
+        <div class="devs" id="devs"><div class="empty">Recherche des supports…</div></div>
+        <div class="row" style="margin-top:12px">
+          <input type="text" id="srcPath" class="mono" placeholder="/chemin/dossier · image.img · smb://serveur/partage · nfs://… · sftp://…">
+          <button class="btn ghost small" id="refresh">Actualiser</button>
+        </div>
+        <div class="probe" id="probe"></div>
+      </div>
+      <div class="card">
+        <h2>Destination</h2>
+        <p class="hint">Sur un <b>autre support</b> que la source. L'arborescence propre, l'index et le rapport y seront créés.</p>
+        <label class="f">Dossier de destination<input type="text" id="dest" class="mono"></label>
+        <div class="row hidden" id="netRow" style="margin-top:12px">
+          <label class="f" style="flex:1">Utilisateur réseau<input type="text" id="netUser" autocomplete="off"></label>
+          <label class="f" style="flex:1">Mot de passe<input type="password" id="netPass" autocomplete="new-password"></label>
+        </div>
+        <div class="row hidden" id="keyRow" style="margin-top:12px">
+          <label class="f" style="flex:1">Clé du volume chiffré (LUKS, BitLocker, VeraCrypt)
+            <input type="password" id="cryptKey" autocomplete="new-password" placeholder="facultatif : sinon le volume est signalé LOCKED"></label>
+        </div>
+        <div class="row" style="margin-top:18px">
+          <button class="btn" id="next1" disabled>Continuer</button>
+          <span class="hint" id="srcHint" style="margin:0">Choisissez une source.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ 2. TRI & INDEXATION ═════════ -->
+  <section id="s2" class="hidden">
+    <div id="setup2" class="card">
+      <h2>Comment traiter la source ?</h2>
+      <p class="hint mono" id="srcRecap"></p>
+      <div class="choice">
+        <button data-act="sort" class="on"><b>Trier &amp; indexer</b><span>Reclasse par type réel, corrige les extensions, isole les doublons, crée l'index et le rapport. Idéal pour une récupération brute (f123456.doc, .bin…).</span></button>
+        <button data-act="recover"><b>Récupérer les fichiers effacés</b><span>Recherche par signature et recollage des fragments, avec la mosaïque du disque. Le résultat peut ensuite être trié et indexé.</span></button>
+      </div>
+
+      <div id="optSort">
+        <label class="check"><input type="checkbox" id="dedup" checked><span>Isoler les doublons dans <code>_Doublons/</code><small>Taille exacte → empreinte rapide 64 Ko → empreinte complète.</small></span></label>
+        <label class="check"><input type="checkbox" id="move"><span>Déplacer au lieu de copier<small>Uniquement pour une source dossier. Plus rapide, mais la source est vidée.</small></span></label>
+        <label class="check"><input type="checkbox" id="check"><span>Vérifier le système de fichiers<small>e2fsck, jfs_fsck, xfs_repair, ntfsfix, fsck.fat… en mode sans écriture.</small></span></label>
+        <label class="check"><input type="checkbox" id="carveSort" checked><span>Si aucun système de fichiers n'est lisible, chercher par signature<small>Dernier recours automatique : lecture secteur + fichier .map, puis recherche par signature.</small></span></label>
+      </div>
+
+      <div id="optRecover" class="hidden">
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn ghost small" data-p="photos">Photos</button>
+          <button class="btn ghost small" data-p="docs">Documents</button>
+          <button class="btn ghost small" data-p="all">Tout</button>
+        </div>
+        <div class="chips" id="types"></div>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="tsk" checked><span>Noms et dossiers d'origine des fichiers supprimés <span class="badge" id="tskBadge">…</span><small id="tskHint">The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS, ISO 9660, UFS. Crée aussi une chronologie (CSV).</small></span></label>
+        <label class="check"><input type="checkbox" id="carve" checked><span>Recherche par signature et recollage des fragments<small>Retrouve les fichiers même sans système de fichiers (disque formaté, partition effacée).</small></span></label>
+        <label class="check"><input type="checkbox" id="clone"><span>Le disque est abîmé : le copier d'abord vers une image<small>Une seule lecture du disque ; les zones illisibles sont sautées puis retentées.</small></span></label>
+        <label class="check"><input type="checkbox" id="autoSort" checked><span>Trier et indexer automatiquement les fichiers retrouvés<small>Enchaîne l'étape de tri dès la fin de la récupération.</small></span></label>
+      </div>
+
+      <!-- Tiroir bas niveau (mode Bit-à-Bit) -->
+      <details class="drawer x-only" id="drawer" open>
+        <summary>Options bas niveau <span class="badge ro">Bit-à-Bit</span></summary>
+        <div class="body">
+          <div class="sec">Lecture secteur</div>
+          <label class="check"><input type="checkbox" id="sectorMode"><span>Lire d'abord la source secteur par secteur vers une image<small>Copie unique tolérante aux erreurs, puis tout le traitement se fait sur la copie.</small></span></label>
+          <div class="grid3">
+            <label class="f">Système de fichiers
+              <select id="fs">
+                <option value="">Détection automatique</option>
+                <optgroup label="Standards"><option value="ext4">ext4</option><option value="ext3">ext3</option><option value="ext2">ext2</option>
+                  <option value="vfat">FAT16/32</option><option value="exfat">exFAT</option><option value="ntfs">NTFS</option>
+                  <option value="hfsplus">HFS+</option><option value="hfs">HFS</option><option value="apfs">APFS</option>
+                  <option value="btrfs">Btrfs</option><option value="jfs">IBM JFS</option><option value="xfs">XFS</option>
+                  <option value="f2fs">F2FS</option><option value="iso9660">ISO 9660</option><option value="swap">swap</option></optgroup>
+                <optgroup label="Exotiques"><option value="reiserfs">ReiserFS</option><option value="befs">BeFS</option>
+                  <option value="ufs">UFS</option><option value="affs">Amiga OFS/FFS</option><option value="c64">Commodore 64</option></optgroup>
+              </select></label>
+            <label class="f">Taille de secteur
+              <select id="sectorSize" class="mono"><option>512</option><option>4096</option><option>65536</option></select></label>
+            <label class="f">Nouvelles tentatives / secteur<input type="number" id="retries" class="mono" value="2" min="0" max="20"></label>
+            <label class="f">Offset de début <span class="x" id="offStartX">= 0</span><input type="text" id="offStart" class="mono" value="0" placeholder="0x0 ou 0"></label>
+            <label class="f">Offset de fin (exclu) <span class="x" id="offEndX">= fin du support</span><input type="text" id="offEnd" class="mono" placeholder="vide = fin · 0x… · 2G"></label>
+            <label class="f">Fichier .map de reprise<input type="text" id="mapPath" class="mono" placeholder="auto : _Travail/image-secteurs.img.map"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="retryBad"><span>Relancer les zones HS <code>-</code> du .map<small>Reprise après coupure : les zones <code>+</code> ne sont jamais relues, les zones <code>/</code> sont lues.</small></span></label>
+          <div class="sec">Traitement</div>
+          <div class="grid3">
+            <label class="f">Workers <span class="x" id="workersX">auto</span><input type="number" id="workers" class="mono" min="1" max="64" placeholder="auto (CPU, RAM, support)"></label>
+            <label class="f">Taille de cluster (récupération)<input type="number" id="cluster" class="mono" value="4096" step="512" min="512"></label>
+            <label class="f">Distance max. entre fragments<input type="number" id="gap" class="mono" value="1024" min="1"></label>
+            <label class="f">Taille minimale (octets)<input type="number" id="minsize" class="mono" value="2048" min="0"></label>
+            <label class="f">Base de hachages (NSRL, md5sum…)<input type="text" id="hashdb" class="mono" placeholder="facultatif"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="repair"><span>Autoriser la réparation sur la copie secteur<small>Jamais sur la source : uniquement sur l'image créée par Mosaïk (avec « lire d'abord secteur par secteur »).</small></span></label>
+          <label class="check"><input type="checkbox" id="deep"><span>Recherche profonde (hors limites de secteur)<small>Plus lent, utile pour d'anciennes cartes mémoire.</small></span></label>
+        </div>
+      </details>
+
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="go">Lancer</button>
+        <button class="btn ghost" id="back1">Changer de source</button>
+      </div>
+      <div class="err" id="err"></div>
+    </div>
+
+    <!-- Suivi -->
+    <div id="runCard" class="card hidden">
+      <div class="row" style="justify-content:space-between">
+        <div><h2 id="runTitle">Tri &amp; indexation</h2><span class="phase" id="phase">…</span></div>
+        <div class="row">
+          <button class="btn stop small" id="stop">Arrêter</button>
+          <button class="btn small hidden" id="toSearch">Rechercher dans les fichiers</button>
+          <button class="btn ghost small hidden" id="again">Nouveau traitement</button>
+        </div>
+      </div>
+      <div class="bar"><i id="barIn"></i></div>
+      <div class="meta"><span id="mProg">–</span><span id="mSpeed"></span><span id="mEta"></span><span id="mWorkers"></span><span id="mDest"></span></div>
+      <div class="kpis" style="margin-top:14px">
+        <div class="kpi"><b id="kFiles">0</b><span>fichiers</span></div>
+        <div class="kpi OK"><b id="kOK">0</b><span>OK</span></div>
+        <div class="kpi FIX"><b id="kFIX">0</b><span>FIX</span></div>
+        <div class="kpi DUP"><b id="kDUP">0</b><span>DUP</span></div>
+        <div class="kpi WARN"><b id="kWARN">0</b><span>WARN</span></div>
+        <div class="kpi ERR"><b id="kERR">0</b><span>ERR</span></div>
+      </div>
+      <div id="mosaic" class="hidden" style="margin-top:16px">
+        <canvas id="map" width="960" height="360"></canvas>
+        <div class="mapkey" style="margin-top:8px">
+          <span><i style="background:var(--m0)"></i>non lu</span><span><i style="background:var(--m1)"></i>vide</span>
+          <span><i style="background:var(--m2)"></i>données</span><span><i style="background:var(--m4)"></i>images</span>
+          <span><i style="background:var(--m5)"></i>documents</span><span><i style="background:var(--m6)"></i>audio</span>
+          <span><i style="background:var(--m7)"></i>vidéos</span><span><i style="background:var(--m8)"></i>archives</span>
+          <span><i style="background:var(--m9)"></i>recollé</span><span><i style="background:var(--m3)"></i>illisible</span>
+        </div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+      <h3 style="margin-top:18px">Journal</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+
+  <!-- ═════════ 3. RECHERCHE & RAPPORT ═════════ -->
+  <section id="s3" class="hidden">
+    <div class="card">
+      <h2>Recherche instantanée</h2>
+      <p class="hint">Chaque résultat est vérifié en direct : <span class="pill yes" style="cursor:default">EXISTE · OUVRIR</span> ouvre l'explorateur sur le bon dossier, <span class="pill no">MANQUANT</span> signale un fichier déplacé ou supprimé depuis.</p>
+      <div class="search">
+        <input type="text" id="q" placeholder="Nom de fichier, mots du chemin d'origine… (ex. facture 2023)" autocomplete="off">
+        <select id="qcat"><option value="">Toutes les catégories</option></select>
+      </div>
+      <label class="f x-only" style="margin-top:10px">Index (dossier de destination)<input type="text" id="qdest" class="mono"></label>
+      <div class="meta" style="margin-top:10px"><span id="qinfo">–</span></div>
+      <div class="results" id="results"><div class="empty">Lancez un tri pour créer l'index.</div></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h2>Rapport</h2>
+        <p class="hint">Volume, débit, répartition par catégorie, réparations, éléments verrouillés ou ignorés. Formats HTML, JSON et TXT dans <code>_Rapport/</code>.</p>
+        <div class="kpis" id="repKpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+        <div class="row" style="margin-top:14px">
+          <a class="btn small" id="repOpen" target="_blank" rel="noopener" style="text-decoration:none">Ouvrir le rapport</a>
+          <span class="hint mono" id="repPath" style="margin:0"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Commande équivalente</h2>
+        <p class="hint">Pour rejouer ce traitement sur un serveur ou un système sans écran. La clé de chiffrement n'est jamais incluse : utilisez <code>--key-file</code>.</p>
+        <div class="cmd"><code id="cli">mosaik trier …</code><button class="btn ghost small" id="copyCli">Copier</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>Mosaïk — logiciel libre (licence MIT) · <a href="/classique?t=__TOKEN__">interface classique</a></footer>
+<div id="tip"></div>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const api = (p, body) => fetch(p, body ? {method:"POST", headers:{"X-Mosaik-Token":TOKEN,"Content-Type":"application/json"}, body:JSON.stringify(body)}
+                                     : {headers:{"X-Mosaik-Token":TOKEN}}).then(r => r.json().then(j => (r.ok ? j : Promise.reject(j))));
+const human = n => { n = +n || 0; const u=["o","Ko","Mo","Go","To"]; let i=0; while(n>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(1):n)+" "+u[i]; };
+const dur = s => { s=Math.round(s); if(!s) return "–"; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h? h+" h "+m+" min" : m? m+" min "+(s%60)+" s" : s+" s"; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shq = s => /^[\w@%+=:,./-]+$/.test(s) ? s : "'" + String(s).replace(/'/g, "'\\''") + "'";
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let info = {}, source = "", action = "sort", step = 1, mode = "standard", timer = null, running = null;
+let lastMap = "", legacyFiles = [], probeData = null, chainSort = false;
+
+/* ─── mode Standard / Bit-à-Bit ─── */
+function setMode(m){
+  mode = m; document.body.classList.toggle("expert", m === "expert");
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  store.set("mosaik.mode", m); updateCli();
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ─── navigation ─── */
+function go(n){
+  step = n;
+  [1,2,3].forEach(i => $("s"+i).classList.toggle("hidden", i !== n));
+  document.querySelectorAll(".stepper button").forEach(b => {
+    const i = +b.dataset.step; b.classList.toggle("on", i === n); b.classList.toggle("done", i < n);
+  });
+  if(n === 3) doSearch();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.querySelectorAll(".stepper button").forEach(b => b.onclick = () => {
+  const n = +b.dataset.step; if(n === 2 && !source && !running) return; go(n);
+});
+
+/* ─── 1. Source ─── */
+async function init(){
+  setMode(store.get("mosaik.mode") || "standard");
+  info = await api("/api/info");
+  const rb = $("rootBadge");
+  if(info.root){ rb.textContent = "Administrateur"; rb.className = "badge ok"; }
+  else { rb.textContent = "Sans droits admin : dossiers et images"; rb.className = "badge warn"; }
+  $("dest").value = store.get("mosaik.dest") || (info.out || "").replace(/Mosaik-recuperation\/?$/, "Mosaik-tri");
+  const tb = $("tskBadge");
+  if(info.tsk){ tb.textContent = "Sleuth Kit ✓"; tb.className = "badge ok"; }
+  else { tb.textContent = "Sleuth Kit absent"; tb.className = "badge warn"; $("tsk").checked = false; $("tsk").disabled = true;
+         $("tskHint").innerHTML = "Pour l'activer : <code>" + esc(info.tsk_hint) + "</code>"; }
+  $("types").innerHTML = Object.entries(info.families || {}).map(([k,v]) => `<span class="chip on" data-k="${k}">${esc(v)}</span>`).join("");
+  loadDevices();
+  // reprise d'un traitement en cours
+  const [t, l] = await Promise.all([api("/api/turbo/status").catch(() => null), api("/api/status").catch(() => null)]);
+  if(t && t.running){ running = "sort"; showRun(); }
+  else if(l && l.running){ running = "recover"; showRun(); }
+  else if(t && t.dest && t.phase !== "attente"){ $("qdest").value = t.dest; }
+  if(!$("qdest").value) $("qdest").value = $("dest").value;
+  updateCli();
+}
+
+async function loadDevices(){
+  let devs = [];
+  try{ devs = await api("/api/devices"); }catch(e){}
+  if(!devs.length){ $("devs").innerHTML = '<div class="empty">Aucun support détecté. Indiquez un dossier, une image ou un partage réseau ci-dessous.</div>'; return; }
+  $("devs").innerHTML = devs.map(d => {
+    const isPart = d.type !== "disk";
+    const kind = d.tran === "usb" || d.removable ? "USB" : (d.name||"").startsWith("nvme") ? "NVMe" : (d.name||"").startsWith("mmcblk") ? "SD" : (d.tran||"").toUpperCase();
+    const title = isPart ? (d.label || d.name) : (d.model || d.name);
+    const sub = [d.path, human(d.size), d.fs, isPart ? "partition" : kind].filter(Boolean).join(" · ");
+    const warn = d.mount ? `<div class="w">En cours d'utilisation (${esc(d.mount)})${d.mount==="/"?" — système":""}</div>` : "";
+    return `<div class="dev ${isPart?"part":""}" data-p="${esc(d.path)}"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div>${warn}</div>`;
+  }).join("");
+  document.querySelectorAll(".dev").forEach(el => el.onclick = () => {
+    document.querySelectorAll(".dev").forEach(x => x.classList.remove("sel"));
+    el.classList.add("sel"); $("srcPath").value = ""; setSource(el.dataset.p);
+  });
+}
+$("refresh").onclick = loadDevices;
+let probeT = null;
+$("srcPath").oninput = () => {
+  document.querySelectorAll(".dev").forEach(x => x.classList.remove("sel"));
+  clearTimeout(probeT); probeT = setTimeout(() => setSource($("srcPath").value.trim()), 350);
+};
+$("dest").oninput = () => { store.set("mosaik.dest", $("dest").value); $("qdest").value = $("dest").value; updateCli(); };
+
+async function setSource(s){
+  source = s; probeData = null;
+  $("next1").disabled = !s;
+  $("srcHint").textContent = s ? "" : "Choisissez une source.";
+  const net = /^(smb|cifs|nfs|sftp|ssh):\/\//i.test(s) || s.startsWith("//");
+  $("netRow").classList.toggle("hidden", !net);
+  $("probe").innerHTML = s ? '<span class="badge">analyse…</span>' : "";
+  updateCli();
+  if(!s) return;
+  try{
+    const p = await api("/api/turbo/probe?source=" + encodeURIComponent(s));
+    if(source !== s) return;
+    probeData = p;
+    const b = [];
+    const kinds = {directory:"dossier", device:"support", image:"image", network:"réseau", missing:"introuvable"};
+    b.push(`<span class="badge ${p.kind === "missing" ? "warn" : ""}">${esc(kinds[p.kind] || p.kind)}</span>`);
+    if(p.fs && p.fs.fs) b.push(`<span class="badge ok">${esc(p.fs.label)}</span>`);
+    else if(p.kind === "device" || p.kind === "image") b.push('<span class="badge warn">FS non reconnu → secteurs</span>');
+    if(p.encryption) b.push(`<span class="badge warn">chiffré : ${esc(p.encryption.replace("?", " (présumé)"))}</span>`);
+    if(p.perf) b.push(`<span class="badge">${esc(p.perf.kind)} · ${p.perf.workers} workers</span>`);
+    $("probe").innerHTML = b.join("");
+    $("keyRow").classList.toggle("hidden", !p.encryption);
+    $("workersX").textContent = p.perf ? "auto = " + p.perf.workers : "auto";
+    if(p.kind === "missing"){ $("next1").disabled = true; $("srcHint").textContent = "Source introuvable."; }
+  }catch(e){ $("probe").innerHTML = ""; }
+}
+$("next1").onclick = () => {
+  $("srcRecap").textContent = "Source : " + source + "  →  " + $("dest").value;
+  const raw = probeData && (probeData.kind === "device" || probeData.kind === "image");
+  if(!raw && action === "recover") setAction("sort");
+  document.querySelector('.choice [data-act="recover"]').disabled = !raw;
+  document.querySelector('.choice [data-act="recover"]').style.opacity = raw ? "" : ".5";
+  $("move").disabled = !(probeData && probeData.kind === "directory");
+  if($("move").disabled) $("move").checked = false;
+  go(2);
+};
+
+/* ─── 2. Tri & Indexation ─── */
+function setAction(a){
+  action = a;
+  document.querySelectorAll(".choice button").forEach(b => b.classList.toggle("on", b.dataset.act === a));
+  $("optSort").classList.toggle("hidden", a !== "sort");
+  $("optRecover").classList.toggle("hidden", a !== "recover");
+  updateCli();
+}
+document.querySelectorAll(".choice button").forEach(b => b.onclick = () => { if(!b.disabled) setAction(b.dataset.act); });
+const PRESETS = {photos:["jpg","png","gif","bmp","mp4"], docs:["pdf","zip","sqlite"], all:null};
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+  const p = PRESETS[b.dataset.p];
+  document.querySelectorAll("#types .chip").forEach(c => c.classList.toggle("on", !p || p.includes(c.dataset.k)));
+});
+$("types").onclick = e => { if(e.target.dataset.k) e.target.classList.toggle("on"); };
+$("back1").onclick = () => go(1);
+
+function parseOff(v){
+  v = String(v || "").trim().toLowerCase().replace(/_/g, "");
+  if(!v) return null;
+  const m = v.match(/^(0x[0-9a-f]+|\d+)\s*([kmgt]?)i?b?$/); if(!m) return NaN;
+  const base = m[1].startsWith("0x") ? parseInt(m[1], 16) : parseInt(m[1], 10);
+  return base * ({"":1,k:1024,m:1048576,g:1073741824,t:1099511627776}[m[2]]);
+}
+function offLabel(el, out, emptyTxt){
+  const n = parseOff($(el).value);
+  $(out).textContent = n === null ? emptyTxt : isNaN(n) ? "invalide" : "= " + n.toLocaleString("fr-FR") + " o · 0x" + n.toString(16).toUpperCase() + " · secteur " + Math.floor(n / +$("sectorSize").value);
+  $(out).style.color = isNaN(n) ? "var(--err)" : "";
+}
+["offStart","offEnd","sectorSize"].forEach(id => $(id).addEventListener("input", () => { offLabel("offStart","offStartX","= 0"); offLabel("offEnd","offEndX","= fin du support"); updateCli(); }));
+document.querySelectorAll("#s2 input, #s2 select").forEach(el => el.addEventListener("change", updateCli));
+
+function sortOptions(){
+  const o = {source, dest:$("dest").value.trim(), dedup:$("dedup").checked, move:$("move").checked && !$("move").disabled,
+             check:$("check").checked, carve:$("carveSort").checked};
+  if(!$("netRow").classList.contains("hidden")){ o.net_user = $("netUser").value; o.net_password = $("netPass").value; }
+  if($("cryptKey").value) o.key = $("cryptKey").value;
+  if(mode === "expert"){
+    Object.assign(o, {fs:$("fs").value || null, sector_mode:$("sectorMode").checked, sector_size:+$("sectorSize").value,
+      offset_start:$("offStart").value.trim() || "0", offset_end:$("offEnd").value.trim() || null, retries:+$("retries").value,
+      map_path:$("mapPath").value.trim() || null, retry_bad:$("retryBad").checked, repair:$("repair").checked,
+      workers:+$("workers").value || null});
+  }
+  return o;
+}
+function recoverOptions(){
+  return {source, out:$("dest").value.trim(), types:[...document.querySelectorAll("#types .chip.on")].map(c => c.dataset.k),
+    clone:$("clone").checked, aligned:!$("deep").checked, cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024,
+    min_size:+$("minsize").value||0, tsk:$("tsk").checked, carve:$("carve").checked, hashdb:$("hashdb").value.trim()};
+}
+
+$("go").onclick = async () => {
+  $("err").style.display = "none";
+  if(mode === "expert"){
+    for(const id of ["offStart","offEnd"]) if(isNaN(parseOff($(id).value))) return showErr("Offset invalide : utilisez du décimal (4096), de l'hexadécimal (0x1000) ou K/M/G.");
+  }
+  try{
+    if(action === "sort"){ await api("/api/turbo/run", sortOptions()); running = "sort"; }
+    else{
+      const o = recoverOptions();
+      if(!o.tsk && !o.carve) return showErr("Cochez au moins une méthode de récupération.");
+      if(o.carve && !o.types.length) return showErr("Choisissez au moins un type de fichier.");
+      await api("/api/start", o); running = "recover"; chainSort = $("autoSort").checked;
+    }
+    $("cryptKey").value = ""; $("netPass").value = "";       // jamais conservés côté navigateur
+    store.set("mosaik.dest", $("dest").value);
+    showRun();
+  }catch(e){ showErr(e.erreur || "Erreur inconnue"); }
+};
+function showErr(m){ $("err").textContent = m; $("err").style.display = "block"; }
+
+function showRun(){
+  go(2);
+  $("setup2").classList.add("hidden"); $("runCard").classList.remove("hidden");
+  $("stop").classList.remove("hidden"); $("again").classList.add("hidden"); $("toSearch").classList.add("hidden");
+  $("mosaic").classList.toggle("hidden", running !== "recover");
+  $("runTitle").textContent = running === "recover" ? "Récupération des fichiers effacés" : "Tri & indexation";
+  if(running === "recover"){ legacyFiles = []; lastMap = ""; $("gallery").innerHTML = ""; }
+  clearInterval(timer); timer = setInterval(poll, 800); poll();
+}
+$("stop").onclick = () => api(running === "recover" ? "/api/stop" : "/api/turbo/stop", {});
+$("again").onclick = () => { $("runCard").classList.add("hidden"); $("setup2").classList.remove("hidden"); running = null; go(1); loadDevices(); };
+$("toSearch").onclick = () => go(3);
+
+function colorLog(lines){
+  return lines.map(l => { const m = l.match(/^\[[^\]]+\] \[(OK|FIX|DUP|WARN|ERR|INFO)\]/); return `<span class="${m ? m[1] : ""}">${esc(l)}</span>`; }).join("\n");
+}
+function setKpis(c, files){
+  $("kFiles").textContent = files; for(const k of ["OK","FIX","DUP","WARN","ERR"]) $("k"+k).textContent = (c && c[k]) || 0;
+}
+
+async function poll(){
+  if(running === "recover") return pollRecover();
+  let s; try{ s = await api("/api/turbo/status"); }catch(e){ return; }
+  const names = {attente:"En attente", source:"Étape 1 · ouverture de la source (lecture seule)", tri:"Étape 2 · tri, doublons et indexation",
+                 rapport:"Étape 3 · rapport", termine:"Terminé", arrete:"Arrêté", erreur:"Erreur : " + (s.message || "")};
+  $("phase").textContent = names[s.phase] || s.phase;
+  $("phase").style.color = s.phase === "erreur" ? "var(--err)" : s.phase === "termine" ? "var(--sage)" : "";
+  const pct = s.total ? 100 * s.done / s.total : (s.phase === "termine" ? 100 : 0);
+  $("barIn").style.width = pct + "%";
+  $("mProg").textContent = s.total ? s.done.toLocaleString("fr-FR") + " / " + s.total.toLocaleString("fr-FR") : "–";
+  $("mSpeed").textContent = s.elapsed ? "durée " + dur(s.elapsed) : "";
+  $("mEta").textContent = "";
+  $("mWorkers").textContent = s.recommendation ? s.recommendation.kind + " · " + s.recommendation.workers + " workers" : "";
+  $("mDest").textContent = s.dest || "";
+  setKpis(s.counters, (s.result && s.result.files) || s.done || 0);
+  $("log").innerHTML = colorLog(s.log || []); $("log").scrollTop = 1e9;
+  if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
+    clearInterval(timer); $("stop").classList.add("hidden"); $("again").classList.remove("hidden");
+    if(s.phase !== "erreur"){ $("toSearch").classList.remove("hidden"); $("qdest").value = s.dest; showReport(s); }
+  }
+}
+
+const MAPC = {"0":"--m0","1":"--m1","2":"--m2","3":"--m3","4":"--m4","5":"--m5","6":"--m6","7":"--m7","8":"--m8","9":"--m9"};
+const COLS = 60, ROWS = 40; let hl = -1, cur = null;
+function drawMap(m){
+  const cv = $("map"), cx = cv.getContext("2d"), cs = getComputedStyle(document.documentElement);
+  const w = cv.width / COLS, h = cv.height / ROWS;
+  cx.fillStyle = cs.getPropertyValue("--card2"); cx.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<m.length;i++){
+    cx.fillStyle = cs.getPropertyValue(MAPC[m[i]] || "--m2");
+    cx.fillRect((i % COLS) * w + 1, Math.floor(i / COLS) * h + 1, w - 2, h - 2);
+  }
+  if(hl >= 0){ cx.strokeStyle = cs.getPropertyValue("--ink"); cx.lineWidth = 2; cx.strokeRect((hl%COLS)*w+.5, Math.floor(hl/COLS)*h+.5, w-1, h-1); }
+}
+$("map").onmousemove = e => {
+  if(!cur || !cur.size) return;
+  const r = e.target.getBoundingClientRect();
+  const i = Math.floor((e.clientY - r.top) / r.height * ROWS) * COLS + Math.floor((e.clientX - r.left) / r.width * COLS), per = cur.size / (COLS*ROWS);
+  const lbl = {"0":"non lu","1":"vide","2":"données","3":"illisible","4":"images","5":"documents","6":"audio","7":"vidéos","8":"archives","9":"recollé"}[lastMap[i]];
+  const t = $("tip"); t.style.display = "block"; t.style.left = (e.clientX+14)+"px"; t.style.top = (e.clientY+14)+"px";
+  t.textContent = `0x${Math.floor(i*per).toString(16).toUpperCase()} → 0x${Math.floor((i+1)*per).toString(16).toUpperCase()} · ${lbl}`;
+};
+$("map").onmouseleave = () => $("tip").style.display = "none";
+$("gallery").onmouseover = e => { const f = e.target.closest(".g"); hl = f ? +f.dataset.cell : -1; drawMap(lastMap); };
+
+async function pollRecover(){
+  let s; try{ s = await api("/api/status?since=" + legacyFiles.length); }catch(e){ return; }
+  cur = s;
+  const names = {attente:"En attente", clonage:"Copie du disque abîmé", noms:"Fichiers supprimés (noms d'origine)", analyse:"Recherche par signature", termine:"Terminé", arrete:"Arrêté", erreur:"Erreur : " + (s.message||"")};
+  $("phase").textContent = names[s.phase] || s.phase;
+  $("phase").style.color = s.phase === "erreur" ? "var(--err)" : s.phase === "termine" ? "var(--sage)" : "";
+  const pct = s.size ? 100 * s.pos / s.size : 0;
+  $("barIn").style.width = pct + "%";
+  $("mProg").textContent = human(s.pos) + " / " + human(s.size) + " · " + pct.toFixed(1) + " %";
+  $("mSpeed").textContent = s.speed ? human(s.speed) + "/s" : "";
+  $("mEta").textContent = s.running && s.eta ? "reste " + dur(s.eta) : "";
+  $("mWorkers").textContent = s.bad ? s.bad + " secteur(s) illisible(s)" : "";
+  $("mDest").textContent = s.out || "";
+  $("log").innerHTML = colorLog(s.log || []); $("log").scrollTop = 1e9;
+  if(s.map !== lastMap){ lastMap = s.map; drawMap(s.map); }
+  if(s.files.length){
+    legacyFiles = legacyFiles.concat(s.files);
+    $("gallery").innerHTML = legacyFiles.slice(-300).reverse().map(f => {
+      const img = ["jpg","png","gif","bmp","webp"].includes(f.ext) ? `<img loading="lazy" src="/api/file?id=${f.id}&t=${TOKEN}" alt="">` : esc(f.ext.toUpperCase());
+      return `<div class="g" data-cell="${f.cell}" title="${esc(f.origin || f.name)}"><div class="th">${img}</div><div class="m"><div class="nm">${esc(f.name)}</div>${human(f.size)} · ${esc(f.status)}${f.frags>1?" · "+f.frags+" morceaux":""}</div></div>`;
+    }).join("");
+  }
+  // complet = OK · recollé = FIX · partiel = WARN · secteurs illisibles = ERR
+  const st = {OK:0, FIX:0, DUP:0, WARN:0, ERR:s.bad || 0};
+  legacyFiles.forEach(f => { st[f.status === "reconstruit" ? "FIX" : f.status === "partiel" ? "WARN" : "OK"]++; });
+  setKpis(st, s.total_files);
+  if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
+    clearInterval(timer); $("stop").classList.add("hidden"); $("again").classList.remove("hidden");
+    if(s.phase === "termine" && chainSort && s.out && s.total_files){
+      chainSort = false;
+      try{
+        await api("/api/turbo/run", {source:s.out, dest:$("dest").value.trim().replace(/\/?$/, "") + "/trie", dedup:true, carve:false,
+                                     exclude:["LISEZMOI.txt", "rapport.csv", "chronologie.csv"]});
+        running = "sort"; showRun();
+      }catch(e){ showErr(e.erreur || "Tri impossible"); }
+    }
+  }
+}
+
+/* ─── 3. Recherche & Rapport ─── */
+let qT = null, cats = [];
+$("q").oninput = () => { clearTimeout(qT); qT = setTimeout(doSearch, 160); };
+$("qcat").onchange = doSearch;
+$("qdest").onchange = doSearch;
+async function doSearch(){
+  const dest = $("qdest").value.trim();
+  let r;
+  try{ r = await api(`/api/turbo/search?q=${encodeURIComponent($("q").value)}&cat=${encodeURIComponent($("qcat").value)}&dest=${encodeURIComponent(dest)}&limit=200`); }
+  catch(e){ return; }
+  if(!r.index){ $("results").innerHTML = '<div class="empty">Aucun index dans ce dossier. Lancez d\'abord un tri.</div>'; $("qinfo").textContent = "–"; return; }
+  if(JSON.stringify(r.categories.map(c => c.category)) !== JSON.stringify(cats)){
+    cats = r.categories.map(c => c.category); const sel = $("qcat").value;
+    $("qcat").innerHTML = '<option value="">Toutes les catégories</option>' + r.categories.map(c => `<option value="${esc(c.category)}">${esc(c.category)} (${c.count})</option>`).join("");
+    $("qcat").value = sel;
+  }
+  $("qinfo").textContent = r.results.length + " résultat(s) affiché(s) · " + r.total.toLocaleString("fr-FR") + " fichier(s) indexé(s)";
+  $("results").innerHTML = r.results.length ? r.results.map(f => `
+    <div class="res"><span class="ext">${esc((f.ext || "?").toUpperCase())}</span>
+      <div style="min-width:0"><div class="nm">${esc(f.filename)}${f.status === "DUP" ? '<span class="tag">doublon</span>' : f.status === "FIX" ? '<span class="tag" style="color:var(--cu)">extension corrigée</span>' : ""}</div>
+      <div class="p" title="${esc(f.current_path)}">${esc(f.category)} · origine : ${esc(f.orig_path)}</div></div>
+      <span class="sz">${human(f.size)}</span>
+      ${f.exists ? `<button class="pill yes" data-id="${f.id}">EXISTE · OUVRIR</button>` : '<span class="pill no">MANQUANT</span>'}
+    </div>`).join("") : '<div class="empty">Aucun fichier ne correspond.</div>';
+}
+$("results").onclick = async e => {
+  const b = e.target.closest(".pill.yes"); if(!b) return;
+  try{ const r = await api("/api/turbo/open", {id:+b.dataset.id, dest:$("qdest").value.trim()});
+       if(!r.exists){ b.outerHTML = '<span class="pill no">MANQUANT</span>'; } }
+  catch(err){ alert(err.erreur || "Ouverture impossible"); }
+};
+function showReport(s){
+  const r = s.result || {};
+  const k = (l, v) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  $("repKpis").innerHTML = k("volume", human(r.bytes)) + k("Mo/s", (r.throughput_mb_s || 0).toFixed(2)) + k("doublons", r.duplicates || 0)
+    + k("corrigés", r.fixed || 0) + k("verrouillés", (r.locked || []).length) + k("erreurs", r.errors || 0);
+  $("repOpen").href = "/api/turbo/report?t=" + TOKEN + "&dest=" + encodeURIComponent(s.dest);
+  $("repPath").textContent = (s.report && s.report.html) || "";
+}
+
+function updateCli(){
+  const out = ["mosaik", action === "recover" ? "--cli" : "trier"];
+  const d = $("dest").value.trim() || "DESTINATION";
+  if(action === "recover"){
+    out.push(shq(source || "SOURCE"), "--sortie", shq(d));
+    const t = [...document.querySelectorAll("#types .chip.on")].map(c => c.dataset.k);
+    if(t.length && t.length !== document.querySelectorAll("#types .chip").length) out.push("--types", t.join(","));
+    if($("clone").checked) out.push("--cloner"); if($("deep").checked) out.push("--profond");
+    if(!$("tsk").checked) out.push("--sans-tsk"); if(!$("carve").checked) out.push("--sans-signatures");
+    if($("hashdb").value.trim()) out.push("--hachages", shq($("hashdb").value.trim()));
+  } else {
+    out.push(shq(source || "SOURCE"), "--dest", shq(d));
+    if(!$("dedup").checked) out.push("--no-dedup");
+    if($("move").checked && !$("move").disabled) out.push("--move");
+    if($("check").checked) out.push("--check");
+    if(!$("carveSort").checked) out.push("--no-carve");
+    if(!$("keyRow").classList.contains("hidden")) out.push("--key-file", "CLE.txt");
+    if(!$("netRow").classList.contains("hidden") && $("netUser").value) out.push("--net-user", shq($("netUser").value), "--net-password-file", "MDP.txt");
+    if(mode === "expert"){
+      if($("fs").value) out.push("--fs", $("fs").value);
+      if($("sectorMode").checked) out.push("--sector-mode");
+      if($("sectorSize").value !== "512") out.push("--sector-size", $("sectorSize").value);
+      if(($("offStart").value.trim() || "0") !== "0") out.push("--offset-start", shq($("offStart").value.trim()));
+      if($("offEnd").value.trim()) out.push("--offset-end", shq($("offEnd").value.trim()));
+      if($("retries").value !== "2") out.push("--retries", $("retries").value);
+      if($("mapPath").value.trim()) out.push("--map", shq($("mapPath").value.trim()));
+      if($("retryBad").checked) out.push("--retry-bad");
+      if($("repair").checked) out.push("--repair");
+      if(+$("workers").value) out.push("--workers", $("workers").value);
+    }
+  }
+  $("cli").textContent = out.join(" ");
+}
+$("copyCli").onclick = () => { navigator.clipboard && navigator.clipboard.writeText($("cli").textContent); $("copyCli").textContent = "Copié"; setTimeout(() => $("copyCli").textContent = "Copier", 1200); };
+
+$("quit").onclick = async () => {
+  if(running && !confirm("Un traitement est peut-être en cours. Quitter quand même ?")) return;
+  try{ await api("/api/quit", {}); }catch(e){}
+  document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;text-align:center"><div><h2>Mosaïk est fermé.</h2><p style="color:var(--mute)">Vous pouvez fermer cet onglet.</p></div></div>';
+};
+
+init();
+</script>
+</body>
+</html>

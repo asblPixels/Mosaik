@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Mosaïk — récupérateur visuel de fichiers pour disques endommagés ou fragmentés.
-Pixel's ASBL — https://www.asblpixels.be
+Logiciel libre (licence MIT) — https://github.com/asblPixels/Mosaik
 
 Aucune dépendance : uniquement la bibliothèque standard de Python 3 (>= 3.8).
 Fonctionne sur toutes les distributions Linux et sur Windows 10/11.
@@ -31,7 +31,14 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2.2.0"
+try:   # moteur de tri / déduplication / indexation (paquet mosaik/turbo, absent de la version en ligne)
+    from mosaik.turbo import server_api as TURBO
+    from mosaik.turbo import carving as TURBO_CARVING
+    from mosaik.turbo import cli as TURBO_CLI
+except Exception:      # noqa: BLE001
+    TURBO = TURBO_CARVING = TURBO_CLI = None
+
+VERSION = "2.3.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -1307,10 +1314,18 @@ class Job:
             if PRIORITY[state] >= PRIORITY[self.cells[i]]:
                 self.cells[i] = state
 
-    def say(self, msg):
+    def say(self, msg, status=None, module="scan"):
+        """Journal compact : [HH:MM:SS] [STATUT] [MODULE] message (1 ligne = 1 événement)."""
         stamp = datetime.datetime.now().strftime("%H:%M:%S")
+        msg = " ".join(str(msg).split())
+        if status is None:
+            low = msg.lower()
+            status = ("ERR" if low.startswith("erreur") else "FIX" if low.startswith("recollé")
+                      else "WARN" if ("abîm" in low or "échoué" in low or "arrêt" in low)
+                      else "OK" if low.startswith(("terminé", "image créée", "base de hachages")) or "récupéré" in low
+                      else "INFO")
         with self.lock:
-            self.log.append("%s  %s" % (stamp, msg))
+            self.log.append("[%s] [%s] [%s] %s" % (stamp, status, module, msg))
             self.log = self.log[-200:]
 
     def status(self, since=0):
@@ -1616,7 +1631,7 @@ def write_report(out_root, job):
                 x["status"], x["frags"], x["offset"], x.get("md5", ""), x.get("sha256", ""),
                 "oui" if x.get("known") else "non", os.path.dirname(x["path"])))
     with open(os.path.join(out_root, "LISEZMOI.txt"), "w", encoding="utf-8") as f:
-        f.write("Récupération réalisée avec %s %s (Pixel's ASBL)\n" % (APP, VERSION))
+        f.write("Récupération réalisée avec %s %s\n" % (APP, VERSION))
         f.write("Source : %s\nDate : %s\nFichiers : %d\n\n" % (job.source, datetime.datetime.now(), len(job.files)))
         f.write("États :\n  complet      = fichier retrouvé en un seul morceau, vérifié\n"
                 "  reconstruit  = fichier fragmenté, morceaux recollés (à vérifier en l'ouvrant)\n"
@@ -1675,7 +1690,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, f.read(), "image/svg+xml")
             except OSError:
                 return self._send(404, b"")
-        m = re.match(r"^/fonts/(Poppins-(?:Light|Regular|Medium|Bold)\.woff2)$", u.path)
+        m = re.match(r"^/fonts/((?:Poppins-(?:Light|Regular|Medium|Bold)|InstrumentSans-(?:Regular|SemiBold)|"
+                     r"PlusJakartaSans-(?:Regular|Medium)|JetBrainsMono-Regular)\.woff2)$", u.path)
         if m:
             try:
                 with open(os.path.join(HERE, "assets", "fonts", m.group(1)), "rb") as f:
@@ -1685,8 +1701,11 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized(q):
             return self._send(403, "Accès refusé : ouvrez Mosaïk via le lien affiché au démarrage.",
                               "text/plain; charset=utf-8")
-        if u.path == "/":
-            with open(os.path.join(HERE, "ui.html"), "r", encoding="utf-8") as f:
+        if u.path in ("/", "/classique"):
+            page = "ui.html"
+            if u.path == "/" and TURBO and os.path.exists(os.path.join(HERE, "mosaik_ui-v2.html")):
+                page = "mosaik_ui-v2.html"         # interface v2 (Standard / Bit-à-Bit)
+            with open(os.path.join(HERE, page), "r", encoding="utf-8") as f:
                 html = f.read().replace("__TOKEN__", TOKEN).replace("__VERSION__", VERSION)
             return self._send(200, html, "text/html; charset=utf-8",
                               {"Content-Security-Policy": "default-src 'self'; img-src 'self' blob:; font-src 'self'; "
@@ -1710,6 +1729,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, data, mime)
             except Exception:
                 return self._send(404, b"")
+        if TURBO and u.path.startswith("/api/turbo/"):
+            r = TURBO.handle_get(u.path, q)
+            if r:
+                return self._send(r[0], r[1], r[2] or "application/json; charset=utf-8")
         return self._send(404, {"erreur": "inconnu"})
 
     def do_POST(self):
@@ -1731,6 +1754,10 @@ class Handler(BaseHTTPRequestHandler):
             JOB.stop_flag = True
             JOB.say("Arrêt demandé…")
             return self._send(200, {"ok": True})
+        if TURBO and u.path.startswith("/api/turbo/"):
+            r = TURBO.handle_post(u.path, body)
+            if r:
+                return self._send(r[0], r[1], r[2] or "application/json; charset=utf-8")
         return self._send(404, {"erreur": "inconnu"})
 
 
@@ -1765,6 +1792,19 @@ def start_job(cfg):
     return 200, {"ok": True}
 
 
+def turbo_validate(src, dest):
+    """Garde-fous communs avec la récupération : ne jamais écrire sur la source."""
+    if "://" in src or src.startswith(("//", "\\\\")):
+        return None
+    if not os.path.isdir(src) and same_physical_device(src, dest):
+        return ("Le dossier de destination est sur le support à traiter ! "
+                "Choisissez un autre disque pour ne rien écraser.")
+    rs, rd = os.path.realpath(src), os.path.realpath(dest)
+    if rd == rs or rs.startswith(rd + os.sep):
+        return "La source ne peut pas être dans le dossier de destination."
+    return None
+
+
 def free_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -1790,11 +1830,15 @@ def serve(args):
         OWNER = (uid, gid)
     if args.sortie:
         DEFAULT_OUT = args.sortie
+    if TURBO:
+        TURBO.configure(carver=TURBO_CARVING.make_carver(sys.modules[__name__]), owner=OWNER,
+                        validate=turbo_validate, chown=chown_tree,
+                        default_dest=os.path.join(os.path.dirname(DEFAULT_OUT.rstrip("/\\")) or DEFAULT_OUT, "Mosaik-tri"))
     port = args.port or free_port()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = "http://127.0.0.1:%d/?t=%s" % (port, TOKEN)
     print("MOSAIK_URL " + url, flush=True)
-    print("\n  %s %s — Pixel's ASBL" % (APP, VERSION))
+    print("\n  %s %s" % (APP, VERSION))
     print("  Interface : %s" % url)
     print("  (Ctrl+C pour quitter)\n", flush=True)
     if not args.no_browser:
@@ -1904,6 +1948,12 @@ def relaunch_as_root(argv):
 
 
 def main():
+    # Sous-commandes du moteur de tri : « mosaik trier SOURCE --dest … », « mosaik chercher TERME --dest … »
+    if len(sys.argv) > 1 and sys.argv[1] in ("run", "search", "trier", "chercher"):
+        if not TURBO_CLI:
+            sys.exit("Le moteur de tri (dossier mosaik/turbo) est introuvable à côté de mosaik.py.")
+        argv = [{"trier": "run", "chercher": "search"}.get(sys.argv[1], sys.argv[1])] + sys.argv[2:]
+        sys.exit(TURBO_CLI.main(argv, prog="mosaik"))
     ap = argparse.ArgumentParser(prog="mosaik", description="%s — récupération visuelle de fichiers" % APP)
     ap.add_argument("--cli", metavar="SOURCE", help="mode texte : disque, partition ou image à analyser")
     ap.add_argument("--sortie", metavar="DOSSIER", help="dossier où enregistrer les fichiers")

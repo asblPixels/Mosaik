@@ -22,9 +22,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Syntaxe Python
-        run: python -m py_compile mosaik.py tests/test_recuperation.py
+        run: python -m py_compile mosaik.py tests/test_recuperation.py tests/test_turbo.py
       - name: Lint
-        run: pip install pyflakes && python -m pyflakes mosaik.py
+        run: pip install pyflakes && python -m pyflakes mosaik.py mosaik tests/test_turbo.py
+      - name: Tests du moteur de tri (mosaik.turbo)
+        run: python tests/test_turbo.py
       - name: Shellcheck
         if: runner.os == 'Linux'
         run: shellcheck install.sh uninstall.sh scripts/install-linux.sh
