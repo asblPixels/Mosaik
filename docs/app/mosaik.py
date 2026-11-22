@@ -673,8 +673,8 @@ class Carvers:
                 if j != -1 and (b"xref" in nxt[:j] or b" obj" in nxt[:j]):
                     p = end
                     continue
-                tail = s.read(end, 2)
-                end += len(tail) - len(tail.lstrip(b"\r\n"))
+                tail = s.read(end, 2)            # un seul saut de ligne final, pas plus
+                end += 2 if tail == b"\r\n" else 1 if tail[:1] in (b"\n", b"\r") else 0
                 return Carved("pdf", [(off, end - off)], "complet")
             if (b"%PDF-" in blk[8:] and p > off) or len(blk) < 1024 * 1024:
                 break

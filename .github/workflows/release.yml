@@ -52,6 +52,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
         run: |
           V="v${{ steps.v.outputs.version }}"
           NOTES=$(python - <<'PY'

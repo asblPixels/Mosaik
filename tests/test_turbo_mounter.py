@@ -165,7 +165,7 @@ r = mounter.mount_network("smb://nas/photos", user="MAISON\\marie", password="S3
 assert r.ok and r.method == "reseau" and r.fstype == "cifs"
 c = f.cmds("mount")[0]
 assert c[:4] == ["mount", "-t", "cifs", "-o"] and c[4].startswith("ro,vers=3.0,credentials=") and c[5] == "//nas/photos"
-assert seen["mode"] == 0o600 and "password=S3cret!" in seen["content"] and "domain=MAISON" in seen["content"]
+assert (os.name == "nt" or seen["mode"] == 0o600) and "password=S3cret!" in seen["content"] and "domain=MAISON" in seen["content"]  # droits Unix absents sous Windows
 assert not os.path.exists(seen["cred"])
 assert all("S3cret!" not in " ".join(cmd) for cmd, _ in f.calls)
 f.rules.insert(0, (["umount"], (0, "", "")))
