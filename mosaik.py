@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 

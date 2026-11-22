@@ -9,7 +9,7 @@
 **A simple, visual, open-source data recovery tool for Linux (any distribution) and Windows**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.1-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -24,7 +24,7 @@
 
 <br>
 
-### [⬇ Download for Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe)
+### [⬇ Download for Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe) · [🐧 Download for Linux (.tar.gz)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz)
 
 <br>
 
