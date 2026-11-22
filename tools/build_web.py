@@ -15,12 +15,8 @@ SITE = os.path.join(ROOT, "docs")
 PYODIDE_VERSION = "314.0.8"
 PYODIDE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json")
 
-import importlib.util  # noqa: E402
-
-# mosaik.py est chargé par son chemin : le dossier « mosaik/ » (paquet turbo) porte le même nom.
-_spec = importlib.util.spec_from_file_location("mosaik", os.path.join(ROOT, "mosaik.py"))
-mosaik = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(mosaik)
+sys.path.insert(0, ROOT)
+import mosaik  # noqa: E402
 
 
 def read(p):

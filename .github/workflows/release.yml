@@ -3,7 +3,7 @@ name: Windows .exe
 on:
   push:
     branches: [main]
-    paths: ["mosaik.py", "ui.html", "mosaik_ui-v2.html", "mosaik/**", "assets/**", ".github/workflows/release.yml"]
+    paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,10 +28,9 @@ jobs:
           pyinstaller --onefile --windowed --uac-admin --name Mosaik \
             --icon assets/mosaik.ico \
             --add-data "ui.html;." \
-            --add-data "mosaik_ui-v2.html;." \
-            --paths . --collect-submodules mosaik.turbo \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
+            --collect-submodules turbo \
             mosaik.py
           ls -la dist
       - name: Tester Mosaik.exe (récupération, fichiers fragmentés)
@@ -53,6 +52,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PYTHONIOENCODING: utf-8
         run: |
           V="v${{ steps.v.outputs.version }}"
           NOTES=$(python - <<'PY'

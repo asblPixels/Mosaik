@@ -7,30 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.3.0] - 2026-11-22 — Sorting, deduplication and indexing
+## [3.0.0] - 2026-11-22 — Organise & search (Mosaïk Turbo)
 
 ### Added
-- **`mosaik/turbo/` engine** (standard library only) that turns a raw recovery or any source into a clean, deduplicated, indexed tree with a report:
-  - `classifier.py`: real type from magic bytes + extension, wrong/missing extensions fixed (`FIX`), clean tree by category, **funnel deduplication** (exact size → 64 KB quick hash with xxhash/blake2b → full hash) into `_Doublons/`.
-  - `index_locator.py`: SQLite index in WAL mode, live existence check on every search (`EXISTE` / `MANQUANT`) and opening the OS file manager on the right folder.
-  - `reporter.py`: HTML, JSON and TXT report (volume, MB/s, categories, repairs, locked/skipped items).
-  - `mounter.py`: read-only mounts of devices, images (loop RO + partitions), LVM, SMB/CIFS, NFS and SFTP shares; all unmounted at the end.
-  - `fs_universal.py`: detection of ext2/3/4, FAT, exFAT, NTFS, HFS/HFS+, APFS, Btrfs, IBM JFS, XFS, F2FS, ISO 9660, squashfs, swap, ReiserFS, BeFS, UFS, Amiga, Commodore 64, GPT/MBR, LVM; strategy RO mount → user-space extraction (`tsk_recover`, `7z`, …) → sector read + signature search.
-  - `crypto_lock.py`: LUKS, BitLocker, VeraCrypt unlocked read-only when a key is given, otherwise reported `LOCKED` / `ENCRYPTED` without stopping the pipeline. The key is passed through stdin, never logged.
-  - `repair_runner.py`: `e2fsck`, `jfs_fsck`, `xfs_repair`, `ntfsfix`, `fsck.fat`… with a timeout; write-free check by default, repairs only on a copy.
-  - `sector_reader.py`: bit-by-bit reading (512 / 4096 / 65536-byte sectors), start/end offsets, retries, bad sectors skipped, **ddrescue-compatible `.map`** resume file. Widening `offset_end` on resume adds the new area as `/` without touching `+` and `-` segments.
-  - `adaptive.py`: worker count from CPU, RAM and medium (NVMe, SSD, HDD, USB, network).
-  - `dense_logger.py`: one line per event, `[HH:MM:SS] [OK|FIX|DUP|WARN|ERR] [module] message | metrics`.
-  - `pipeline.py`, `cli.py`, `server_api.py`: one orchestrator for the command line and the interface.
-- **v2 interface** (`mosaik_ui-v2.html`), now the default page: 3-step flow (Source → Sort & Index → Search & Report), **Standard** / **Bit-à-Bit** switch with a low-level drawer (file system incl. JFS, sector size, hex/decimal offsets, retries, `.map`, retry bad areas), `RO` badge, progress and KPI counters, instant search with `EXISTE · OUVRIR` / `MANQUANT`, report and equivalent command generator. The historical recovery (mosaic, signature search, The Sleuth Kit, failing-drive cloning, hash database) is included, and its result can be sorted and indexed automatically. The classic interface remains at `/classique`.
-- Commands `mosaik trier` / `mosaik chercher` (aliases `run` / `search`) and `python3 -m mosaik.turbo`.
-- Fonts Instrument Sans, Plus Jakarta Sans and JetBrains Mono (SIL OFL 1.1), served locally.
-- `tests/test_turbo.py` (25 tests), run by the CI.
+- New **Organise & search** mode and `mosaik turbo` command (`run`, `search`, `open`), package `turbo/`:
+  - `dense_logger` (one line = one event: OK, FIX, DUP, WARN, ERR), `perf` (adaptive parallelism by CPU, RAM and medium),
+  - `crypto_lock` (read-only unlock of LUKS, BitLocker, VeraCrypt; locked volumes reported without blocking),
+  - `mounter` (read-only mounts: local devices, images via loop, LVM, SMB/CIFS, NFS, SFTP),
+  - `fs_universal` (filesystem switch: mount → TSK / 7-Zip extraction → sector reading; built-in Commodore 64 .d64 reader),
+  - `repair_runner` (fsck tools with timeout, non-modifying by default, repair refused on devices),
+  - `sector_reader` (sector reads 512/4096/65536, offsets, retries, ddrescue-compatible .map resume),
+  - `classifier` (magic-byte identification, extension fixes, funnel deduplication into `_Doublons/`),
+  - `index_locator` (SQLite WAL index, live existence check, open in file manager), `reporter` (HTML/JSON/TXT).
+- Interface: Standard / Bit-à-Bit switch, RO badge, expert drawer, live CLI command generator, KPI counters, search with EXISTE · OUVRIR / MANQUANT.
 
 ### Changed
-- Recovery log lines use the same dense format (`[HH:MM:SS] [STATUS] [scan] message`).
-- Neutral wording: no organisation name in the interface, logs, generated folders or reports.
-- Installers and the Windows build ship the `mosaik/` package and the v2 interface.
+- Recovery log lines now use the dense format `[HH:MM:SS] [STATUS] [MODULE] message`.
 
 ## [2.2.0] - 2026-11-17 — Windows: Mosaik.exe
 

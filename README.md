@@ -9,7 +9,7 @@
 **A simple, visual, open-source data recovery tool for Linux (any distribution) and Windows**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.3.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -42,6 +42,23 @@ While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you
 
 > **Origin**: This project is created and maintained by **[asblPixels](https://github.com/asblPixels)** as part of its open-source software initiative, based on an idea by **Mr Stéphane Quain**, who took part in the project and leads its beta testing. It is released under the MIT License and is free to use, modify and distribute.
 
+### 🗂️ New in 3.0 — Organise & search (Mosaïk Turbo)
+
+After a raw recovery you often end up with thousands of renamed, mixed files (`f123456.doc`, `.bin`, no extension). **Organise & search** puts them back in order automatically:
+
+1. **Source**: folder of recovered files, disk, partition, image (.img, .dd, .iso), **LVM** volume, encrypted volume (**LUKS, BitLocker, VeraCrypt**, with the key) or network share (**SMB/CIFS, NFS, SFTP**). Everything is opened **read-only (RO)**.
+2. **Sort & index**: real type identified by magic bytes, extension fixed, files sorted by category, **funnel deduplication** (size → 64 KB quick hash → full hash) with copies isolated in `_Doublons/`, then a **SQLite** index.
+3. **Search & report**: instant search (`invoice 2023`, `ext:pdf`, `cat:Images`, `>10M`), **EXISTE · OUVRIR** badge that opens the file manager on the right folder, or **MANQUANT**; **HTML, JSON and TXT** report.
+
+**Bit-by-bit mode (expert)**: sector size (512, 4096, 65536), start/end offsets (decimal or hex), retries, **ddrescue-compatible .map** file to resume after an interruption, re-read of bad areas only, filesystem check/repair (repair on images only), and the **equivalent command line** generated live.
+
+**Dense log**: one line = one complete event, `[HH:MM:SS] [STATUS] [MODULE] message | metrics` with `OK`, `FIX`, `DUP`, `WARN`, `ERR`. **Adaptive performance**: parallelism tuned to CPU, RAM and medium (full speed on NVMe, throttled on USB sticks, HDDs and network shares).
+
+```bash
+sudo mosaik turbo run --source /dev/sdb1 --dest /media/external/Sorted
+mosaik turbo search "invoice ext:pdf" --dest ~/Sorted
+```
+
 ### 🌐 Online version (2.1)
 
 Mosaïk also runs **directly in your browser**, no download needed: **[https://asblpixels.github.io/Mosaik/](https://asblpixels.github.io/Mosaik/)**
@@ -52,26 +69,6 @@ Mosaïk also runs **directly in your browser**, no download needed: **[https://a
 - 💻 Works on Windows, macOS, Linux and ChromeOS, in recent Firefox, Chrome, Edge and Safari.
 
 > ⚠️ **Browser limitation**: for security reasons, no website can read a disk, USB stick or SD card directly. To scan a plugged-in device, **install Mosaïk** (Windows or Linux) or create an image of the device first. The Sleuth Kit (original names) and "failing drive" mode require the installed version.
-
-### 🧹 What's new in 2.3 — Sorting, deduplication and indexing
-
-A raw recovery often leaves thousands of renamed, mixed-up files (`f123456.doc`, `.bin`, no extension). Mosaïk 2.3 **puts them back in order automatically**:
-
-| | |
-|---|---|
-| 🔎 **Real type** | Identified by *binary signatures* (magic bytes), then the extension; wrong or missing extensions are fixed (`f123456.doc` → `f123456.jpg`). |
-| 🗂️ **Clean tree** | `Images/jpg/`, `Documents/docx/`, `PDF/`, `Tableurs/`, `Audio/`, `Videos/`, `Archives/`… |
-| 👯 **Duplicates isolated** | Funnel: exact size → 64 KB quick hash → full hash; copies go to `_Doublons/`. |
-| ⚡ **Instant search** | SQLite index (`mosaik_index.sqlite`); every hit is checked live (**EXISTE · OUVRIR** opens the file manager on the right folder, **MANQUANT** otherwise). |
-| 📊 **Full report** | HTML, JSON and TXT: volume, MB/s throughput, breakdown, repairs, locked or skipped items. |
-| 💽 **Any source** | Folders, disks, USB sticks, images (`.img`, `.dd`, `.iso`), LVM, **SMB/CIFS, NFS, SFTP** shares; ext2/3/4, FAT, exFAT, NTFS, HFS/HFS+, APFS, Btrfs, **IBM JFS**, XFS, F2FS, ReiserFS, BeFS, UFS, Amiga, Commodore 64… |
-| 🔐 **Encrypted volumes** | LUKS, BitLocker, VeraCrypt opened **read-only** when a key is given, otherwise reported `LOCKED` without blocking the rest. |
-| 🛡️ **Read-only (RO)** | RO mounts by default (no journal replay), write-free `fsck` checks; repairs only ever run on a copy. |
-| 🔬 **Bit-by-bit mode** | Sector size (512 / 4096 / 65536), hex/decimal offsets, retries, **ddrescue-compatible `.map` resume file**, re-reading bad areas. |
-| 🧾 **Dense log** | 1 line = 1 event: `[HH:MM:SS] [OK\|FIX\|DUP\|WARN\|ERR] [module] message \| metrics`. |
-| 🚦 **Adaptive pace** | Worker count from CPU, RAM and medium (full speed on NVMe, gentle on USB sticks and network shares). |
-
-The new interface offers a **3-step** flow (Source → Sort & Index → Search & Report), a **Standard** mode and a **Bit-à-Bit** (expert) mode with low-level options. The classic interface is still available (link at the bottom of the page).
 
 ### 🆕 What's new in 2.0 — major update
 
@@ -347,21 +344,6 @@ mosaik --cli disk.E01 --types jpg,png,pdf --hachages NSRLFile.txt       # forens
 | `--sans-root` | Don't ask for admin rights (to scan an image) |
 | `--version` | Show version |
 
-### Sorting and indexing from the command line
-
-```bash
-mosaik trier ~/raw-recovery --dest /media/external/sorted          # folder: sort + duplicates + index + report
-sudo mosaik trier /dev/sdb1 --dest /media/external/sorted --check  # partition mounted read-only
-sudo mosaik trier disk.img --dest sorted --key-file key.txt        # LUKS / BitLocker / VeraCrypt volume
-mosaik trier smb://nas/photos --dest sorted --net-user alice --net-password-file pw.txt
-sudo mosaik trier /dev/sdc --dest sorted --sector-mode --sector-size 4096 \
-     --offset-start 0x100000 --offset-end 32G --retries 3 --map sdc.map   # bit-by-bit mode, resumable
-mosaik chercher "invoice 2023" --dest /media/external/sorted       # search the index
-mosaik chercher --dest /media/external/sorted --open 42            # open the file manager on file #42
-```
-
-`run` / `search` are accepted as aliases of `trier` / `chercher`, and `python3 -m mosaik.turbo …` works without installing. Options: `--move`, `--workers N`, `--no-dedup`, `--check`, `--repair` (copy only), `--key-file`, `--fs TYPE`, `--sector-mode`, `--sector-size`, `--offset-start` / `--offset-end` (decimal, `0x` hex or K/M/G), `--retries`, `--map`, `--retry-bad`, `--no-carve`.
-
 ## 💡 Tips to maximise your chances
 
 - 🛑 **Stop using the affected disk** as soon as you notice the loss: every new write can overwrite your files. Don't install Mosaïk on it.
@@ -375,11 +357,8 @@ mosaik chercher --dest /media/external/sorted --open 42            # open the fi
 ```
 Mosaik/
 ├── mosaik.py                 # Engine + local web server + text mode
-├── ui.html                   # Classic interface (HTML/CSS/JS, no dependency)
-├── mosaik_ui-v2.html         # v2 interface: Standard / Bit-à-Bit, 3 steps
-├── mosaik/turbo/             # Sorting, deduplication, indexing (standard library only):
-│                             #   dense_logger, crypto_lock, mounter, fs_universal, repair_runner,
-│                             #   sector_reader, classifier, index_locator, reporter, pipeline, cli, server_api
+├── ui.html                   # Interface (HTML/CSS/JS, no dependency)
+├── turbo/                    # Organise & search: RO access, sorting, dedup, index, report
 ├── install.sh / uninstall.sh # Per-user install
 ├── scripts/
 │   ├── install-linux.sh      # One-line installer (all distributions)
@@ -389,11 +368,10 @@ Mosaik/
 ├── packaging/
 │   └── mosaik.desktop        # Applications menu entry
 ├── assets/                   # Logo, icons (SVG + PNG 16→512), social preview
-├── assets/fonts/             # Bundled fonts: Poppins, Instrument Sans, Plus Jakarta Sans, JetBrains Mono (SIL OFL 1.1)
+├── assets/fonts/             # Bundled Poppins font (SIL OFL 1.1)
 ├── tools/brand.py            # Generates logo and icons (Pixel's colours, Poppins)
 ├── tests/
-│   ├── test_recuperation.py  # Test disk image with fragmented files
-│   └── test_turbo.py         # Sorting engine tests (sectors, .map, duplicates, index, API)
+│   └── test_recuperation.py  # Test disk image with fragmented files
 ├── .github/                  # CI, issue templates
 ├── CHANGELOG.md · CONTRIBUTING.md · LICENSE
 └── README.md · README.fr.md
@@ -405,8 +383,6 @@ Mosaik/
 pip install pillow
 python3 tests/test_recuperation.py
 ```
-
-`python3 tests/test_turbo.py` checks the sorting engine: sector reading with bad sectors and `.map` resume (including range extension), duplicates in move mode, file-system detection, read-only mount commands, the index and the local API.
 
 The test builds a disk image containing photos, a PDF and a Word document — **three of them fragmented** (JPEG, PNG, DOCX) among junk data — runs Mosaïk and checks that every file is recovered **byte-for-byte identical**.
 

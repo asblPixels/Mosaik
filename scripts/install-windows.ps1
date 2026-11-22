@@ -34,10 +34,7 @@ if (-not (Test-Path $pyw)) { $pyw = $py }
 
 # 2. Copie des fichiers
 New-Item -ItemType Directory -Force -Path "$Dest\assets\fonts" | Out-Null
-Copy-Item "$Src\mosaik.py","$Src\ui.html","$Src\mosaik_ui-v2.html","$Src\LICENSE" $Dest -Force
-New-Item -ItemType Directory -Force -Path "$Dest\mosaik\turbo" | Out-Null
-Copy-Item "$Src\mosaik\*.py" "$Dest\mosaik" -Force
-Copy-Item "$Src\mosaik\turbo\*.py" "$Dest\mosaik\turbo" -Force
+Copy-Item "$Src\mosaik.py","$Src\ui.html","$Src\LICENSE" $Dest -Force
 Copy-Item "$Src\assets\*.svg","$Src\assets\*.png","$Src\assets\*.ico" "$Dest\assets" -Force
 Copy-Item "$Src\assets\fonts\*" "$Dest\assets\fonts" -Force
 
