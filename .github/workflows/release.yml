@@ -45,7 +45,10 @@ jobs:
           $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18765/logo.svg
           $f = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:18765/fonts/Poppins-Bold.woff2
           Write-Host "logo: $($r.StatusCode)  police: $($f.StatusCode)"
-          Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue
+          $line = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" | Select-String '^MOSAIK_URL ' | Select-Object -Last 1
+          $url = [uri]($line.Line.Substring(11))
+          $info = Invoke-RestMethod ("http://127.0.0.1:18765/api/info" + $url.Query)
+          if ($info.root -ne $true -or $info.windows -ne $true) { throw "Elevated Windows executable reported incorrect privileges" }
           Stop-Process -Id $p.Id -Force
           if ($r.StatusCode -ne 200 -or $f.StatusCode -ne 200) { exit 1 }
       - name: Paquet Linux (sources prêtes à installer)

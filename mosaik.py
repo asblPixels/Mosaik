@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "3.0.1"
+VERSION = "3.0.2"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -46,11 +46,16 @@ WEB = sys.platform == "emscripten"      # version en ligne (Pyodide, dans le nav
 
 def is_admin():
     if WINDOWS:
-        try:
-            import ctypes
-            return bool(ctypes.windll.shell32.IsUserAnAdmin())
-        except Exception:
-            return False
+        import ctypes
+        from ctypes import wintypes
+        elevated = wintypes.DWORD()
+        size = wintypes.DWORD()
+        # GetCurrentProcessToken() is the Windows pseudo-handle -4.
+        if ctypes.windll.advapi32.GetTokenInformation(
+                ctypes.c_void_p(-4), 20, ctypes.byref(elevated),
+                ctypes.sizeof(elevated), ctypes.byref(size)):  # TokenElevation
+            return bool(elevated.value)
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
     return os.geteuid() == 0
 
 
@@ -1825,10 +1830,18 @@ def start_job(cfg):
         return 409, {"erreur": "Une analyse est déjà en cours."}
     src = (cfg.get("source") or "").strip()
     out = os.path.expanduser((cfg.get("out") or DEFAULT_OUT).strip())
-    if not src or not os.path.exists(src):
+    try:
+        fd = os.open(src, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0))
+        os.close(fd)
+    except FileNotFoundError:
         return 400, {"erreur": "Source introuvable : %s" % src}
-    if not os.access(src, os.R_OK):
-        return 400, {"erreur": "Lecture impossible de %s. Relancez Mosaïk avec les droits administrateur." % src}
+    except PermissionError as e:
+        message = "Accès en lecture refusé pour %s (%s)." % (src, e)
+        if not is_admin():
+            message += " Relancez Mosaïk avec les droits administrateur."
+        return 400, {"erreur": message}
+    except OSError as e:
+        return 400, {"erreur": "Ouverture en lecture impossible pour %s (%s)." % (src, e)}
     try:
         os.makedirs(out, exist_ok=True)
     except OSError as e:
@@ -1937,7 +1950,7 @@ def relaunch_as_admin_windows(argv):
     py = sys.executable
     if py.lower().endswith("python.exe") and os.path.exists(py[:-10] + "pythonw.exe"):
         py = py[:-10] + "pythonw.exe"
-    params = " ".join('"%s"' % a.replace('"', '') for a in [me] + argv)
+    params = subprocess.list2cmdline(argv if getattr(sys, "frozen", False) else [me] + argv)
     rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", py, params, None, 1)
     if rc <= 32:
         print("Droits administrateur refusés. Pour analyser une image disque : mosaik --sans-root")
