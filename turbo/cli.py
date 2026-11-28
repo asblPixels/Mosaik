@@ -3,6 +3,7 @@
   mosaik turbo run  --source SOURCE --dest DOSSIER [options]
   mosaik turbo search "mots" --dest DOSSIER
   mosaik turbo open  "chemin"
+  mosaik turbo effacer [DISQUE] [--methode M] [--confirmer "EFFACER <n° de série>"]
 """
 import argparse
 import json
@@ -10,6 +11,7 @@ import os
 import sys
 
 from .dense_logger import DenseLogger
+from .sanitize import METHODS as SANITIZE_METHODS
 
 
 def build_parser():
@@ -40,7 +42,55 @@ def build_parser():
     s.add_argument("--json", action="store_true")
     o = sub.add_parser("open", help="ouvrir l'explorateur sur un fichier")
     o.add_argument("chemin")
+    e = sub.add_parser("effacer", help="effacement sécurisé d'un SSD (DÉFINITIF) — sans --confirmer : plan seul")
+    e.add_argument("disque", nargs="?", help="disque entier, ex. /dev/nvme0n1 ou /dev/sdb ; sans argument : liste")
+    e.add_argument("--methode", choices=sorted(SANITIZE_METHODS),
+                   help="méthode (par défaut : la plus sûre que le disque propose)")
+    e.add_argument("--confirmer", metavar="PHRASE", help='phrase exacte « EFFACER <n° de série> » pour lancer')
+    e.add_argument("--certificat", default=os.path.expanduser("~/Mosaik-effacements"),
+                   help="dossier des certificats d'effacement")
     return ap
+
+
+def cmd_effacer(a):
+    from . import sanitize as s
+    if not a.disque:
+        for d in s.candidates():
+            print("%-14s %10.1f Go  %-4s %-28s %-20s %s" % (
+                d["path"], d["size"] / 1e9, "SSD" if d["ssd"] else "HDD", d["model"][:28], d["serial"][:20],
+                "INTERDIT : " + " ; ".join(d["problems"]) if d["problems"] else "possible"))
+        return 0
+    try:
+        plan = s.make_plan(a.disque, a.methode)
+    except s.SanitizeError as e:
+        print("Refusé : %s" % e)
+        return 2
+    print("Disque    : %s — %s (n° de série %s, %.1f Go)" % (plan["device"], plan["model"] or "?", plan["serial"],
+                                                             plan["size"] / 1e9))
+    print("Méthodes  : %s" % ", ".join(plan["methods"]))
+    print("Choisie   : %s — garantie %s" % (plan["label"], plan["guarantee"]))
+    for c in plan["commands"]:
+        print("Commande  : %s" % " ".join(c))
+    for n in plan["notes"]:
+        print("Remarque  : %s" % n)
+    if plan["problems"]:
+        print("INTERDIT  : %s" % " ; ".join(plan["problems"]))
+        return 2
+    if not a.confirmer:
+        print("\nRien n'a été effacé. Pour lancer l'effacement DÉFINITIF, relancez avec :")
+        print('  --confirmer "%s"' % plan["confirm_phrase"])
+        return 0
+    log = DenseLogger("SANITIZE", sink=print)
+    try:
+        t = s.execute(plan["token"], a.confirmer, logger=log, report_dir=a.certificat)
+    except s.SanitizeError as e:
+        print("Refusé : %s" % e)
+        return 2
+    t.join()
+    st = s.status()
+    if st["result"] and st["result"].get("certificate"):
+        print("Certificat : %s" % st["result"]["certificate"])
+    return 0 if st["state"] == "termine" else 1
 
 
 def cfg_from_args(a):
@@ -81,6 +131,8 @@ def main(argv=None):
                                              r.get("size", ""), r.get("current_path", "")))
             print("%d résultat(s)" % len(res))
         return 0
+    if a.cmd == "effacer":
+        return cmd_effacer(a)
     if a.cmd == "open":
         from .index_locator import locate_and_open
         return 0 if locate_and_open(a.chemin) else 1

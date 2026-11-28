@@ -1721,6 +1721,13 @@ class Handler(BaseHTTPRequestHandler):
                 with open(p, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
             return self._send(404, "Aucun rapport", "text/plain; charset=utf-8")
+        if u.path == "/api/sanitize/devices":
+            from turbo import sanitize
+            return self._send(200, {"devices": sanitize.candidates(), "status": sanitize.status(),
+                                    "supported": not WINDOWS, "root": is_admin()})
+        if u.path == "/api/sanitize/status":
+            from turbo import sanitize
+            return self._send(200, sanitize.status())
         if u.path == "/api/devices":
             return self._send(200, list_devices())
         if u.path == "/api/status":
@@ -1758,6 +1765,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/turbo/open":
             from turbo.index_locator import locate_and_open
             return self._send(200, {"ok": bool(locate_and_open(body.get("path") or ""))})
+        if u.path in ("/api/sanitize/plan", "/api/sanitize/start"):
+            return self._send(*sanitize_api(u.path, body))
         if u.path == "/api/quit":
             JOB.stop_flag = True
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()
@@ -1808,6 +1817,39 @@ def turbo_start(cfg):
             chown_tree(dest, OWNER)
     threading.Thread(target=go, daemon=True).start()
     return 200, {"ok": True, "dest": dest}
+
+
+def _sanitize_protected():
+    """Dossiers qui ne doivent jamais se trouver sur un disque à effacer."""
+    paths = [DEFAULT_OUT, JOB.out_dir, os.path.join(DEFAULT_OUT, "Tri")]
+    if TURBO:
+        paths.append(TURBO.cfg.get("dest"))
+    return [p for p in paths if p]
+
+
+def sanitize_api(path, body):
+    """Effacement sécurisé : plan (aucune écriture) puis lancement confirmé."""
+    from turbo import sanitize
+    if WINDOWS:
+        return 400, {"erreur": "Sous Windows, utilisez l'outil du fabricant du SSD ou l'effacement sécurisé du BIOS/UEFI."}
+    if JOB.running or (TURBO and TURBO.running):
+        return 409, {"erreur": "Une récupération ou un tri est en cours : attendez la fin avant d'effacer un disque."}
+    try:
+        if path == "/api/sanitize/plan":
+            plan = sanitize.make_plan(body.get("device") or "", body.get("method") or None, _sanitize_protected())
+            keep = ("device", "model", "serial", "size", "rotational", "methods", "method", "label", "guarantee",
+                    "problems", "notes", "confirm_phrase", "commands", "token", "frozen")
+            return 200, {k: plan.get(k) for k in keep}
+        from turbo.dense_logger import DenseLogger
+        certs = os.path.join(os.path.dirname(DEFAULT_OUT.rstrip("/\\")) or DEFAULT_OUT, "Mosaik-effacements")
+        os.makedirs(certs, exist_ok=True)
+        log = DenseLogger("SANITIZE", file=os.path.join(certs, "mosaik-effacements.log"))
+        sanitize.execute(body.get("token") or "", body.get("confirm") or "", logger=log,
+                         report_dir=certs,
+                         protected_paths=_sanitize_protected())
+        return 200, {"ok": True}
+    except sanitize.SanitizeError as e:
+        return 400, {"erreur": str(e)}
 
 
 def turbo_search(q):
