@@ -79,7 +79,15 @@ def plan(source, dest=None):
     ram = ram_go()
     kinds = [media_kind(source)] + ([media_kind(dest)] if dest else [])
     slowest = "reseau" if "reseau" in kinds else "usb" if "usb" in kinds else "hdd" if "hdd" in kinds else kinds[0]
-    workers = {"nvme": cpu * 2, "ssd": cpu, "inconnu": max(2, cpu // 2), "hdd": 2, "usb": 2, "reseau": 2}[slowest]
+    # Disque mécanique et clé USB : lecture séquentielle (une seule tâche). Mesuré sur
+    # 15 000 fichiers : 1 tâche ≈ 4,2 s, 2 tâches ≈ 7,8 s (allers-retours de la tête).
+    workers = {"nvme": cpu * 2, "ssd": cpu, "inconnu": max(2, cpu // 2), "hdd": 1, "usb": 1, "reseau": 2}[slowest]
     workers = max(1, min(workers, 32, int(ram * 2) or 1))
     chunk = {"nvme": 16, "ssd": 8, "inconnu": 4, "hdd": 4, "usb": 1, "reseau": 1}[slowest] * 1024 * 1024
-    return {"workers": workers, "chunk": chunk, "support": slowest, "cpu": cpu, "ram_go": round(ram, 1)}
+    # Écritures simultanées vers la destination : plusieurs flux d'écriture se gênent
+    # sur un disque (mesuré : 4 copies parallèles 3x plus lentes qu'une seule sur
+    # ext4 virtualisé) ; seuls les SSD encaissent des écritures parallèles.
+    dest_kind = kinds[-1] if dest else slowest
+    writes = {"nvme": 4, "ssd": 2}.get(dest_kind, 1)
+    return {"workers": workers, "chunk": chunk, "support": slowest, "cpu": cpu, "ram_go": round(ram, 1),
+            "writes": writes}

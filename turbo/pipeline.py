@@ -110,7 +110,8 @@ class TurboRun:
                     paths.append(p)
         self.files_total += len(paths)
         # fichiers issus de la recherche par signature : temporaires, on les déplace (pas de double copie)
-        cls = Classifier(dest, move_files=bool(self.cfg.get("move")) or getattr(self, "_carved", False), logger=self.log)
+        cls = Classifier(dest, move_files=bool(self.cfg.get("move")) or getattr(self, "_carved", False), logger=self.log,
+                         write_slots=self.plan.get("writes"))
         results = []
 
         def one(p):
@@ -163,7 +164,8 @@ class TurboRun:
         if c.get("workers"):
             self.plan["workers"] = int(c["workers"])
         self.log.info("PERF", "cadence adaptée au support", support=self.plan["support"],
-                      taches=self.plan["workers"], bloc_mo=self.plan["chunk"] // 1048576, ram_go=self.plan["ram_go"])
+                      taches=self.plan["workers"], ecritures=self.plan.get("writes", 1),
+                      bloc_mo=self.plan["chunk"] // 1048576, ram_go=self.plan["ram_go"])
         self.data = {"source": source, "dest": dest, "started": started, "repairs": [], "locked": [], "skipped": []}
         access = None
         try:

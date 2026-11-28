@@ -23,6 +23,11 @@ import threading
 import time
 import zipfile
 
+try:
+    import fcntl as _fcntl                 # clonage instantané (reflink) sous Linux
+except ImportError:                        # Windows
+    _fcntl = None
+_FICLONE = 0x40049409
 try:  # accélération facultative de l'empreinte rapide
     import xxhash as _xxhash
 except ImportError:  # pragma: no cover - dépend de l'environnement
@@ -229,8 +234,24 @@ def _decode_text(head):
             text = data.decode("cp1252", "replace")  # anciens fichiers Windows
     if not text:
         return None
-    printable = sum(1 for ch in text if ch.isprintable() or ch in "\t\r\n\f")
-    return text if printable / len(text) >= 0.95 else None
+    return text if _printable_count(text) / len(text) >= 0.95 else None
+
+
+_ASCII_OK = bytes(range(0x20, 0x7F)) + b"\t\r\n\f"
+_ASCII_RUN = re.compile(r"[\x00-\x7f]+")
+
+
+def _printable_count(text):
+    """Nombre de caractères imprimables (ou \\t \\r \\n \\f), identique à str.isprintable().
+
+    La partie ASCII est comptée en C (bytes.translate) ; seuls les caractères non
+    ASCII, peu nombreux en pratique, sont testés un par un.
+    """
+    ascii_part = text.encode("ascii", "ignore")
+    good = len(ascii_part) - len(ascii_part.translate(None, _ASCII_OK))
+    if len(ascii_part) != len(text):
+        good += sum(1 for ch in _ASCII_RUN.sub("", text) if ch.isprintable())
+    return good
 
 
 def _sniff_text(text, whole):
@@ -468,7 +489,8 @@ class Classifier:
 
     MODULE = "TRI"
 
-    def __init__(self, dest_root, move_files=False, dedup=True, logger=None, keep_names=True, by_ext=True):
+    def __init__(self, dest_root, move_files=False, dedup=True, logger=None, keep_names=True, by_ext=True,
+                 write_slots=None):
         self.dest_root = os.path.abspath(dest_root)
         self.move_files = move_files
         self.dedup = dedup
@@ -476,6 +498,8 @@ class Classifier:
         self.keep_names = keep_names
         self.by_ext = by_ext
         self.seen_by_size = {}            # taille → [_Entry] des originaux placés
+        self._by_quick = {}               # (taille, empreinte rapide) → [_Entry]
+        self._unindexed = {}              # taille → [_Entry] pas encore hachés (calcul paresseux)
         self._size_locks = {}             # taille → verrou de décision (doublon ou original)
         self._reserved = set()            # chemins de destination déjà attribués
         self._lock = threading.Lock()     # état partagé : tables, noms, statistiques
@@ -483,6 +507,9 @@ class Classifier:
         self._category = collections.Counter()
         self._bytes = 0
         self._dup_bytes = 0
+        # Nombre d'écritures simultanées (lectures, identification et hachage restent parallèles)
+        self._write_slots = threading.BoundedSemaphore(write_slots) if write_slots else None
+        self._no_reflink = set()          # couples (périphérique source, destination) sans reflink
         os.makedirs(self.dest_root, exist_ok=True)
 
     # -- état partagé -------------------------------------------------------
@@ -497,9 +524,17 @@ class Classifier:
             entry.path = dest_path  # appelé sous entry.lock par _place_original
             return entry
         entry = _Entry(dest_path, size)
-        with self._lock:
-            self.seen_by_size.setdefault(size, []).append(entry)
+        self._add_entry(entry)
         return entry
+
+    def _add_entry(self, entry):
+        """Ajoute un original : indexé tout de suite si son empreinte rapide est connue."""
+        with self._lock:
+            self.seen_by_size.setdefault(entry.size, []).append(entry)
+            if entry.quick is None:
+                self._unindexed.setdefault(entry.size, []).append(entry)
+            else:
+                self._by_quick.setdefault((entry.size, entry.quick), []).append(entry)
 
     def _size_lock(self, size):
         with self._lock:
@@ -554,12 +589,19 @@ class Classifier:
         Renvoie l'_Entry identique, ou None. `mine` mémorise les empreintes du fichier.
         """
         with self._lock:
-            candidates = [e for e in self.seen_by_size.get(size, ()) if e.valid]
+            if not self.seen_by_size.get(size):
+                return None               # taille inédite : aucun hachage nécessaire
+            pending = self._unindexed.pop(size, [])
+        for entry in pending:             # chaque original n'est haché qu'une fois
+            if entry.valid:
+                q = entry.get_quick()
+                with self._lock:
+                    self._by_quick.setdefault((size, q), []).append(entry)
+        if mine.get("quick") is None:
+            mine["quick"] = quick_hash(path)
+        with self._lock:
+            candidates = [e for e in self._by_quick.get((size, mine["quick"]), ()) if e.valid]
         for entry in candidates:
-            if mine.get("quick") is None:
-                mine["quick"] = quick_hash(path)
-            if entry.get_quick() != mine["quick"]:
-                continue
             if mine.get("full") is None:
                 mine["full"] = mine["quick"] if size <= QUICK_SIZE and _xxhash is None else full_hash(path)
             if entry.get_full() == mine["full"]:
@@ -580,9 +622,49 @@ class Classifier:
     def _transfer(self, src, dest):
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         if self.move_files:
+            try:
+                os.rename(src, dest)      # même système de fichiers : instantané, aucune donnée copiée
+                return
+            except OSError:
+                pass                      # autre disque : copie puis suppression
+        if self._write_slots is None:
+            self._copy_or_move(src, dest)
+            return
+        with self._write_slots:
+            self._copy_or_move(src, dest)
+
+    def _copy_or_move(self, src, dest):
+        if self.move_files:
             shutil.move(src, dest)
-        else:
+        elif not self._reflink(src, dest):
             shutil.copy2(src, dest)
+
+    def _reflink(self, src, dest):
+        """Copie instantanée par partage de blocs (Btrfs, XFS, bcachefs…) quand c'est possible.
+
+        Le contenu est identique octet pour octet ; en cas d'échec, copie classique.
+        """
+        if _fcntl is None:
+            return False
+        try:
+            key = (os.stat(src).st_dev, os.stat(os.path.dirname(dest)).st_dev)
+        except OSError:
+            return False
+        if key in self._no_reflink:
+            return False
+        try:
+            with open(src, "rb") as fs, open(dest, "xb") as fd:
+                _fcntl.ioctl(fd.fileno(), _FICLONE, fs.fileno())
+            shutil.copystat(src, dest)
+            return True
+        except OSError:
+            with self._lock:
+                self._no_reflink.add(key)
+            try:
+                os.remove(dest)
+            except OSError:
+                pass
+            return False
 
     def process(self, path):
         """Traite un fichier. Renvoie un dict : status, src, dest_path, category, ext, size, reason."""
@@ -605,8 +687,7 @@ class Classifier:
                     original = self._find_original(path, size, mine)
                     if original is None:
                         entry = _Entry(path, size, mine.get("quick"), mine.get("full"))
-                        with self._lock:
-                            self.seen_by_size.setdefault(size, []).append(entry)
+                        self._add_entry(entry)
                 if original is not None:
                     return self._place_duplicate(res, path, name, cat, original)
             return self._place_original(res, path, name, cat, ext, fixed, by_magic, entry)
