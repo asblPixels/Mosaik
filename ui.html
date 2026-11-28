@@ -160,6 +160,7 @@ footer a{color:var(--teal)}
       ou créez d'abord une image du support (par exemple <code>sudo dd if=/dev/sdX of=carte.img bs=4M status=progress</code> sous Linux).</p>
     </div>
     <div class="devs" id="devs"><div class="empty">Recherche des disques…</div></div>
+    <div class="hint" id="smart" style="margin:10px 0 0;display:none"></div>
     <div class="row" id="imgRow" style="margin-top:12px">
       <input type="text" id="imgPath" placeholder="… ou le chemin d'une image disque (.img, .dd, .E01, .vhd, .vmdk, .aff)">
       <button class="btn ghost" id="refresh">↻ Actualiser</button>
@@ -184,7 +185,7 @@ footer a{color:var(--teal)}
     <div class="row" id="outRow"><input type="text" id="out"></div>
     <label class="check" id="cloneRow"><input type="checkbox" id="clone">
       <span><b>Le disque est abîmé</b> (bruits, lenteurs, erreurs) : le copier d'abord vers une image.<br>
-      <span class="hint">Une seule lecture du disque, les zones illisibles sont sautées puis retentées. Il faut autant d'espace libre que la taille du disque.</span></span></label>
+      <span class="hint">Une seule lecture du disque, les zones illisibles sont sautées puis retentées. Il faut autant d'espace libre que la taille du disque. <span class="badge" id="ddrBadge" style="display:none">GNU ddrescue ✓</span></span></span></label>
     <details>
       <summary>Réglages avancés</summary>
       <div class="grid">
@@ -369,6 +370,7 @@ async function init(){
   if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "badge ok"; }
   else if(info.root){ rb.textContent = "Droits administrateur ✓"; rb.className = "badge ok"; }
   else { rb.textContent = "Sans droits admin : images disque uniquement"; rb.className = "badge warn"; }
+  if(info.tools && info.tools.ddrescue) $("ddrBadge").style.display = "";
   const tb = $("tskBadge");
   if(info.tsk){ tb.textContent = "Sleuth Kit ✓"; tb.className = "badge ok"; }
   else { tb.textContent = "Sleuth Kit absent"; tb.className = "badge warn"; $("tsk").checked = false; $("tsk").disabled = true;
@@ -396,9 +398,9 @@ async function loadDevices(){
     const warn = d.mount ? `<div class="warn">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount==="/"?" — c'est le système !":""}</div>` : "";
     return `<div class="dev ${isPart?"part":""}" data-p="${esc(d.path)}"><div class="t">${icon} ${esc(title)}</div><div class="s">${esc(sub)}</div>${warn}</div>`;
   }).join("");
-  document.querySelectorAll(".dev").forEach(el => el.onclick = () => {
-    document.querySelectorAll(".dev").forEach(x => x.classList.remove("sel"));
-    el.classList.add("sel"); source = el.dataset.p; $("imgPath").value = ""; check();
+  document.querySelectorAll("#devs .dev").forEach(el => el.onclick = () => {
+    document.querySelectorAll("#devs .dev").forEach(x => x.classList.remove("sel"));
+    el.classList.add("sel"); source = el.dataset.p; $("imgPath").value = ""; check(); showSmart(source);
   });
 }
 function setupWeb(){
@@ -423,7 +425,20 @@ function setupWeb(){
   $("gallery").addEventListener("click", e => { const f = e.target.closest(".f"); if(f) window.MosaikWeb.download(+f.dataset.id); });
 }
 $("refresh").onclick = loadDevices;
-$("imgPath").oninput = () => { if($("imgPath").value.trim()){ source = $("imgPath").value.trim(); document.querySelectorAll(".dev").forEach(x=>x.classList.remove("sel")); } check(); };
+async function showSmart(dev){
+  const el = $("smart"); el.style.display = "none";
+  if(WEB || !(info.tools && info.tools.smartctl)) return;
+  let h; try{ h = await api("/api/smart?dev=" + encodeURIComponent(dev)); }catch(e){ return; }
+  if(source !== dev || !h || h.passed === undefined) return;
+  el.style.display = "";
+  if(h.warnings && h.warnings.length){
+    el.innerHTML = '<span class="badge warn">SMART</span> ' + esc(h.warnings.join(" ; ")) + " — <b>cochez « Le disque est abîmé »</b> ci-dessous pour ne le lire qu'une fois.";
+    $("clone").checked = true;
+  } else {
+    el.innerHTML = '<span class="badge ok">SMART</span> Disque en bonne santé' + (h.hours ? " (" + h.hours + " h de fonctionnement)" : "") + ".";
+  }
+}
+$("imgPath").oninput = () => { if($("imgPath").value.trim()){ source = $("imgPath").value.trim(); document.querySelectorAll("#devs .dev").forEach(x=>x.classList.remove("sel")); } check(); };
 function check(){ $("go").disabled = !source; $("goHint").textContent = source ? "Source : " + source : (WEB ? "Choisissez d'abord une image disque." : "Choisissez d'abord un disque."); }
 
 $("go").onclick = async () => {
