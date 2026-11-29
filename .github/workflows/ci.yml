@@ -22,14 +22,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Syntaxe Python
-        run: python -m py_compile mosaik.py tests/test_recuperation.py
+        run: python -m py_compile mosaik.py tests/test_recuperation.py turbo/partitions.py turbo/fs_undelete.py turbo/imager.py turbo/health.py turbo/client_report.py
       - name: Lint
         run: pip install pyflakes && python -m pyflakes mosaik.py turbo tools
       - name: Shellcheck
         if: runner.os == 'Linux'
         run: shellcheck install.sh uninstall.sh scripts/install-linux.sh
-      - name: Test de récupération (fichiers fragmentés)
-        run: pip install pillow && python tests/test_recuperation.py
-      - name: Tests Mosaïk Turbo
-        shell: bash
-        run: for t in tests/test_turbo_*.py; do echo "== $t"; python "$t" || exit 1; done
+      - name: Tests (moteurs, interface, serveur, scripts historiques)
+        run: pip install pillow pytest && python -m pytest tests -q

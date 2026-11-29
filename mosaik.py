@@ -2892,7 +2892,8 @@ def start_image(cfg):
     s = Source(src)
     size = s.size
     s.close()
-    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(src.rstrip("\\/:")) or "disque").strip("_") or "disque"
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", re.split(r"[\\/]", src.rstrip("\\/:"))[-1]).strip("._") or "disque"
+    base = re.sub(r"(\.(img|dd|raw|iso|bin|gz|e01|vhdx?|vmdk))+$", "", base, flags=re.I) or "disque"
     img = os.path.join(dest_dir, "image-%s.img" % base)
     if os.path.exists(img) and not os.path.exists(img + ".map"):
         img = os.path.join(dest_dir, "image-%s-%s.img" % (base, datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))

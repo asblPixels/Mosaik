@@ -1,6 +1,5 @@
 """Analyse et réparation des tables de partitions (MBR / GPT), recherche des partitions perdues."""
 import os
-import random
 import shutil
 import sys
 import tempfile
@@ -135,7 +134,7 @@ def test_chevauchement_et_depassement():
 
 def test_volume_sans_table():
     tmp = tempfile.mkdtemp()
-    vol, _ = synth.exfat_volume([{"name": "x", "data": random.randbytes(100) if hasattr(random, "randbytes") else b"x" * 100}])
+    vol, _ = synth.exfat_volume([{"name": "x", "data": os.urandom(100)}])
     p = os.path.join(tmp, "v.img")
     with open(p, "wb") as f:
         f.write(vol)
