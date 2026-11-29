@@ -46,6 +46,7 @@ While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you
 
 | | |
 |---|---|
+| 🎨 **New interface** | Complete visual redesign: warm graphite, copper and sage, side navigation between the three modes, status-coloured logs, **dark and light themes** following the system, phone-friendly. |
 | 🚀 **Sorting 30–45 % faster** | Duplicates indexed by size and fingerprint (each file hashed only once), faster text detection, sequential reading on hard drives and USB sticks, writes paced to the destination disk, instant moves on the same disk, instant copies (reflink) on Btrfs / XFS. **Identical output, file for file.** |
 | 🧽 **Erase an SSD** | **Permanent** secure erase before giving away, selling or recycling a drive: NVMe sanitize, ATA sanitize / Secure Erase, using the safest method the drive offers. Safeguards: system disk and mounted volumes refused, plan first, typed phrase "EFFACER &lt;serial number&gt;", 64-sample verification and an **erasure certificate**. Linux, administrator rights. |
 | 🧰 **Reference tools** | **GNU ddrescue** to clone a failing drive (when installed), **SMART** (smartctl) to check the drive's health before reading it: if the drive is weakening, Mosaïk recommends and ticks cloning. |
