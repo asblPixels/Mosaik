@@ -141,3 +141,14 @@ def test_volume_sans_table():
     with pt.FileReader(p) as r:
         a = pt.analyze(r)
     assert a["scheme"] == "volume" and a["partitions"][0]["type"] == "exFAT"
+
+
+def test_ligne_de_commande():
+    import json
+    import subprocess
+    tmp = tempfile.mkdtemp()
+    p, _f, _n = _disk(tmp)
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(HERE), "mosaik.py"), "turbo", "partitions", p,
+                        "--rechercher", "--json"], capture_output=True, text=True, timeout=120)
+    d = json.loads(r.stdout)
+    assert d["analysis"]["scheme"] == "MBR" and len(d["candidates"]) == 2

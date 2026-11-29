@@ -4,6 +4,9 @@
   mosaik turbo search "mots" --dest DOSSIER
   mosaik turbo open  "chemin"
   mosaik turbo effacer [DISQUE] [--methode M] [--confirmer "EFFACER <n° de série>"]
+  mosaik turbo image SOURCE DOSSIER [--compresser] [--sans-verification] [--essais N]
+  mosaik turbo partitions SOURCE [--rechercher] [--profonde] [--json]
+  mosaik turbo sante DISQUE [--json]
 """
 import argparse
 import json
@@ -49,7 +52,96 @@ def build_parser():
     e.add_argument("--confirmer", metavar="PHRASE", help='phrase exacte « EFFACER <n° de série> » pour lancer')
     e.add_argument("--certificat", default=os.path.expanduser("~/Mosaik-effacements"),
                    help="dossier des certificats d'effacement")
+    i = sub.add_parser("image", help="image disque secteur par secteur (zones saines d'abord, .map, reprise)")
+    i.add_argument("source", help="disque, partition ou image à copier (lecture seule)")
+    i.add_argument("dossier", help="dossier de destination, sur un autre disque")
+    i.add_argument("--nom", help="nom du fichier image (défaut : image-<source>.img)")
+    i.add_argument("--compresser", action="store_true", help="produire une image .img.gz (accès direct par Mosaïk)")
+    i.add_argument("--garder-brute", action="store_true", help="garder aussi l'image non compressée")
+    i.add_argument("--sans-verification", action="store_true", help="ne pas relire l'image pour la vérifier")
+    i.add_argument("--essais", type=int, default=2, help="essais par secteur illisible pendant le grattage")
+    pt = sub.add_parser("partitions", help="analyser la table de partitions, rechercher les partitions perdues")
+    pt.add_argument("source")
+    pt.add_argument("--rechercher", action="store_true", help="rechercher les partitions perdues")
+    pt.add_argument("--profonde", action="store_true", help="recherche secteur par secteur (plus lente)")
+    pt.add_argument("--json", action="store_true")
+    h = sub.add_parser("sante", help="santé du disque (SMART), expliquée simplement")
+    h.add_argument("disque")
+    h.add_argument("--json", action="store_true")
     return ap
+
+
+def _human(n):
+    for u in ("o", "Ko", "Mo", "Go", "To"):
+        if abs(n) < 1024 or u == "To":
+            return ("%.1f %s" % (n, u)).replace(".0 ", " ")
+        n /= 1024.0
+
+
+def cmd_image(a):
+    import re
+    from .imager import Imager
+    os.makedirs(a.dossier, exist_ok=True)
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", re.split(r"[\\/]", a.source.rstrip("\\/:"))[-1]).strip("._") or "disque"
+    dest = os.path.join(a.dossier, a.nom or "image-%s.img" % re.sub(r"\.(img|dd|raw|iso|bin)$", "", base))
+    log = DenseLogger("IMAGE", sink=print)
+    last = [0.0]
+
+    def phase(name, done, total):
+        import time
+        if time.time() - last[0] > 2 or done >= total:
+            last[0] = time.time()
+            sys.stdout.write("\r  %-12s %5.1f %%  %s / %s   " % (name, 100.0 * done / max(1, total), _human(done), _human(total)))
+            sys.stdout.flush()
+    im = Imager(a.source, dest, compress=a.compresser, keep_raw=a.garder_brute or None,
+                verify=not a.sans_verification, retries=a.essais, logger=log, on_phase=phase)
+    try:
+        r = im.run()
+    except KeyboardInterrupt:
+        print("\nInterrompu : relancez la même commande pour reprendre.")
+        return 1
+    print("\nImage      : %s" % (r.get("final") or r["image"]))
+    print("Lu         : %s sur %s ; illisible : %s" % (_human(r["read"]), _human(r["size"]), _human(r["bad_bytes"])))
+    if r.get("hashes"):
+        print("SHA-256    : %s\nMD5        : %s" % (r["hashes"]["sha256"], r["hashes"]["md5"]))
+    print("Vérifiée   : %s" % {True: "oui", False: "ÉCHEC", None: "non"}[r.get("verified")])
+    return 1 if r.get("interrupted") or r.get("verified") is False else 0
+
+
+def cmd_partitions(a):
+    from . import partitions as pt
+    from .partitions import FileReader
+    with FileReader(a.source) as r:
+        an = pt.analyze(r)
+        cands = pt.scan(r, deep=a.profonde) if a.rechercher else []
+    if a.json:
+        print(json.dumps({"analysis": an, "candidates": cands}, ensure_ascii=False, indent=1, default=str))
+        return 0
+    print("Table : %s" % an["scheme"])
+    for p in an["partitions"]:
+        print("  #%-3s %-30s %-10s début %-10s taille %s" % (p["index"], p["type"][:30], p.get("fs", ""),
+                                                           _human(p["start"]), _human(p["size"])))
+    for x in an["problems"]:
+        print("Anomalie : %s" % x)
+    for x in an["notes"]:
+        print("Note     : %s" % x)
+    for c in cands:
+        print("Trouvée  : %-6s %-12s début %-10s taille %-10s (%s)" % (c["fs"], c["label"][:12], _human(c["start"]),
+                                                                       _human(c["size"]), c["found_by"]))
+    return 0
+
+
+def cmd_sante(a):
+    from . import health
+    h = health.check(a.disque)
+    if a.json:
+        print(json.dumps(h, ensure_ascii=False, indent=1))
+        return 0
+    print("%s — %s" % (h["title"], h.get("model", "")))
+    print(h["advice"])
+    for i in h["items"]:
+        print("  %-32s %-16s %s" % (i["label"], i["value"], i["explain"]))
+    return {"bon": 0, "surveiller": 1, "critique": 2}.get(h["verdict"], 3)
 
 
 def cmd_effacer(a):
@@ -133,6 +225,12 @@ def main(argv=None):
         return 0
     if a.cmd == "effacer":
         return cmd_effacer(a)
+    if a.cmd == "image":
+        return cmd_image(a)
+    if a.cmd == "partitions":
+        return cmd_partitions(a)
+    if a.cmd == "sante":
+        return cmd_sante(a)
     if a.cmd == "open":
         from .index_locator import locate_and_open
         return 0 if locate_and_open(a.chemin) else 1

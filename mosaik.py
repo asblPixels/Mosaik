@@ -2227,12 +2227,12 @@ def _ddrescue_progress(mapfile, job):
     job.pos = done
 
 
-def clone_image(src_path, img_path, job, compress=False, verify=False):
+def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=False):
     """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue).
 
     GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent
     (turbo.imager : zones saines d'abord, découpage, grattage, carte .map pour reprendre)."""
-    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress:
+    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress and not builtin:
         return clone_with_ddrescue(src_path, img_path, job)
     from turbo.imager import Imager
     states = {"+": C_DATA, "-": C_BAD}
@@ -2918,7 +2918,8 @@ def start_image(cfg):
         try:
             if resume:
                 JOB.say("Reprise de la copie interrompue (%s)" % os.path.basename(img), "INFO", "IMAGE")
-            clone_image(src, img, JOB, compress=bool(cfg.get("compress")), verify=cfg.get("verify", True))
+            clone_image(src, img, JOB, compress=bool(cfg.get("compress")), verify=cfg.get("verify", True),
+                        builtin=True)     # moteur intégré : carte .map, empreintes et vérification
             res = JOB.result or {}
             LAST["image"] = res
             if JOB.stop_flag or res.get("interrupted"):

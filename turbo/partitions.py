@@ -59,18 +59,17 @@ class FileReader:
     """Lecteur minimal en lecture seule pour un fichier image (tests, outils)."""
 
     def __init__(self, path):
+        from turbo.sector_reader import device_size
         self.path = path
         self.fd = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
-        self.size = os.lseek(self.fd, 0, os.SEEK_END)
+        self.size = device_size(self.fd, path)
 
     def read(self, off, n):
+        from turbo.sector_reader import aligned_pread     # disques bruts Windows : lectures alignées
         if off < 0 or off >= self.size or n <= 0:
             return b""
         n = min(n, self.size - off)
-        if hasattr(os, "pread"):
-            return os.pread(self.fd, n, off)
-        os.lseek(self.fd, off, os.SEEK_SET)
-        return os.read(self.fd, n)
+        return aligned_pread(self.fd, off, n)
 
     def close(self):
         try:
