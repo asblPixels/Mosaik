@@ -1431,7 +1431,10 @@ class Carvers:
         h = self.src.read(off, 10)
         if len(h) < 10 or h[:3] != b"BZh" or not 0x31 <= h[3] <= 0x39 or h[4:10] != b"1AY&SY":
             return None
-        import bz2 as _bz2
+        try:
+            import bz2 as _bz2
+        except ImportError:          # navigateur (Pyodide) sans le module bz2
+            return None
         return self._stream(off, "bz2", _bz2.BZ2Decompressor())
 
     def xz(self, off):
@@ -1858,6 +1861,7 @@ def tsk_recover(src, out_root, job, hashdb):
             status = "complet" if got >= sz else "partiel"
             ext = os.path.splitext(dest)[1].lower().lstrip(".")
             md5, sha = file_hashes(dest)
+            job.hashes.setdefault(sha, os.path.basename(dest))
             known = bool(hashdb) and (md5 in hashdb or sha in hashdb)
             with job.lock:
                 job.counts["Noms d'origine"] = job.counts.get("Noms d'origine", 0) + 1
@@ -2281,6 +2285,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
 
         def on_file(rec):
             md5, sha = file_hashes(rec["dest"])
+            job.hashes.setdefault(sha, os.path.basename(rec["dest"]))   # le carving n'enregistrera pas de doublon
             ext = os.path.splitext(rec["dest"])[1].lower().lstrip(".")
             with job.lock:
                 job.counts["Noms d'origine"] = job.counts.get("Noms d'origine", 0) + 1
@@ -2504,6 +2509,11 @@ def save_file(res, off, src, out_root, job, dedup=True):
     md5, sha = file_hashes(path)
     if dedup and sha in job.hashes:
         os.remove(path)
+        for d in (folder, os.path.dirname(folder)):     # dossier resté vide
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
         with job.lock:
             job.dups += 1
         job.say("Doublon écarté : %s identique à %s" % (name, job.hashes[sha]), "DUP")

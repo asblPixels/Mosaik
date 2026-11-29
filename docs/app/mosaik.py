@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "3.1.0"
+VERSION = "4.0.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -166,14 +166,46 @@ CATEGORY = {
     "mp4": ("Vidéos", C_VIDEO), "mov": ("Vidéos", C_VIDEO), "avi": ("Vidéos", C_VIDEO),
     "3gp": ("Vidéos", C_VIDEO), "zip": ("Archives", C_ARCH), "jar": ("Archives", C_ARCH),
     "apk": ("Archives", C_ARCH),
+    # 4.0
+    "tif": ("Images", C_IMAGE), "psd": ("Images", C_IMAGE), "psb": ("Images", C_IMAGE),
+    "avif": ("Images", C_IMAGE), "cr2": ("Photos RAW", C_IMAGE), "cr3": ("Photos RAW", C_IMAGE),
+    "nef": ("Photos RAW", C_IMAGE), "arw": ("Photos RAW", C_IMAGE), "dng": ("Photos RAW", C_IMAGE),
+    "orf": ("Photos RAW", C_IMAGE), "rw2": ("Photos RAW", C_IMAGE), "pef": ("Photos RAW", C_IMAGE),
+    "srw": ("Photos RAW", C_IMAGE), "raf": ("Photos RAW", C_IMAGE), "3fr": ("Photos RAW", C_IMAGE),
+    "dcr": ("Photos RAW", C_IMAGE), "mef": ("Photos RAW", C_IMAGE), "erf": ("Photos RAW", C_IMAGE),
+    "doc": ("Documents", C_DOC), "xls": ("Documents", C_DOC), "ppt": ("Documents", C_DOC),
+    "vsd": ("Documents", C_DOC), "ole": ("Documents", C_DOC), "rtf": ("Documents", C_DOC),
+    "msg": ("Mails", C_DOC), "pst": ("Mails", C_DOC),
+    "7z": ("Archives", C_ARCH), "rar": ("Archives", C_ARCH), "gz": ("Archives", C_ARCH),
+    "tar.gz": ("Archives", C_ARCH), "bz2": ("Archives", C_ARCH), "xz": ("Archives", C_ARCH),
+    "ogg": ("Audio", C_AUDIO), "opus": ("Audio", C_AUDIO), "flac": ("Audio", C_AUDIO),
+    "aiff": ("Audio", C_AUDIO), "wma": ("Audio", C_AUDIO),
+    "wmv": ("Vidéos", C_VIDEO), "flv": ("Vidéos", C_VIDEO), "mkv": ("Vidéos", C_VIDEO),
+    "webm": ("Vidéos", C_VIDEO), "ogv": ("Vidéos", C_VIDEO), "m4v": ("Vidéos", C_VIDEO),
 }
 
 # Familles proposées à l'utilisateur -> carveurs
 FAMILIES = {
     "jpg": "Photos JPEG", "png": "Images PNG", "gif": "Images GIF", "bmp": "Images BMP",
     "pdf": "PDF", "zip": "Office / LibreOffice / ZIP", "riff": "WAV / AVI / WEBP",
-    "mp4": "Vidéos MP4 / MOV / M4A / HEIC", "mp3": "Musique MP3", "sqlite": "Bases SQLite",
+    "mp4": "Vidéos MP4 / MOV / M4A / HEIC / AVIF / CR3", "mp3": "Musique MP3", "sqlite": "Bases SQLite",
+    "tiff": "TIFF et photos RAW (CR2, NEF, ARW, DNG, ORF, RW2, PEF)", "raf": "Photos RAW Fujifilm (RAF)",
+    "psd": "Photoshop (PSD / PSB)", "ole": "Office 97-2003 (DOC, XLS, PPT) et mails MSG", "rtf": "Texte RTF",
+    "pst": "Boîtes Outlook (PST / OST)", "sevenz": "Archives 7-Zip", "rar": "Archives RAR",
+    "gz": "Archives GZIP / TAR.GZ", "bz2": "Archives BZIP2", "xz": "Archives XZ",
+    "ogg": "Ogg (Vorbis, Opus, Theora)", "flac": "Musique FLAC", "asf": "WMV / WMA",
+    "flv": "Vidéos FLV", "mkv": "Vidéos MKV / WebM", "aiff": "Audio AIFF",
 }
+
+# Regroupement des familles dans l'interface (ordre d'affichage)
+FAMILY_GROUPS = [
+    ("Photos et images", ["jpg", "png", "gif", "bmp", "tiff", "raf", "psd"]),
+    ("Vidéos", ["mp4", "riff", "mkv", "asf", "flv"]),
+    ("Musique et audio", ["mp3", "flac", "ogg", "aiff"]),
+    ("Documents", ["pdf", "zip", "ole", "rtf", "sqlite"]),
+    ("Mails", ["pst"]),
+    ("Archives", ["sevenz", "rar", "gz", "bz2", "xz"]),
+]
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -187,8 +219,15 @@ class Source:
 
     def __init__(self, path, on_bad=None):
         self.path = path
-        self.fd = os.open(path, os.O_RDONLY | getattr(os, "O_LARGEFILE", 0) | getattr(os, "O_BINARY", 0))
-        self.size = device_size(self.fd, path)
+        self.gz = None
+        if path.lower().endswith(".gz") and os.path.exists(path + ".idx"):
+            from turbo.imager import GzImage          # image compressée par Mosaïk (accès direct)
+            self.gz = GzImage(path)
+            self.fd = None
+            self.size = self.gz.size
+        else:
+            self.fd = os.open(path, os.O_RDONLY | getattr(os, "O_LARGEFILE", 0) | getattr(os, "O_BINARY", 0))
+            self.size = device_size(self.fd, path)
         if self.size <= 0:
             raise ValueError("Source vide ou taille inconnue : " + path)
         self.on_bad = on_bad
@@ -201,10 +240,18 @@ class Source:
         self.skip_left = 0
 
     def close(self):
+        if self.gz:
+            self.gz.close()
+            return
         try:
             os.close(self.fd)
         except OSError:
             pass
+
+    def _pread(self, n, off):
+        if self.gz:
+            return self.gz.read(off, n)
+        return pread(self.fd, n, off)
 
     BAD_UNIT = 64 * 1024
 
@@ -225,7 +272,7 @@ class Source:
         défectueux peut bloquer plusieurs secondes)."""
         if not self.bad_units or not self._is_bad(off, n):
             try:
-                b = pread(self.fd, n, off)
+                b = self._pread(n, off)
                 return b if len(b) == n else b + bytes(n - len(b))
             except OSError:
                 pass
@@ -243,7 +290,7 @@ class Source:
                     self._mark_bad(k)
                 else:
                     try:
-                        b = pread(self.fd, step, pos)
+                        b = self._pread(step, pos)
                         self.consec_bad = 0
                     except OSError:
                         self._mark_bad(k)
@@ -423,7 +470,9 @@ def u32le(b, o=0): return struct.unpack_from("<I", b, o)[0]
 
 
 HEADER_SIGS = [b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a", b"%PDF-",
-               b"PK\x03\x04", b"RIFF", b"ID3", b"SQLite format 3\x00"]
+               b"PK\x03\x04", b"RIFF", b"ID3", b"SQLite format 3\x00", b"8BPS\x00",
+               b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07", b"OggS\x00\x02",
+               b"fLaC\x00", b"FUJIFILMCCD-RAW", b"!BDN", b"\xfd7zXZ\x00", b"{\\rtf1"]
 
 
 def looks_like_header(b):
@@ -892,6 +941,9 @@ class Carvers:
         elif brand in (b"M4A ", b"M4B "): ext = "m4a"
         elif brand in (b"heic", b"heix", b"mif1", b"msf1"): ext = "heic"
         elif brand.startswith(b"3g"): ext = "3gp"
+        elif brand == b"crx ": ext = "cr3"
+        elif brand in (b"avif", b"avis"): ext = "avif"
+        elif brand == b"M4V ": ext = "m4v"
         p, seen = off, set()
         while True:
             b = s.read(p, 16)
@@ -910,8 +962,8 @@ class Carvers:
                 return Carved(ext, [(off, s.size - off)], "partiel") if b"mdat" in seen else None
             seen.add(t)
             p += size
-        if b"moov" in seen or b"mdat" in seen or ext == "heic":
-            st = "complet" if (b"moov" in seen and b"mdat" in seen) or ext == "heic" else "partiel"
+        if b"moov" in seen or b"mdat" in seen or ext in ("heic", "avif"):
+            st = "complet" if (b"moov" in seen and b"mdat" in seen) or ext in ("heic", "avif") else "partiel"
             return Carved(ext, [(off, p - off)], st)
         return None
 
@@ -968,6 +1020,676 @@ class Carvers:
             return None
         return Carved("sqlite", [(off, pages * ps)], "complet")
 
+    # ═══ Formats ajoutés en 4.0 ═══════════════════════════════════════════════
+
+    # ── TIFF et photos RAW (CR2, NEF, ARW, DNG, ORF, RW2, PEF, SRW…) ────────
+    TIFF_SIZES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4, 16: 8, 17: 8, 18: 8}
+    RAW_MAKES = (("NIKON", "nef"), ("SONY", "arw"), ("PENTAX", "pef"), ("SAMSUNG", "srw"),
+                 ("OLYMPUS", "orf"), ("OM DIGITAL", "orf"), ("PANASONIC", "rw2"), ("LEICA", "dng"),
+                 ("HASSELBLAD", "3fr"), ("KODAK", "dcr"), ("MAMIYA", "mef"), ("EPSON", "erf"))
+
+    def tiff(self, off):
+        s = self.src
+        h = s.read(off, 16)
+        if len(h) < 16:
+            return None
+        if h[:2] == b"II":
+            E = "<"
+        elif h[:2] == b"MM":
+            E = ">"
+        else:
+            return None
+        magic = struct.unpack_from(E + "H", h, 2)[0]
+        if magic not in (42, 0x4F52, 0x5352, 0x55):        # TIFF, ORF (IIRO / IIRS), RW2
+            return None
+        first = struct.unpack_from(E + "I", h, 4)[0]
+        if not 8 <= first < 64 * 1024 * 1024:
+            return None
+        end, ifds, make, dng, img_data = 8, 0, "", False, False
+        todo, seen = [first], set()
+        limit = 1024 * 1024 * 1024
+        while todo and ifds < 64:
+            ifd = todo.pop()
+            if ifd in seen or ifd >= limit or ifd < 8:
+                continue
+            seen.add(ifd)
+            nb = s.read(off + ifd, 2)
+            if len(nb) < 2:
+                break
+            n = struct.unpack_from(E + "H", nb)[0]
+            if not 1 <= n <= 1024:
+                if ifds == 0:
+                    return None
+                continue
+            raw = s.read(off + ifd + 2, n * 12 + 4)
+            if len(raw) < n * 12 + 4:
+                return None
+            ifds += 1
+            end = max(end, ifd + 2 + n * 12 + 4)
+            offs, lens, valid = {}, {}, 0
+            for k in range(n):
+                tag, typ, cnt = struct.unpack_from(E + "HHI", raw, k * 12)
+                sz = self.TIFF_SIZES.get(typ)
+                if sz is None or cnt > 64 * 1024 * 1024:
+                    continue
+                valid += 1
+                total = sz * cnt
+                vo = struct.unpack_from(E + "I", raw, k * 12 + 8)[0]
+                if total > 4:
+                    if vo + total > limit:
+                        continue
+                    end = max(end, vo + total)
+
+                def values():
+                    if typ not in (3, 4, 13) or cnt > 65536:
+                        return []
+                    if total <= 4:
+                        return list(struct.unpack_from(E + ("H" if typ == 3 else "I") * cnt, raw, k * 12 + 8))
+                    d = s.read(off + vo, total)
+                    if len(d) < total:
+                        return []
+                    return list(struct.unpack_from(E + ("H" if typ == 3 else "I") * cnt, d))
+                if tag in (273, 324, 513):              # StripOffsets, TileOffsets, JPEGInterchangeFormat
+                    offs[tag] = values()
+                elif tag in (279, 325, 514):            # StripByteCounts, TileByteCounts, JPEG…Length
+                    lens[tag] = values()
+                elif tag in (330, 34665, 34853, 40965):  # SubIFDs, Exif, GPS, Interop
+                    todo.extend(v for v in values() if v)
+                elif tag == 271 and typ == 2:            # Make
+                    make = (s.read(off + vo, cnt) if total > 4 else raw[k * 12 + 8:k * 12 + 8 + cnt])
+                    make = make.split(b"\0")[0].decode("latin-1", "replace").upper()
+                elif tag == 50706:                       # DNGVersion
+                    dng = True
+            if valid < n // 2:
+                if ifds == 1:
+                    return None
+                continue
+            for ot, lt in ((273, 279), (324, 325), (513, 514)):
+                for o, ln in zip(offs.get(ot, []), lens.get(lt, [])):
+                    if 0 < o and o + ln <= limit:
+                        end = max(end, o + ln)
+                        img_data = True
+            nxt = struct.unpack_from(E + "I", raw, n * 12)[0]
+            if nxt:
+                todo.append(nxt)
+        if not img_data or end < 512:
+            return None
+        ext = "tif"
+        if magic == 0x4F52 or magic == 0x5352:
+            ext = "orf"
+        elif magic == 0x55:
+            ext = "rw2"
+        elif h[8:10] == b"CR":
+            ext = "cr2"
+        elif dng:
+            ext = "dng"
+        else:
+            for m, e in self.RAW_MAKES:
+                if make.startswith(m):
+                    ext = e
+                    break
+        return Carved(ext, [(off, end)], "complet")
+
+    # ── RAF (Fujifilm) ──────────────────────────────────────────────────────
+    def raf(self, off):
+        h = self.src.read(off, 108)
+        if len(h) < 108 or not h.startswith(b"FUJIFILMCCD-RAW"):
+            return None
+        jo, jl, _ho, _hl, co, cl = struct.unpack_from(">IIIIII", h, 84)
+        end = max(jo + jl, co + cl)
+        if not 1024 <= end <= 512 * 1024 * 1024:
+            return None
+        return Carved("raf", [(off, end)], "complet")
+
+    # ── PSD / PSB (Photoshop) ───────────────────────────────────────────────
+    def psd(self, off):
+        s = self.src
+        h = s.read(off, 26)
+        if len(h) < 26 or h[:4] != b"8BPS" or h[4:6] not in (b"\0\1", b"\0\2") or h[6:12] != bytes(6):
+            return None
+        big = h[5] == 2
+        ch, hh, ww, depth, mode = struct.unpack_from(">HIIHH", h, 12)
+        if not (1 <= ch <= 56 and hh and ww and depth in (1, 8, 16, 32) and mode <= 9):
+            return None
+        p = off + 26
+        for big_len in (False, False, big):
+            n = s.read(p, 8 if big_len else 4)
+            if len(n) < 4:
+                return None
+            ln = struct.unpack(">Q", n)[0] if big_len else struct.unpack(">I", n[:4])[0]
+            p += (8 if big_len else 4) + ln
+            if p - off > 4 * 1024 * 1024 * 1024:
+                return None
+        comp = s.read(p, 2)
+        if len(comp) < 2:
+            return None
+        comp = u16be(comp)
+        p += 2
+        if comp == 0:
+            p += ch * hh * ((ww * depth + 7) // 8)
+        elif comp == 1:
+            rows = ch * hh
+            w = 4 if big else 2
+            table = s.read(p, rows * w)
+            if len(table) < rows * w:
+                return None
+            p += rows * w + sum(struct.unpack(">%d%s" % (rows, "I" if big else "H"), table))
+        else:
+            return Carved("psb" if big else "psd", [(off, p - off)], "partiel", "compression ZIP : taille estimée")
+        return Carved("psb" if big else "psd", [(off, p - off)], "complet")
+
+    # ── Documents Office 97-2003 (DOC, XLS, PPT), mails Outlook (MSG) : OLE2 ─
+    def ole(self, off):
+        s = self.src
+        h = s.read(off, 512)
+        if len(h) < 512 or h[:8] != b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
+            return None
+        shift = u16le(h, 30)
+        if shift not in (9, 12) or u16le(h, 28) != 0xFFFE:
+            return None
+        ss = 1 << shift
+        nfat, dir1, difat1, ndifat = u32le(h, 44), u32le(h, 48), u32le(h, 68), u32le(h, 72)
+        if not 1 <= nfat <= 32768:
+            return None
+        fat_sids = [x for x in struct.unpack_from("<109I", h, 76) if x < 0xFFFFFFFA][:nfat]
+        cur, guard = difat1, 0
+        while len(fat_sids) < nfat and cur < 0xFFFFFFFA and guard < ndifat + 1:
+            d = s.read(off + (cur + 1) * ss, ss)
+            if len(d) < ss:
+                break
+            vals = struct.unpack("<%dI" % (ss // 4), d)
+            fat_sids += [x for x in vals[:-1] if x < 0xFFFFFFFA]
+            cur, guard = vals[-1], guard + 1
+        fat_sids = fat_sids[:nfat]
+        if len(fat_sids) < nfat:
+            return None
+        maxsid = -1
+        for k, sid in enumerate(fat_sids):
+            d = s.read(off + (sid + 1) * ss, ss)
+            if len(d) < ss:
+                return None
+            vals = struct.unpack("<%dI" % (ss // 4), d)
+            for j in range(len(vals) - 1, -1, -1):
+                if vals[j] != 0xFFFFFFFF:
+                    maxsid = max(maxsid, k * (ss // 4) + j)
+                    break
+        if maxsid < 0:
+            return None
+        size = (maxsid + 2) * ss
+        if size > 1024 * 1024 * 1024:
+            return None
+        names = s.read(off + (dir1 + 1) * ss, ss * 4).decode("utf-16-le", "ignore")
+        if "WordDocument" in names:
+            ext = "doc"
+        elif "Workbook" in names or "Book\x00" in names:
+            ext = "xls"
+        elif "PowerPoint Document" in names:
+            ext = "ppt"
+        elif "__substg1.0_" in names or "__properties_version1.0" in names:
+            ext = "msg"
+        elif "VisioDocument" in names:
+            ext = "vsd"
+        else:
+            ext = "ole"
+        return Carved(ext, [(off, size)], "complet")
+
+    # ── RTF ─────────────────────────────────────────────────────────────────
+    def rtf(self, off):
+        s = self.src
+        if s.read(off, 6) != b"{\\rtf1":
+            return None
+        depth, p, limit = 0, off, off + 64 * 1024 * 1024
+        rx = re.compile(rb"\\.|[{}]|\x00", re.S)
+        while p < limit:
+            blk = s.read(p, 1024 * 1024)
+            if not blk:
+                break
+            last = 0
+            for m in rx.finditer(blk):
+                t = m.group()
+                last = m.end()
+                if t == b"{":
+                    depth += 1
+                elif t == b"}":
+                    depth -= 1
+                    if depth == 0:
+                        return Carved("rtf", [(off, p + m.end() - off)], "complet")
+                elif t == b"\x00":
+                    return Carved("rtf", [(off, p + m.start() - off)], "partiel") if p + m.start() - off > 1024 else None
+            if len(blk) < 1024 * 1024:
+                break
+            p += len(blk) - (1 if blk.endswith(b"\\") and last < len(blk) else 0)
+        return None
+
+    # ── PST / OST (Outlook) ─────────────────────────────────────────────────
+    def pst(self, off):
+        h = self.src.read(off, 0xC0)
+        if len(h) < 0xC0 or h[:4] != b"!BDN" or h[8:10] != b"SM":
+            return None
+        ver = u16le(h, 10)
+        size = struct.unpack_from("<Q", h, 0xB8)[0] if ver >= 23 else (u32le(h, 0xA8) if ver in (14, 15) else 0)
+        if not 1024 <= size <= 64 * 1024 ** 3:
+            return None
+        return Carved("pst", [(off, size)], "complet")
+
+    # ── 7-Zip ───────────────────────────────────────────────────────────────
+    def sevenz(self, off):
+        s = self.src
+        h = s.read(off, 32)
+        if len(h) < 32 or h[:6] != b"7z\xbc\xaf\x27\x1c":
+            return None
+        if zlib.crc32(h[12:32]) & 0xffffffff != u32le(h, 8):
+            return None
+        noff, nsize, ncrc = struct.unpack_from("<QQI", h, 12)
+        size = 32 + noff + nsize
+        if nsize == 0 or size > 64 * 1024 ** 3:
+            return None
+        if nsize <= 16 * 1024 * 1024:
+            d = s.read(off + 32 + noff, nsize)
+            if len(d) < nsize or zlib.crc32(d) & 0xffffffff != ncrc:
+                return Carved("7z", [(off, min(size, s.size - off))], "partiel", "en-tête de fin invalide (fragment ?)")
+        return Carved("7z", [(off, size)], "complet")
+
+    # ── RAR 4 et RAR 5 ──────────────────────────────────────────────────────
+    @staticmethod
+    def _vint(b, p):
+        v, sh = 0, 0
+        while p < len(b):
+            c = b[p]
+            v |= (c & 0x7F) << sh
+            p += 1
+            if not c & 0x80:
+                return v, p
+            sh += 7
+            if sh > 63:
+                break
+        return None, p
+
+    def rar(self, off):
+        s = self.src
+        h = s.read(off, 8)
+        limit = off + 16 * 1024 ** 3
+        if h[:7] == b"Rar!\x1a\x07\x00":
+            p, blocks = off + 7, 0
+            while p < limit:
+                b = s.read(p, 11)
+                if len(b) < 7:
+                    break
+                crc, typ, flags, hsize = struct.unpack_from("<HBHH", b)
+                if not 0x72 <= typ <= 0x7B or hsize < 7:
+                    break
+                hdr = s.read(p, hsize)
+                if len(hdr) < hsize or zlib.crc32(hdr[2:]) & 0xFFFF != crc:
+                    break
+                add = u32le(b, 7) if (flags & 0x8000 or typ == 0x74) and len(b) >= 11 else 0
+                blocks += 1
+                p += hsize + add
+                if typ == 0x7B:
+                    return Carved("rar", [(off, p - off)], "complet")
+            return Carved("rar", [(off, p - off)], "partiel") if blocks > 1 else None
+        if h[:8] == b"Rar!\x1a\x07\x01\x00":
+            p, blocks = off + 8, 0
+            while p < limit:
+                b = s.read(p, 32)
+                if len(b) < 7:
+                    break
+                hs, q = self._vint(b, 4)
+                if hs is None or hs > 2 * 1024 * 1024 or hs < 2:
+                    break
+                hdr = s.read(p + 4, (q - 4) + hs)
+                if len(hdr) < (q - 4) + hs or zlib.crc32(hdr) & 0xffffffff != u32le(b, 0):
+                    break
+                typ, r = self._vint(hdr, q - 4)
+                flags, r = self._vint(hdr, r)
+                data = 0
+                if flags & 1:
+                    _x, r = self._vint(hdr, r)
+                if flags & 2:
+                    data, r = self._vint(hdr, r)
+                blocks += 1
+                p += 4 + (q - 4) + hs + (data or 0)
+                if typ == 5:
+                    return Carved("rar", [(off, p - off)], "complet")
+            return Carved("rar", [(off, p - off)], "partiel") if blocks > 1 else None
+        return None
+
+    # ── GZIP (recollage des fragments : l'état du décompresseur est conservé) ─
+    def gz(self, off):
+        s = self.src
+        h = s.read(off, 10)
+        if len(h) < 10 or h[:3] != b"\x1f\x8b\x08" or h[3] & 0xE0:
+            return None
+        lay = Layout(s, off, 8 * 1024 ** 3)
+        cs = self.gaps.cs
+        dec, lo, rebuilt, head = zlib.decompressobj(31), 0, False, b""
+        states = []                     # [(frontière physique, état du décompresseur)] — 8 dernières
+        while lo < lay.limit:
+            if self.stop and self.stop():
+                return None
+            p0 = lay.phys(lo)
+            piece = lay.read(lo, cs - p0 % cs)          # jusqu'à la prochaine frontière de cluster
+            if not piece:
+                return Carved("gz", lay.finish(lo), "partiel") if lo > 65536 else None
+            if p0 % cs == 0 and p0 > lay.open_start():
+                states.append((p0, dec.copy()))
+                del states[:-8]
+            try:
+                out = dec.decompress(piece)
+                if len(head) < 512:
+                    head += out[:512 - len(head)]
+            except zlib.error:
+                if not states:
+                    return None
+                cand = dict(states)
+
+                def check(t):
+                    st = cand.get(t.frags[-2][0] + t.frags[-2][1])
+                    if st is None:
+                        return False
+                    d = st.copy()
+                    try:                     # 32 clusters sans erreur, ou fin du flux avec CRC32 correct
+                        d.decompress(s.read(t.frags[-1][0], 32 * cs))
+                    except zlib.error:
+                        return False
+                    return True
+                new = self.gaps.search(lay, states[0][0], states[-1][0], check, self.stop)
+                if new is None:
+                    return Carved("gz", lay.finish(lay.logical_of_phys_in_last(states[0][0])), "partiel",
+                                  "fragment manquant")
+                lay, rebuilt = new, True
+                dec = cand[lay.frags[-2][0] + lay.frags[-2][1]].copy()
+                lo = lay.logical_of_phys_in_last(lay.frags[-1][0])
+                states = []
+                continue
+            if dec.eof:
+                used = len(piece) - len(dec.unused_data)
+                ext = "tar.gz" if head[257:262] == b"ustar" else "gz"
+                return Carved(ext, lay.finish(lo + used), "reconstruit" if rebuilt else "complet")
+            lo += len(piece)
+        return None
+
+    # ── BZIP2 / XZ (contrôle par décompression complète) ────────────────────
+    def _stream(self, off, ext, dec, minimum=64):
+        s = self.src
+        p, limit = off, off + 8 * 1024 ** 3
+        while p < limit:
+            if self.stop and self.stop():
+                return None
+            piece = s.read(p, 256 * 1024)
+            if not piece:
+                break
+            try:
+                dec.decompress(piece)
+            except (OSError, EOFError, ValueError, MemoryError):
+                return Carved(ext, [(off, p - off)], "partiel") if p - off > 65536 else None
+            if dec.eof:
+                return Carved(ext, [(off, p + len(piece) - len(dec.unused_data) - off)], "complet")
+            p += len(piece)
+        return None
+
+    def bz2(self, off):
+        h = self.src.read(off, 10)
+        if len(h) < 10 or h[:3] != b"BZh" or not 0x31 <= h[3] <= 0x39 or h[4:10] != b"1AY&SY":
+            return None
+        try:
+            import bz2 as _bz2
+        except ImportError:          # navigateur (Pyodide) sans le module bz2
+            return None
+        return self._stream(off, "bz2", _bz2.BZ2Decompressor())
+
+    def xz(self, off):
+        if self.src.read(off, 6) != b"\xfd7zXZ\x00":
+            return None
+        try:
+            import lzma
+        except ImportError:
+            return None
+        return self._stream(off, "xz", lzma.LZMADecompressor(lzma.FORMAT_XZ))
+
+    # ── Ogg (Vorbis, Opus, Theora) ──────────────────────────────────────────
+    def ogg(self, off):
+        s = self.src
+        p, live, pages, ext = off, set(), 0, "ogg"
+        limit = off + 4 * 1024 ** 3
+        while p < limit:
+            h = s.read(p, 27)
+            if len(h) < 27 or h[:5] != b"OggS\x00":
+                break
+            htype, serial, nseg = h[5], u32le(h, 14), h[26]
+            seg = s.read(p + 27, nseg)
+            if len(seg) < nseg:
+                break
+            if pages == 0:
+                if not htype & 2:
+                    return None
+                body = s.read(p + 27 + nseg, 8)
+                ext = "opus" if body.startswith(b"OpusHead") else "ogv" if body[1:7] == b"theora" else "ogg"
+            if htype & 2:
+                live.add(serial)
+            elif serial not in live:
+                break
+            p += 27 + nseg + sum(seg)
+            pages += 1
+            if htype & 4:
+                live.discard(serial)
+                if not live:
+                    return Carved(ext, [(off, p - off)], "complet")
+        return Carved(ext, [(off, p - off)], "partiel") if pages > 4 else None
+
+    # ── FLAC ────────────────────────────────────────────────────────────────
+    @staticmethod
+    def _crc8(b):
+        c = 0
+        for x in b:
+            c ^= x
+            for _ in range(8):
+                c = ((c << 1) ^ 0x07) & 0xFF if c & 0x80 else (c << 1) & 0xFF
+        return c
+
+    def _flac_frame(self, b, p, info):
+        """Longueur d'en-tête et nombre d'échantillons d'une trame FLAC à b[p:], sinon None."""
+        if p + 16 > len(b) or b[p] != 0xFF or (b[p + 1] & 0xFE) != 0xF8:
+            return None
+        bs, sr = b[p + 2] >> 4, b[p + 2] & 15
+        if bs == 0 or sr == 15 or (b[p + 3] >> 4) > 10 or b[p + 3] & 1:
+            return None
+        q = p + 4
+        c = b[q]
+        n = 0 if c < 0x80 else 1 if c >= 0xC0 and c < 0xE0 else 2 if c < 0xF0 else 3 if c < 0xF8 else \
+            4 if c < 0xFC else 5 if c < 0xFE else 6 if c == 0xFE else -1
+        if n < 0 or (0x80 <= c < 0xC0):
+            return None
+        q += 1 + n
+        if bs == 6:
+            samples = b[q] + 1
+            q += 1
+        elif bs == 7:
+            samples = (b[q] << 8 | b[q + 1]) + 1
+            q += 2
+        elif bs == 1:
+            samples = 192
+        elif bs <= 5:
+            samples = 576 << (bs - 2)
+        else:
+            samples = 256 << (bs - 8)
+        q += 1 if sr == 12 else 2 if sr in (13, 14) else 0
+        if q >= len(b) or self._crc8(b[p:q]) != b[q]:
+            return None
+        return q + 1 - p, samples
+
+    _CRC16 = None
+
+    def _flac_last(self, buf, start):
+        """Fin de la dernière trame : position où le CRC-16 (polynôme 0x8005) des octets
+        précédents est égal aux deux octets suivants."""
+        t = Carvers._CRC16
+        if t is None:
+            t = []
+            for i in range(256):
+                c = i << 8
+                for _ in range(8):
+                    c = ((c << 1) ^ 0x8005) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+                t.append(c)
+            Carvers._CRC16 = t
+        c = 0
+        for i in range(len(buf) - 2):
+            c = ((c << 8) & 0xFFFF) ^ t[(c >> 8) ^ buf[i]]
+            if i + 1 > start and c == (buf[i + 1] << 8 | buf[i + 2]):
+                return i + 3
+        return None
+
+    def flac(self, off):
+        s = self.src
+        if s.read(off, 4) != b"fLaC":
+            return None
+        p, info, last = off + 4, None, False
+        while not last:
+            h = s.read(p, 4)
+            if len(h) < 4:
+                return None
+            last, typ, ln = bool(h[0] & 0x80), h[0] & 0x7F, int.from_bytes(h[1:4], "big")
+            if typ == 0:
+                d = s.read(p + 4, 34)
+                if len(d) < 34:
+                    return None
+                info = {"min": int.from_bytes(d[4:7], "big"), "max": int.from_bytes(d[7:10], "big") or 65536,
+                        "total": int.from_bytes(d[13:18], "big") & 0xFFFFFFFFF}
+            elif typ == 127 or (info is None and typ != 0):
+                return None
+            p += 4 + ln
+            if p - off > 64 * 1024 * 1024:
+                return None
+        done, frame_at, limit = 0, p, off + 2 * 1024 ** 3
+        maxf = max(info["max"], 4096)
+        while frame_at < limit:
+            buf = s.read(frame_at, maxf + 32)
+            r = self._flac_frame(buf, 0, info)
+            if not r:
+                break
+            done += r[1]
+            # trame suivante : prochaine synchronisation dont l'en-tête est valide (CRC-8)
+            i = buf.find(b"\xff", max(r[0], info["min"] or 1))
+            nxt = None
+            while i != -1 and i < len(buf) - 16:
+                if (buf[i + 1] & 0xFE) == 0xF8 and self._flac_frame(buf, i, info):
+                    nxt = i
+                    break
+                i = buf.find(b"\xff", i + 1)
+            if nxt is None or (info["total"] and done >= info["total"]):
+                ln = self._flac_last(buf, r[0])
+                st = "complet" if ln and info["total"] and done >= info["total"] else "partiel"
+                return Carved("flac", [(off, frame_at + (ln or (nxt or len(buf.rstrip(b"\0")))) - off)], st)
+            frame_at += nxt
+        return Carved("flac", [(off, frame_at - off)], "partiel") if done else None
+
+    # ── WMV / WMA (ASF) ─────────────────────────────────────────────────────
+    ASF_HEADER = b"\x30\x26\xb2\x75\x8e\x66\xcf\x11\xa6\xd9\x00\xaa\x00\x62\xce\x6c"
+    ASF_FILEPROP = b"\xa1\xdc\xab\x8c\x47\xa9\xcf\x11\x8e\xe4\x00\xc0\x0c\x20\x53\x65"
+    ASF_VIDEO = b"\xc0\xef\x19\xbc\x4d\x5b\xcf\x11\xa8\xfd\x00\x80\x5f\x5c\x44\x2b"
+
+    def asf(self, off):
+        s = self.src
+        h = s.read(off, 30)
+        if len(h) < 30 or h[:16] != self.ASF_HEADER:
+            return None
+        hsize = struct.unpack_from("<Q", h, 16)[0]
+        if not 30 < hsize < 64 * 1024 * 1024:
+            return None
+        hdr = s.read(off, hsize)
+        i = hdr.find(self.ASF_FILEPROP)
+        if i < 0 or i + 48 > len(hdr):
+            return None
+        size = struct.unpack_from("<Q", hdr, i + 40)[0]
+        if size < hsize or size > 64 * 1024 ** 3:
+            return None
+        return Carved("wmv" if self.ASF_VIDEO in hdr else "wma", [(off, size)], "complet")
+
+    # ── FLV ─────────────────────────────────────────────────────────────────
+    def flv(self, off):
+        s = self.src
+        h = s.read(off, 13)
+        if len(h) < 13 or h[:4] != b"FLV\x01" or h[4] & 0xFA or u32be(h, 5) != 9:
+            return None
+        p, tags, limit = off + 13, 0, off + 16 * 1024 ** 3
+        while p < limit:
+            t = s.read(p, 11)
+            if len(t) < 11 or t[0] & 0x1F not in (8, 9, 18) or t[8:11] != b"\0\0\0":
+                break
+            n = int.from_bytes(t[1:4], "big")
+            prev = s.read(p + 11 + n, 4)
+            if len(prev) < 4 or u32be(prev) != n + 11:
+                break
+            p += 15 + n
+            tags += 1
+        return Carved("flv", [(off, p - off)], "complet") if tags >= 2 else None
+
+    # ── MKV / WebM (EBML) ───────────────────────────────────────────────────
+    @staticmethod
+    def _ebml(b, p, is_id=False):
+        if p >= len(b) or b[p] == 0:
+            return None, p
+        n = 1
+        while not b[p] & (0x80 >> (n - 1)):
+            n += 1
+        if p + n > len(b):
+            return None, p
+        v = int.from_bytes(b[p:p + n], "big")
+        if not is_id:
+            v &= (1 << (7 * n)) - 1
+            if v == (1 << (7 * n)) - 1:
+                v = -1                      # taille inconnue
+        return v, p + n
+
+    MKV_L1 = {0x114D9B74, 0x1549A966, 0x1654AE6B, 0x1F43B675, 0x1C53BB6B, 0x1941A469, 0x1043A770, 0x1254C367,
+              0xEC, 0xBF}
+
+    def mkv(self, off):
+        s = self.src
+        h = s.read(off, 64)
+        if h[:4] != b"\x1a\x45\xdf\xa3":
+            return None
+        hs, q = self._ebml(h, 4)
+        if hs is None or hs < 0 or hs > 60:
+            return None
+        hdr = h[q:q + hs]
+        ext = "webm" if b"webm" in hdr else ("mkv" if b"matroska" in hdr else None)
+        if not ext:
+            return None
+        p = off + q + hs
+        b = s.read(p, 16)
+        sid, r = self._ebml(b, 0, True)
+        if sid != 0x18538067:
+            return None
+        size, r = self._ebml(b, r)
+        if size is None:
+            return None
+        start = p + r
+        if size >= 0:
+            if start + size > s.size:
+                return Carved(ext, [(off, s.size - off)], "partiel")
+            return Carved(ext, [(off, start + size - off)], "complet")
+        p, limit = start, off + 64 * 1024 ** 3          # taille inconnue : on parcourt les éléments
+        while p < limit:
+            b = s.read(p, 16)
+            eid, r = self._ebml(b, 0, True)
+            if eid not in self.MKV_L1:
+                break
+            n, r = self._ebml(b, r)
+            if n is None or n < 0:
+                break
+            p += r + n
+        return Carved(ext, [(off, p - off)], "complet" if p > start else "partiel")
+
+    # ── AIFF ────────────────────────────────────────────────────────────────
+    def aiff(self, off):
+        h = self.src.read(off, 16)
+        if len(h) < 16 or h[:4] != b"FORM" or h[8:12] not in (b"AIFF", b"AIFC"):
+            return None
+        size = u32be(h, 4) + 8
+        if size < 64 or h[12:16] not in (b"COMM", b"FVER", b"NAME", b"AUTH", b"(c) ", b"ANNO", b"SSND", b"ID3 "):
+            return None
+        return Carved("aiff", [(off, size)], "complet")
+
 
 # Signatures : (préfixe, décalage, famille)
 SIGNATURES = [
@@ -975,6 +1697,14 @@ SIGNATURES = [
     (b"GIF87a", 0, "gif"), (b"GIF89a", 0, "gif"), (b"BM", 0, "bmp"),
     (b"%PDF-", 0, "pdf"), (b"PK\x03\x04", 0, "zip"), (b"RIFF", 0, "riff"),
     (b"ftyp", 4, "mp4"), (b"ID3", 0, "mp3"), (b"SQLite format 3\x00", 0, "sqlite"),
+    # 4.0 : photos RAW, Photoshop, Office 97-2003, mails, archives, audio et vidéo
+    (b"II*\x00", 0, "tiff"), (b"MM\x00*", 0, "tiff"), (b"IIRO", 0, "tiff"), (b"IIRS", 0, "tiff"),
+    (b"IIU\x00", 0, "tiff"), (b"FUJIFILMCCD-RAW", 0, "raf"), (b"8BPS", 0, "psd"),
+    (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", 0, "ole"), (b"{\\rtf1", 0, "rtf"), (b"!BDN", 0, "pst"),
+    (b"7z\xbc\xaf\x27\x1c", 0, "sevenz"), (b"Rar!\x1a\x07", 0, "rar"), (b"\x1f\x8b\x08", 0, "gz"),
+    (b"BZh", 0, "bz2"), (b"\xfd7zXZ\x00", 0, "xz"), (b"OggS\x00\x02", 0, "ogg"), (b"fLaC", 0, "flac"),
+    (b"\x30\x26\xb2\x75\x8e\x66\xcf\x11", 0, "asf"), (b"FLV\x01", 0, "flv"), (b"\x1a\x45\xdf\xa3", 0, "mkv"),
+    (b"FORM", 0, "aiff"),
 ]
 
 
@@ -1131,6 +1861,7 @@ def tsk_recover(src, out_root, job, hashdb):
             status = "complet" if got >= sz else "partiel"
             ext = os.path.splitext(dest)[1].lower().lstrip(".")
             md5, sha = file_hashes(dest)
+            job.hashes.setdefault(sha, os.path.basename(dest))
             known = bool(hashdb) and (md5 in hashdb or sha in hashdb)
             with job.lock:
                 job.counts["Noms d'origine"] = job.counts.get("Noms d'origine", 0) + 1
@@ -1305,15 +2036,22 @@ class Job:
         self.out_dir = ""
         self.log = []
         self.hashdb = set()
+        self.kind = "recup"       # recup | image | partitions
+        self.map_size = 0         # taille de référence de la mosaïque (0 = taille de la source)
+        self.step = ""            # sous-étape (lecture, empreinte, compression, vérification…)
+        self.result = None        # résultat d'un outil (image, partitions…)
+        self.dups = 0             # doublons écartés
+        self.hashes = {}          # empreinte SHA-256 -> nom (déduplication)
         self.on_tick = None       # rappel de progression (version en ligne)
         self.on_file = None       # rappel à chaque fichier récupéré (version en ligne)
 
     # ── mosaïque ──
     def mark(self, off, length, state):
-        if self.size <= 0 or length <= 0:
+        size = self.map_size or self.size
+        if size <= 0 or length <= 0:
             return
-        a = int(off * MAP_CELLS // self.size)
-        b = int(max(off, off + length - 1) * MAP_CELLS // self.size)
+        a = int(off * MAP_CELLS // size)
+        b = int(max(off, off + length - 1) * MAP_CELLS // size)
         for i in range(max(0, a), min(MAP_CELLS - 1, b) + 1):
             if PRIORITY[state] >= PRIORITY[self.cells[i]]:
                 self.cells[i] = state
@@ -1340,7 +2078,8 @@ class Job:
                 "speed": speed, "eta": eta, "elapsed": el, "map": "".join(self.cells),
                 "files": self.files[since:], "total_files": len(self.files),
                 "counts": self.counts, "bad": self.bad, "out": self.out_dir,
-                "log": self.log[-12:],
+                "log": self.log[-12:], "kind": self.kind, "step": self.step, "result": self.result,
+                "dups": self.dups,
             }
 
 
@@ -1488,61 +2227,82 @@ def _ddrescue_progress(mapfile, job):
     job.pos = done
 
 
-def clone_image(src_path, img_path, job):
+def clone_image(src_path, img_path, job, compress=False, verify=False):
     """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue).
 
-    GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent."""
-    if not WEB and not WINDOWS and shutil.which("ddrescue"):
+    GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent
+    (turbo.imager : zones saines d'abord, découpage, grattage, carte .map pour reprendre)."""
+    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress:
         return clone_with_ddrescue(src_path, img_path, job)
-    src = Source(src_path)
-    job.size = src.size
-    job.say("Clonage de %s (%s) vers %s" % (src_path, human(src.size), img_path))
-    bad_zones = []
-    chunk, pos = 1024 * 1024, 0
-    with open(img_path, "wb") as out:
-        out.truncate(src.size)
-        # 1er passage : rapide, on saute les zones qui résistent
-        skip = chunk
-        while pos < src.size and not job.stop_flag:
-            n = min(chunk, src.size - pos)
-            try:
-                b = pread(src.fd, n, pos)
-                if len(b) < n:
-                    raise OSError("lecture courte")
-                out.seek(pos)
-                out.write(b)
-                job.mark(pos, n, C_EMPTY if not b.strip(b"\0") else C_DATA)
-                skip = chunk
-                pos += n
-            except OSError:
-                bad_zones.append((pos, min(skip, src.size - pos)))
-                job.mark(pos, min(skip, src.size - pos), C_BAD)
-                pos += skip
-                skip = min(skip * 2, 64 * 1024 * 1024)
-            job.pos = pos
-        # 2e passage (« trimming » façon ddrescue) : on grignote chaque zone abîmée
-        # par ses deux bords, secteur par secteur, et on abandonne au bout de
-        # 8 échecs consécutifs ou du budget de temps. Le cœur des zones mortes
-        # n'est jamais relu (c'est ce qui prenait des heures).
-        if bad_zones and not job.stop_flag:
-            job.say("%d zone(s) abîmée(s) : récupération des bords (max. 5 min)" % len(bad_zones))
-            deadline = time.monotonic() + 300
-            for a, ln in bad_zones:
-                for direction in (1, -1):
-                    p = a if direction == 1 else a + ln - SECTOR
-                    fails = 0
-                    while a <= p < a + ln and fails < 8 and not job.stop_flag and time.monotonic() < deadline:
-                        try:
-                            b = pread(src.fd, SECTOR, p)
-                            out.seek(p)
-                            out.write(b)
-                            fails = 0
-                        except OSError:
-                            fails += 1
-                            job.bad += 1
-                        p += direction * SECTOR
-    src.close()
-    return bad_zones
+    from turbo.imager import Imager
+    states = {"+": C_DATA, "-": C_BAD}
+
+    def on_map(pos, ln, st):
+        if st in states:
+            job.mark(pos, ln, states[st])
+
+    def on_phase(name, done, total):
+        if name != job.step:
+            job.step = name
+            job.started = time.time()
+        job.size, job.pos = total, done
+
+    class _Log:
+        def log(self, status, module, msg, **kw):
+            extra = " ".join("%s=%s" % kv for kv in kw.items())
+            job.say(msg + (" | " + extra if extra else ""), status, module)
+    im = Imager(src_path, img_path, compress=compress, verify=verify, logger=_Log(),
+                stop=lambda: job.stop_flag, on_map=on_map, on_phase=on_phase)
+    _s = Source(src_path)
+    job.map_size = _s.size
+    _s.close()
+    job.say("Image de %s (%s) vers %s" % (src_path, human(job.map_size), im.dest), "INFO", "CLONE")
+    res = im.run()
+    job.result = res
+    job.bad = res["bad_bytes"] // SECTOR
+    return [tuple(z) for z in res["bad_zones"]]
+
+
+def native_recover(source, out_root, job, hashdb, include_live=False):
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS)."""
+    from turbo import fs_undelete, partitions
+    src = Source(source)
+    try:
+        an = partitions.analyze(src)
+        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]]
+        lines = ["Mosaïk — analyse des partitions (moteur intégré)", "", "Table : %s" % an["scheme"]]
+        for p in an["partitions"]:
+            lines.append("  #%s  %-28s %-10s début %s  taille %s" % (p["index"], p["type"], p.get("fs", ""),
+                                                                    human(p["start"]), human(p["size"])))
+        lines += [""] + ["Anomalie : " + x for x in an["problems"]] + ["Note : " + x for x in an["notes"]]
+        with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+        for pb in an["problems"]:
+            job.say("Partitions : %s" % pb, "WARN", "PART")
+        if not vols:
+            vols = [(0, "volume")]
+        base = os.path.join(out_root, "Noms d'origine")
+
+        def on_file(rec):
+            md5, sha = file_hashes(rec["dest"])
+            job.hashes.setdefault(sha, os.path.basename(rec["dest"]))   # le carving n'enregistrera pas de doublon
+            ext = os.path.splitext(rec["dest"])[1].lower().lstrip(".")
+            with job.lock:
+                job.counts["Noms d'origine"] = job.counts.get("Noms d'origine", 0) + 1
+                job.files.append({"id": len(job.files), "name": os.path.basename(rec["dest"]),
+                                  "cat": "Noms d'origine", "ext": ext, "size": rec["size"], "status": rec["status"],
+                                  "frags": 0, "offset": -1, "note": rec["note"], "path": rec["dest"], "cell": -1,
+                                  "md5": md5, "sha256": sha, "known": bool(hashdb) and (md5 in hashdb or sha in hashdb),
+                                  "origin": rec["path"]})
+            job.message = "Extraction : %s" % rec["path"]
+            if job.on_file:
+                job.on_file(job.files[-1])
+        out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=lambda: job.stop_flag,
+                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
+        job.message = ""
+        return len(out)
+    finally:
+        src.close()
 
 
 def run_scan(cfg, job):
@@ -1587,14 +2347,19 @@ def run_scan(cfg, job):
             if job.stop_flag:
                 raise KeyboardInterrupt
             job.say("Image créée. Les fichiers seront extraits de l'image (le disque n'est plus sollicité).")
+            job.step = ""
             source = img
             job.cells = [c if c == C_BAD else C_UNREAD for c in job.cells]
 
-        if cfg.get("tsk", True) and tsk_available() and not job.stop_flag:
+        if cfg.get("tsk", True) and not job.stop_flag and not WEB:
             job.phase = "noms"
             job.started = time.time()
-            job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
-            n = tsk_recover(source, out_root, job, hashdb)
+            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz"):
+                job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
+                n = tsk_recover(source, out_root, job, hashdb)
+            else:
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS)", "INFO", "UNDEL")
+                n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
             raw = os.path.join(out_root, "image-brute.img")
@@ -1688,7 +2453,7 @@ def run_scan(cfg, job):
                     res = None
                 if not res or res.size < min_size:
                     continue
-                save_file(res, off, src, out_root, job)
+                save_file(res, off, src, out_root, job, cfg.get("dedup", True))
                 f0 = res.frags[0]
                 if res.status == "complet" and len(res.frags) == 1:
                     skip_until = max(skip_until, f0[0] + f0[1])
@@ -1723,9 +2488,9 @@ def run_scan(cfg, job):
         job.running = False
 
 
-def save_file(res, off, src, out_root, job):
+def save_file(res, off, src, out_root, job, dedup=True):
     cat, state = CATEGORY.get(res.ext, ("Autres", C_DATA))
-    folder = os.path.join(out_root, cat)
+    folder = os.path.join(out_root, cat, res.ext.upper())
     os.makedirs(folder, exist_ok=True)
     suffix = {"complet": "", "reconstruit": "_reconstruit", "partiel": "_partiel"}[res.status]
     name = "%s_%012x%s.%s" % (res.ext, off, suffix, res.ext)
@@ -1742,6 +2507,18 @@ def save_file(res, off, src, out_root, job):
     for a, ln in res.frags:
         job.mark(a, ln, C_FRAG if len(res.frags) > 1 else state)
     md5, sha = file_hashes(path)
+    if dedup and sha in job.hashes:
+        os.remove(path)
+        for d in (folder, os.path.dirname(folder)):     # dossier resté vide
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
+        with job.lock:
+            job.dups += 1
+        job.say("Doublon écarté : %s identique à %s" % (name, job.hashes[sha]), "DUP")
+        return
+    job.hashes[sha] = name
     known = md5 in job.hashdb or sha in job.hashdb
     with job.lock:
         job.counts[cat] = job.counts.get(cat, 0) + 1
@@ -1783,6 +2560,11 @@ def write_report(out_root, job):
 # ═════════════════════════════════════════════════════════════════════════════
 
 TOKEN = secrets.token_urlsafe(24)
+PREVIEW_MIME = {"jpg": "image/jpeg", "png": "image/png", "gif": "image/gif", "bmp": "image/bmp",
+                "webp": "image/webp", "avif": "image/avif", "pdf": "application/pdf", "mp3": "audio/mpeg",
+                "wav": "audio/wav", "ogg": "audio/ogg", "opus": "audio/ogg", "flac": "audio/flac",
+                "m4a": "audio/mp4", "mp4": "video/mp4", "m4v": "video/mp4", "webm": "video/webm",
+                "mov": "video/quicktime", "txt": "text/plain; charset=utf-8"}
 DEFAULT_OUT = os.path.expanduser("~/Mosaik-recuperation")
 OWNER = None
 
@@ -1845,8 +2627,17 @@ class Handler(BaseHTTPRequestHandler):
                                "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})
         if u.path == "/api/info":
             return self._send(200, {"version": VERSION, "root": is_admin(), "windows": WINDOWS,
-                                    "out": DEFAULT_OUT, "families": FAMILIES, "tools": tools_inventory(),
+                                    "out": DEFAULT_OUT, "families": FAMILIES, "groups": FAMILY_GROUPS,
+                                    "tools": tools_inventory(), "platform": sys.platform,
                                     "tsk": tsk_available(), "tsk_hint": tsk_install_hint()})
+        if u.path == "/api/health":
+            return self._send(*health_api((q.get("dev") or [""])[0]))
+        if u.path == "/api/report/client":
+            p = REPORT["path"]
+            if p and os.path.exists(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            return self._send(404, "Aucun rapport", "text/plain; charset=utf-8")
         if u.path == "/api/smart":
             dev = (q.get("dev") or [""])[0]
             ok = any(d["path"] == dev for d in list_devices())   # seulement un disque de la liste
@@ -1878,9 +2669,10 @@ class Handler(BaseHTTPRequestHandler):
                 rec = JOB.files[fid]
                 with open(rec["path"], "rb") as f:
                     data = f.read(30 * 1024 * 1024)
-                mime = {"jpg": "image/jpeg", "png": "image/png", "gif": "image/gif", "bmp": "image/bmp",
-                        "webp": "image/webp"}.get(rec["ext"], "application/octet-stream")
-                return self._send(200, data, mime)
+                mime = PREVIEW_MIME.get(rec["ext"], "application/octet-stream")
+                extra = {"Content-Disposition": "inline"} if rec["ext"] in PREVIEW_MIME else \
+                    {"Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(rec["name"])}
+                return self._send(200, data, mime, extra)
             except Exception:
                 return self._send(404, b"")
         return self._send(404, {"erreur": "inconnu"})
@@ -1905,6 +2697,12 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/turbo/open":
             from turbo.index_locator import locate_and_open
             return self._send(200, {"ok": bool(locate_and_open(body.get("path") or ""))})
+        if u.path == "/api/image/start":
+            return self._send(*start_image(body))
+        if u.path.startswith("/api/partitions/"):
+            return self._send(*partitions_api(u.path, body))
+        if u.path == "/api/report/client":
+            return self._send(*report_api(body))
         if u.path in ("/api/sanitize/plan", "/api/sanitize/start"):
             return self._send(*sanitize_api(u.path, body))
         if u.path == "/api/quit":
@@ -2009,7 +2807,7 @@ def turbo_search(q):
 
 def start_job(cfg):
     if JOB.running:
-        return 409, {"erreur": "Une analyse est déjà en cours."}
+        return 409, {"erreur": "Une tâche est déjà en cours : attendez la fin ou arrêtez-la."}
     src = (cfg.get("source") or "").strip()
     out = os.path.expanduser((cfg.get("out") or DEFAULT_OUT).strip())
     try:
@@ -2044,6 +2842,231 @@ def start_job(cfg):
             pass
     threading.Thread(target=run_scan, args=(cfg, JOB), daemon=True).start()
     return 200, {"ok": True}
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  Outils 4.0 : image disque, partitions, santé, rapport client
+# ═════════════════════════════════════════════════════════════════════════════
+
+LAST = {"health": None, "partitions": None, "image": None}   # pour le rapport client
+
+
+def _check_readable(src):
+    try:
+        if src.lower().endswith(".gz") and os.path.exists(src + ".idx"):
+            return None
+        fd = os.open(src, os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0))
+        os.close(fd)
+    except FileNotFoundError:
+        return "Source introuvable : %s" % src
+    except PermissionError as e:
+        return "Accès en lecture refusé pour %s (%s).%s" % (
+            src, e, "" if is_admin() else " Relancez Mosaïk avec les droits administrateur.")
+    except OSError as e:
+        return "Ouverture en lecture impossible pour %s (%s)." % (src, e)
+    return None
+
+
+def _busy():
+    if JOB.running:
+        return 409, {"erreur": "Une tâche est déjà en cours : attendez la fin ou arrêtez-la."}
+    return None
+
+
+def start_image(cfg):
+    """Image disque secteur par secteur (zones saines d'abord, carte .map, reprise, empreintes)."""
+    b = _busy()
+    if b:
+        return b
+    src = (cfg.get("source") or "").strip()
+    err = _check_readable(src)
+    if err:
+        return 400, {"erreur": err}
+    dest_dir = os.path.expanduser((cfg.get("dest") or os.path.join(DEFAULT_OUT, "Images")).strip())
+    try:
+        os.makedirs(dest_dir, exist_ok=True)
+    except OSError as e:
+        return 400, {"erreur": "Dossier de destination impossible : %s" % e}
+    if same_physical_device(src, dest_dir):
+        return 400, {"erreur": "La destination est sur le disque à copier ! Choisissez un autre disque."}
+    s = Source(src)
+    size = s.size
+    s.close()
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(src.rstrip("\\/:")) or "disque").strip("_") or "disque"
+    img = os.path.join(dest_dir, "image-%s.img" % base)
+    if os.path.exists(img) and not os.path.exists(img + ".map"):
+        img = os.path.join(dest_dir, "image-%s-%s.img" % (base, datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
+    resume = os.path.exists(img + ".map")
+    if os.path.exists(img + ".json") and resume:
+        try:
+            with open(img + ".json", encoding="utf-8") as f:
+                if not json.load(f).get("interrupted"):
+                    img = os.path.join(dest_dir, "image-%s-%s.img" % (base, datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
+                    resume = False
+        except (OSError, ValueError):
+            pass
+    free = shutil.disk_usage(dest_dir).free
+    need = size + (size // 2 if cfg.get("compress") else 0) - (os.path.getsize(img) if resume and os.path.exists(img) else 0)
+    if free < need:
+        return 400, {"erreur": "Pas assez de place : il faut environ %s, il reste %s." % (human(need), human(free))}
+    JOB.reset()
+    JOB.running, JOB.kind, JOB.source, JOB.out_dir = True, "image", src, dest_dir
+    JOB.phase, JOB.size, JOB.map_size, JOB.started = "clonage", size, size, time.time()
+
+    def go():
+        try:
+            if resume:
+                JOB.say("Reprise de la copie interrompue (%s)" % os.path.basename(img), "INFO", "IMAGE")
+            clone_image(src, img, JOB, compress=bool(cfg.get("compress")), verify=cfg.get("verify", True))
+            res = JOB.result or {}
+            LAST["image"] = res
+            if JOB.stop_flag or res.get("interrupted"):
+                JOB.phase = "arrete"
+                JOB.say("Copie interrompue : relancez « Image disque » avec la même source et la même "
+                        "destination pour reprendre où elle s'est arrêtée.", "WARN", "IMAGE")
+            elif res.get("verified") is False:
+                JOB.phase = "erreur"
+                JOB.message = "La vérification de l'image a échoué."
+            else:
+                JOB.phase = "termine"
+                JOB.say("Image terminée : %s" % (res.get("final") or img), "OK", "IMAGE")
+        except Exception as e:
+            JOB.phase, JOB.message = "erreur", str(e)
+            JOB.say("Erreur : %s" % e, "ERR", "IMAGE")
+        finally:
+            chown_tree(dest_dir, OWNER)
+            JOB.running = False
+    threading.Thread(target=go, daemon=True).start()
+    return 200, {"ok": True, "image": img, "resume": resume}
+
+
+def partitions_api(path, body):
+    from turbo import partitions
+    src = (body.get("source") or "").strip()
+    err = _check_readable(src)
+    if err:
+        return 400, {"erreur": err}
+    if path == "/api/partitions/analyze":
+        s = Source(src)
+        try:
+            res = partitions.analyze(s)
+        finally:
+            s.close()
+        LAST["partitions"] = res
+        return 200, res
+    if path == "/api/partitions/scan":
+        b = _busy()
+        if b:
+            return b
+        JOB.reset()
+        JOB.running, JOB.kind, JOB.source, JOB.phase, JOB.started = True, "partitions", src, "analyse", time.time()
+
+        def go():
+            s = Source(src)
+            try:
+                JOB.size = s.size
+                an = partitions.analyze(s)
+                JOB.say("Table actuelle : %s, %d partition(s), %d anomalie(s)" % (
+                    an["scheme"], len(an["partitions"]), len(an["problems"])), "INFO", "PART")
+
+                def prog(done, total):
+                    JOB.pos = done
+                    JOB.mark(0, done, C_EMPTY)
+                cands = partitions.scan(s, deep=bool(body.get("deep")), stop=lambda: JOB.stop_flag, progress=prog)
+                for c in cands:
+                    JOB.mark(c["start"], c["size"], C_DOC)
+                    JOB.say("Trouvé : %s %s à %s (%s) — %s" % (c["fs"], c["label"], human(c["start"]),
+                                                                human(c["size"]), c["found_by"]), "OK", "PART")
+                JOB.result = {"analysis": an, "candidates": cands}
+                LAST["partitions"] = an
+                JOB.phase = "arrete" if JOB.stop_flag else "termine"
+                JOB.pos = JOB.size
+            except Exception as e:
+                JOB.phase, JOB.message = "erreur", str(e)
+                JOB.say("Erreur : %s" % e, "ERR", "PART")
+            finally:
+                s.close()
+                JOB.running = False
+        threading.Thread(target=go, daemon=True).start()
+        return 200, {"ok": True}
+    if path == "/api/partitions/repair":
+        mode = body.get("mode") or ""
+        target = body.get("target") or "export"
+        s = Source(src)
+        try:
+            an = partitions.analyze(s)
+            chosen = [c for c in (body.get("chosen") or []) if isinstance(c, dict)]
+            for c in chosen:
+                c["start"], c["size"] = int(c["start"]), int(c["size"])
+            plan = partitions.plan_repair(s, an, mode, chosen)
+        except (ValueError, KeyError, TypeError) as e:
+            return 400, {"erreur": str(e)}
+        finally:
+            s.close()
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        try:
+            if target == "copy":
+                if partitions.is_device(src):
+                    return 400, {"erreur": "La source est un disque : créez d'abord une image (outil « Image disque ») "
+                                           "ou exportez la table en fichiers."}
+                root, ext = os.path.splitext(src)
+                copy = "%s-reparee-%s%s" % (root, stamp, ext or ".img")
+                shutil.copyfile(src, copy)
+                done = partitions.write_tables(plan["writes"], image_path=copy)
+                msg = "Copie réparée : %s (l'image d'origine n'a pas été modifiée)." % copy
+            elif target == "image":
+                img = os.path.expanduser((body.get("image") or "").strip())
+                if not img or not os.path.isfile(img):
+                    return 400, {"erreur": "Indiquez le fichier image (clone) à réparer."}
+                if os.path.realpath(img) == os.path.realpath(src):
+                    return 400, {"erreur": "Mosaïk ne modifie pas la source analysée : choisissez « Réparer une copie »."}
+                done = partitions.write_tables(plan["writes"], image_path=img)
+                msg = "Table écrite dans l'image %s." % img
+            else:
+                d = os.path.join(DEFAULT_OUT, "Partitions-%s" % stamp)
+                done = partitions.write_tables(plan["writes"], export_dir=d, source_label=src)
+                chown_tree(d, OWNER)
+                msg = "Table exportée dans %s (avec mode d'emploi). Rien n'a été écrit sur le disque." % d
+        except (OSError, ValueError, PermissionError) as e:
+            return 400, {"erreur": str(e)}
+        return 200, {"ok": True, "summary": plan["summary"], "message": msg, "files": done}
+    return 404, {"erreur": "inconnu"}
+
+
+def health_api(dev):
+    from turbo import health
+    if not any(d["path"] == dev for d in list_devices()):
+        return 200, health.unavailable("La santé SMART se lit sur un disque branché, pas sur une image.")
+    disk = dev
+    for d in list_devices():
+        if d["path"] == dev and d.get("parent"):
+            disk = next((x["path"] for x in list_devices() if x["name"] == d["parent"]), dev)
+    h = health.check(disk)
+    h["device"] = disk
+    LAST["health"] = h
+    return 200, h
+
+
+REPORT = {"path": None}
+
+
+def report_api(body):
+    from turbo import client_report
+    files = [{k: f.get(k) for k in ("name", "cat", "status", "size", "origin", "ext")} for f in JOB.files]
+    data = {"client": (body.get("client") or "")[:200], "technicien": (body.get("technicien") or "")[:200],
+            "notes": (body.get("notes") or "")[:4000], "version": VERSION,
+            "job": {"source": JOB.source, "size": JOB.map_size or JOB.size, "files": files, "dups": JOB.dups},
+            "health": LAST["health"] if body.get("health", True) else None,
+            "partitions": LAST["partitions"] if body.get("partitions", True) else None,
+            "image": LAST["image"] if body.get("image", True) else None}
+    out = JOB.out_dir if JOB.kind == "recup" and JOB.out_dir else os.path.join(DEFAULT_OUT, "Rapports")
+    try:
+        path = client_report.write(data, out, "rapport-client-%s.html" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    except OSError as e:
+        return 400, {"erreur": str(e)}
+    chown_tree(out, OWNER)
+    REPORT["path"] = path
+    return 200, {"ok": True, "path": path}
 
 
 def free_port():

@@ -19,7 +19,7 @@ def _ata(pending=0, realloc=0, passed=True, crc=0):
 def test_disque_sain():
     h = health.from_smartctl(_ata())
     assert h["verdict"] == "bon" and h["model"] == "WDC WD10EZEX"
-    assert any("2.0 ans" in str(i["value"]) for i in h["items"])
+    assert any("2,0 ans" in str(i["value"]) for i in h["items"])
 
 
 def test_secteurs_en_attente_critique():

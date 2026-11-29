@@ -86,7 +86,7 @@ def from_smartctl(d):
                            "Au-delà de 55 °C, un disque abîmé se dégrade plus vite : ventilez-le pendant la copie."))
     hours = (d.get("power_on_time") or {}).get("hours")
     if hours is not None:
-        items.append(_item("Heures de fonctionnement", "%d h (%.1f ans)" % (hours, hours / 8766.0), "info",
+        items.append(_item("Heures de fonctionnement", ("%d h (%.1f ans)" % (hours, hours / 8766.0)).replace(".", ","), "info",
                            "Temps total passé sous tension."))
     res = {"available": True, "source": "smartctl", "model": d.get("model_name", ""),
            "serial": d.get("serial_number", ""), "capacity": (d.get("user_capacity") or {}).get("bytes"),
@@ -127,7 +127,7 @@ def from_windows(disk, counters):
                                "Au-delà de 55 °C, ventilez le disque pendant la copie."))
         if c.get("PowerOnHours"):
             h = num("PowerOnHours")
-            items.append(_item("Heures de fonctionnement", "%d h (%.1f ans)" % (h, h / 8766.0), "info",
+            items.append(_item("Heures de fonctionnement", ("%d h (%.1f ans)" % (h, h / 8766.0)).replace(".", ","), "info",
                                "Temps total passé sous tension."))
     res = {"available": True, "source": "windows", "model": disk.get("FriendlyName", ""),
            "serial": str(disk.get("SerialNumber", "")).strip(), "capacity": disk.get("Size"), "items": items, "raw": {}}
