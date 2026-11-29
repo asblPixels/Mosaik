@@ -2942,6 +2942,15 @@ def start_image(cfg):
     return 200, {"ok": True, "image": img, "resume": resume}
 
 
+def _part_reader(src):
+    """Lecteur pour les partitions : lectures directes et alignées (pas de cache de 1 Mio,
+    sinon la recherche « rapide » relirait tout le disque) ; Source pour les .img.gz."""
+    from turbo import partitions
+    if src.lower().endswith(".gz") and os.path.exists(src + ".idx"):
+        return Source(src)
+    return partitions.FileReader(src)
+
+
 def partitions_api(path, body):
     from turbo import partitions
     src = (body.get("source") or "").strip()
@@ -2949,7 +2958,7 @@ def partitions_api(path, body):
     if err:
         return 400, {"erreur": err}
     if path == "/api/partitions/analyze":
-        s = Source(src)
+        s = _part_reader(src)
         try:
             res = partitions.analyze(s)
         finally:
@@ -2964,7 +2973,7 @@ def partitions_api(path, body):
         JOB.running, JOB.kind, JOB.source, JOB.phase, JOB.started = True, "partitions", src, "analyse", time.time()
 
         def go():
-            s = Source(src)
+            s = _part_reader(src)
             try:
                 JOB.size = s.size
                 an = partitions.analyze(s)
@@ -2994,7 +3003,7 @@ def partitions_api(path, body):
     if path == "/api/partitions/repair":
         mode = body.get("mode") or ""
         target = body.get("target") or "export"
-        s = Source(src)
+        s = _part_reader(src)
         try:
             an = partitions.analyze(s)
             chosen = [c for c in (body.get("chosen") or []) if isinstance(c, dict)]
@@ -3037,12 +3046,13 @@ def partitions_api(path, body):
 
 def health_api(dev):
     from turbo import health
-    if not any(d["path"] == dev for d in list_devices()):
+    devs = list_devices()
+    if not any(d["path"] == dev for d in devs):
         return 200, health.unavailable("La santé SMART se lit sur un disque branché, pas sur une image.")
     disk = dev
-    for d in list_devices():
+    for d in devs:
         if d["path"] == dev and d.get("parent"):
-            disk = next((x["path"] for x in list_devices() if x["name"] == d["parent"]), dev)
+            disk = next((x["path"] for x in devs if x["name"] == d["parent"]), dev)
     h = health.check(disk)
     h["device"] = disk
     LAST["health"] = h
