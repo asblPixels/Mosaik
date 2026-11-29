@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-11-29 — Refonte totale : un atelier complet de récupération, gratuit
+
+### Ajouté
+- **Nouvelle interface** au style « Office moderne » (famille de Plume) : barre latérale, **parcours guidé en 3 étapes** (choisir le disque, choisir l'outil, lancer), cartes d'outils, progression lisible (vitesse, temps restant, fichiers trouvés, doublons écartés, secteurs illisibles), mosaïque avec légende, galerie filtrable et **aperçu** des fichiers retrouvés (images, audio, vidéo, PDF), **thèmes clair et sombre** (automatique ou au choix, mémorisé).
+- **Aide au survol partout** : un composant d'info-bulle unique et accessible (survol et focus clavier, `aria-describedby`, délai de 400 ms, toujours dans l'écran) sur chaque bouton, option, réglage, carte d'outil et champ ; un test vérifie qu'aucun élément interactif n'en est dépourvu.
+- **Fichiers supprimés avec leur nom, sans outil externe** (`turbo/fs_undelete.py`, Windows et Linux) : NTFS (MFT, noms et dossiers d'origine, dates, données résidentes, fichiers fragmentés, clusters réattribués signalés « écrasé ? » grâce à `$Bitmap`), FAT12/16/32 (noms longs, premier caractère du nom court reconstitué par la somme de contrôle), exFAT. The Sleuth Kit reste utilisé en priorité s'il est installé.
+- **Carving profond étendu** : TIFF et photos RAW (CR2, CR3, NEF, ARW, DNG, ORF, RW2, PEF, SRW, RAF…), PSD/PSB, AVIF, Office 97-2003 (DOC, XLS, PPT) et mails MSG (OLE2), RTF, Outlook PST/OST, 7-Zip, RAR 4 et 5, GZIP / TAR.GZ, BZIP2, XZ, Ogg (Vorbis, Opus, Theora), FLAC, WMV/WMA, FLV, MKV/WebM, AIFF, M4V. **Recollage des GZIP fragmentés** (état du décompresseur conservé à chaque cluster, CRC32 final). **Déduplication** par SHA-256 (y compris avec les fichiers retrouvés par leur nom) et **classement automatique** `Catégorie/EXTENSION` (nouvelles catégories « Photos RAW » et « Mails »).
+- **Partitions** (`turbo/partitions.py`, à la façon de TestDisk) : analyse MBR (partitions logiques comprises) et GPT (CRC32, copie de secours, chevauchements, dépassements, système de fichiers de chaque partition), **recherche des partitions perdues** rapide ou profonde (NTFS, FAT, exFAT, ext2/3/4, copies de secours NTFS et FAT32), réparation (GPT restaurée depuis sa copie de secours, nouveau MBR, nouvelle GPT) **sur une copie de l'image, dans un clone ou exportée en fichiers `.bin` avec mode d'emploi — jamais écrite sur un disque**.
+- **Image disque** (`turbo/imager.py`, à la façon de ddrescue et Clonezilla) : zones saines d'abord, découpage puis grattage des zones abîmées, carte `.map` au format ddrescue, **reprise après interruption**, image `.img` ou **`.img.gz`** (gzip standard par blocs avec index : lisible par `gunzip` et en accès direct par Mosaïk), empreintes SHA-256 et MD5, **vérification** par relecture, puis **récupération depuis l'image** (y compris compressée).
+- **Santé du disque** (`turbo/health.py`) : SMART via smartctl ou compteurs de fiabilité de Windows, chaque indicateur **expliqué simplement**, verdict (bon, à surveiller, critique) et conseil ; l'outil « Image disque » est conseillé automatiquement pour un disque fragile.
+- **Rapport client** (`turbo/client_report.py`) : page HTML autonome imprimable ou enregistrable en PDF depuis le navigateur (santé, partitions, image et empreintes, fichiers récupérés par catégorie et par état, remarques).
+- Ligne de commande : `mosaik turbo image`, `mosaik turbo partitions`, `mosaik turbo sante`.
+- Tests **pytest** pour chaque moteur (volumes FAT16 / exFAT / NTFS synthétiques, MBR et GPT, plus de vingt formats, GZIP fragmenté, secteurs défectueux simulés, reprise, compression, vérification), l'interface et le serveur ; les scripts de test historiques sont exécutés par pytest.
+
+### Modifié
+- `Mosaik.exe` : les nouveaux moteurs sont explicitement embarqués (`--collect-submodules turbo`, imports cachés) ; la construction vérifie l'exécutable (version, interface 4.0, analyse de partitions et image disque compressée vérifiée via l'API).
+- La CI lance `python -m pytest tests` sur Linux et Windows (Python 3.8 à 3.13).
+- Version en ligne reconstruite avec la nouvelle interface (outil « Recherche profonde »).
+
+### Bientôt
+- Effacement sécurisé sous Windows (indiqué « bientôt » dans l'interface ; disponible sous Linux).
+
 ## [3.1.0] - 2026-11-29 — New look, faster, secure SSD erase, reference tools
 
 ### Added

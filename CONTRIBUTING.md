@@ -29,15 +29,17 @@ Nous suivons [Conventional Commits](https://www.conventionalcommits.org/) :
 - **Jamais d'écriture sur le disque source** : toute lecture passe par `Source` (ouvert en `O_RDONLY`). / **Never write to the source disk.**
 - Python : PEP 8, indentation 4 espaces, `pyflakes` propre.
 - Shell : POSIX `sh`, propre avec `shellcheck`.
-- Interface : un seul fichier `ui.html`, sans bibliothèque ni CDN (fonctionne hors ligne).
-- Nouveau format de fichier : ajoutez un carveur dans `Carvers`, sa signature dans `SIGNATURES`, et un cas dans `tests/test_recuperation.py`.
+- Interface : un seul fichier `ui.html`, sans bibliothèque ni CDN (fonctionne hors ligne). **Chaque élément interactif porte une aide au survol** (`data-tip`, en français simple : ce que ça fait, quand l'utiliser, le risque) ; `tests/test_ui_tooltips.py` le vérifie.
+- Pas de bouton mort : une fonction pas encore prête est indiquée « bientôt » ou masquée.
+- Nouveau format de fichier : ajoutez un carveur dans `Carvers`, sa signature dans `SIGNATURES`, sa famille dans `FAMILIES` / `FAMILY_GROUPS`, et un cas dans `tests/test_carving_formats.py`.
+- Réparations (partitions) : uniquement sur une copie, un clone ou en export de fichiers — jamais sur un disque.
 
 ## Tests
 
 ```bash
-pip install pillow pyflakes
-python3 -m pyflakes mosaik.py
-python3 tests/test_recuperation.py
+pip install pillow pyflakes pytest
+python3 -m pyflakes mosaik.py turbo tools
+python3 -m pytest tests
 ```
 
 ## Signaler un bug / Reporting bugs

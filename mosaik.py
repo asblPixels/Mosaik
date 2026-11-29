@@ -3217,7 +3217,7 @@ def main():
     ap = argparse.ArgumentParser(prog="mosaik", description="%s — récupération visuelle de fichiers" % APP)
     ap.add_argument("--cli", metavar="SOURCE", help="mode texte : disque, partition ou image à analyser")
     ap.add_argument("--sortie", metavar="DOSSIER", help="dossier où enregistrer les fichiers")
-    ap.add_argument("--types", help="formats (ex. jpg,png,pdf,zip,mp4,mp3,riff,gif,bmp,sqlite)")
+    ap.add_argument("--types", help="familles de formats, ex. jpg,png,tiff,raf,psd,pdf,zip,ole,rtf,pst,sevenz,rar,gz,bz2,xz,riff,mp4,mkv,asf,flv,mp3,flac,ogg,aiff,sqlite")
     ap.add_argument("--cloner", action="store_true", help="cloner d'abord le disque abîmé vers une image")
     ap.add_argument("--profond", action="store_true", help="chercher aussi hors des limites de secteur (plus lent)")
     ap.add_argument("--sans-tsk", action="store_true", help="ne pas utiliser The Sleuth Kit")

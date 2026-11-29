@@ -2227,12 +2227,12 @@ def _ddrescue_progress(mapfile, job):
     job.pos = done
 
 
-def clone_image(src_path, img_path, job, compress=False, verify=False):
+def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=False):
     """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue).
 
     GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent
     (turbo.imager : zones saines d'abord, découpage, grattage, carte .map pour reprendre)."""
-    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress:
+    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress and not builtin:
         return clone_with_ddrescue(src_path, img_path, job)
     from turbo.imager import Imager
     states = {"+": C_DATA, "-": C_BAD}
@@ -2892,7 +2892,8 @@ def start_image(cfg):
     s = Source(src)
     size = s.size
     s.close()
-    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.basename(src.rstrip("\\/:")) or "disque").strip("_") or "disque"
+    base = re.sub(r"[^A-Za-z0-9_.-]+", "_", re.split(r"[\\/]", src.rstrip("\\/:"))[-1]).strip("._") or "disque"
+    base = re.sub(r"(\.(img|dd|raw|iso|bin|gz|e01|vhdx?|vmdk))+$", "", base, flags=re.I) or "disque"
     img = os.path.join(dest_dir, "image-%s.img" % base)
     if os.path.exists(img) and not os.path.exists(img + ".map"):
         img = os.path.join(dest_dir, "image-%s-%s.img" % (base, datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
@@ -2917,7 +2918,8 @@ def start_image(cfg):
         try:
             if resume:
                 JOB.say("Reprise de la copie interrompue (%s)" % os.path.basename(img), "INFO", "IMAGE")
-            clone_image(src, img, JOB, compress=bool(cfg.get("compress")), verify=cfg.get("verify", True))
+            clone_image(src, img, JOB, compress=bool(cfg.get("compress")), verify=cfg.get("verify", True),
+                        builtin=True)     # moteur intégré : carte .map, empreintes et vérification
             res = JOB.result or {}
             LAST["image"] = res
             if JOB.stop_flag or res.get("interrupted"):
@@ -3215,7 +3217,7 @@ def main():
     ap = argparse.ArgumentParser(prog="mosaik", description="%s — récupération visuelle de fichiers" % APP)
     ap.add_argument("--cli", metavar="SOURCE", help="mode texte : disque, partition ou image à analyser")
     ap.add_argument("--sortie", metavar="DOSSIER", help="dossier où enregistrer les fichiers")
-    ap.add_argument("--types", help="formats (ex. jpg,png,pdf,zip,mp4,mp3,riff,gif,bmp,sqlite)")
+    ap.add_argument("--types", help="familles de formats, ex. jpg,png,tiff,raf,psd,pdf,zip,ole,rtf,pst,sevenz,rar,gz,bz2,xz,riff,mp4,mkv,asf,flv,mp3,flac,ogg,aiff,sqlite")
     ap.add_argument("--cloner", action="store_true", help="cloner d'abord le disque abîmé vers une image")
     ap.add_argument("--profond", action="store_true", help="chercher aussi hors des limites de secteur (plus lent)")
     ap.add_argument("--sans-tsk", action="store_true", help="ne pas utiliser The Sleuth Kit")
