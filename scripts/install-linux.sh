@@ -45,6 +45,25 @@ if ! command -v fls >/dev/null 2>&1; then
   esac
 fi
 
+if ! command -v ddrescue >/dev/null 2>&1 || ! command -v smartctl >/dev/null 2>&1; then
+  printf 'Installer les outils recommandés (GNU ddrescue, smartmontools, nvme-cli, hdparm) ? [O/n] '
+  ans=""
+  if [ -r /dev/tty ]; then read -r ans < /dev/tty || ans=""; fi
+  case "$ans" in
+    n|N|non|no) say "Outils recommandés ignorés." ;;
+    *)
+      case " $ID_ALL " in
+        *debian*|*ubuntu*) ddr=gddrescue ;;
+        *suse*)            ddr=gnu_ddrescue ;;
+        *)                 ddr=ddrescue ;;
+      esac
+      say "Installation des outils recommandés…"
+      for p in "$ddr" smartmontools nvme-cli hdparm; do
+        pkg_install "$p" >/dev/null 2>&1 || say "Paquet « $p » non installé (facultatif)."
+      done ;;
+  esac
+fi
+
 say "Téléchargement de Mosaïk…"
 if command -v git >/dev/null 2>&1; then
   if [ -d "$SRC_DIR/.git" ]; then git -C "$SRC_DIR" pull -q; else rm -rf "$SRC_DIR"; git clone -q --depth 1 "$REPO.git" "$SRC_DIR"; fi

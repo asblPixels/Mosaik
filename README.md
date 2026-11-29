@@ -9,7 +9,7 @@
 **A simple, visual, open-source data recovery tool for Linux (any distribution) and Windows**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.1-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -41,6 +41,14 @@
 While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you can see where the images, documents, empty areas, damaged sectors and re-assembled files are. Recovered files appear live, with photo previews.
 
 > **Origin**: This project is created and maintained by **[asblPixels](https://github.com/asblPixels)** as part of its open-source software initiative, based on an idea by **Mr Stéphane Quain**, who took part in the project and leads its beta testing. It is released under the MIT License and is free to use, modify and distribute.
+
+### ⚡ New in 3.1 — Faster, secure SSD erase, reference tools
+
+| | |
+|---|---|
+| 🚀 **Sorting 30–45 % faster** | Duplicates indexed by size and fingerprint (each file hashed only once), faster text detection, sequential reading on hard drives and USB sticks, writes paced to the destination disk, instant moves on the same disk, instant copies (reflink) on Btrfs / XFS. **Identical output, file for file.** |
+| 🧽 **Erase an SSD** | **Permanent** secure erase before giving away, selling or recycling a drive: NVMe sanitize, ATA sanitize / Secure Erase, using the safest method the drive offers. Safeguards: system disk and mounted volumes refused, plan first, typed phrase "EFFACER &lt;serial number&gt;", 64-sample verification and an **erasure certificate**. Linux, administrator rights. |
+| 🧰 **Reference tools** | **GNU ddrescue** to clone a failing drive (when installed), **SMART** (smartctl) to check the drive's health before reading it: if the drive is weakening, Mosaïk recommends and ticks cloning. |
 
 ### 🗂️ New in 3.0 — Organise & search (Mosaïk Turbo)
 
@@ -343,6 +351,16 @@ mosaik --cli disk.E01 --types jpg,png,pdf --hachages NSRLFile.txt       # forens
 | `--hachages FILE` | Hash database (NSRL, md5sum…) |
 | `--sans-root` | Don't ask for admin rights (to scan an image) |
 | `--version` | Show version |
+
+### Secure SSD erase (command line)
+
+```bash
+sudo mosaik turbo effacer                       # list drives, with what forbids erasing them
+sudo mosaik turbo effacer /dev/nvme0n1          # plan only: methods, exact commands — nothing is erased
+sudo mosaik turbo effacer /dev/nvme0n1 --confirmer "EFFACER S4EWNX0R123456"   # PERMANENT erase
+```
+
+The erasure certificate (JSON + TXT) is saved in `~/Mosaik-effacements/`. If an ATA Secure Erase is interrupted, unlock the drive with `hdparm --security-disable mosaik /dev/sdX`.
 
 ## 💡 Tips to maximise your chances
 

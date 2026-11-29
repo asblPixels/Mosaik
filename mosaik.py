@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "3.0.2"
+VERSION = "3.1.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -1366,8 +1366,134 @@ def chown_tree(path, owner):
                 pass
 
 
+# ── Outils externes de référence, utilisés automatiquement s'ils sont installés ──
+TOOLS = {"ddrescue": ("ddrescue",), "smartctl": ("smartctl",), "sleuthkit": ("fls", "fls.exe"),
+         "7z": ("7z", "7zz", "7za"), "nvme": ("nvme",), "hdparm": ("hdparm",), "blkdiscard": ("blkdiscard",),
+         "cryptsetup": ("cryptsetup",), "ewf": ("ewfexport",)}
+
+
+def tools_inventory():
+    """Outils de référence détectés (affichés dans l'interface et le journal)."""
+    if WEB:
+        return {}
+    return {k: any(shutil.which(x) for x in names) for k, names in TOOLS.items()}
+
+
+def smart_health(dev):
+    """Santé du disque via smartctl (-j). None si l'outil ou le disque ne répond pas."""
+    if WEB or not shutil.which("smartctl"):
+        return None
+    try:
+        p = subprocess.run(["smartctl", "-H", "-A", "-i", "-j", dev], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=40)
+        d = json.loads(p.stdout or b"{}")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return parse_smart(d)
+
+
+def parse_smart(d):
+    """Résumé SMART : défaillance annoncée, secteurs réalloués / en attente / illisibles, usure NVMe."""
+    if not d.get("smart_status") and not d.get("nvme_smart_health_information_log") \
+            and not d.get("ata_smart_attributes"):
+        return None
+    attrs = {a.get("id"): a for a in (d.get("ata_smart_attributes") or {}).get("table", [])}
+
+    def raw(i):
+        try:
+            return int(((attrs.get(i) or {}).get("raw") or {}).get("value") or 0)
+        except (TypeError, ValueError):
+            return 0
+    nv = d.get("nvme_smart_health_information_log") or {}
+    h = {"model": d.get("model_name", ""), "passed": (d.get("smart_status") or {}).get("passed"),
+         "reallocated": raw(5), "pending": raw(197), "uncorrectable": raw(198),
+         "media_errors": int(nv.get("media_errors") or 0), "used_pct": nv.get("percentage_used"),
+         "hours": (d.get("power_on_time") or {}).get("hours")}
+    w = []
+    if h["passed"] is False:
+        w.append("le disque annonce lui-même une défaillance")
+    if h["pending"] or h["uncorrectable"]:
+        w.append("%d secteur(s) instable(s), %d illisible(s)" % (h["pending"], h["uncorrectable"]))
+    if h["reallocated"] >= 10:
+        w.append("%d secteurs déjà remplacés" % h["reallocated"])
+    if h["media_errors"]:
+        w.append("%d erreur(s) de média NVMe" % h["media_errors"])
+    if h["used_pct"] is not None and h["used_pct"] >= 100:
+        w.append("usure NVMe %d %%" % h["used_pct"])
+    h["warnings"] = w
+    return h
+
+
+def _read_ddrescue_map(path):
+    """Segments (début, taille, statut) d'un mapfile ddrescue ; [] s'il n'existe pas encore."""
+    segs, first = [], True
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                ln = ln.strip()
+                if not ln or ln.startswith("#"):
+                    continue
+                parts = ln.split()
+                if first:                # ligne « position courante, état, passe »
+                    first = False
+                    continue
+                if len(parts) >= 3:
+                    segs.append((int(parts[0], 0), int(parts[1], 0), parts[2]))
+    except (OSError, ValueError):
+        return []
+    return segs
+
+
+def clone_with_ddrescue(src_path, img_path, job):
+    """Clonage avec GNU ddrescue (outil de référence) : passe rapide sans grattage, puis
+    3 nouvelles tentatives sur les zones abîmées. Le .map permet la reprise après coupure ;
+    la mosaïque suit le .map en direct."""
+    src = Source(src_path)
+    job.size = src.size
+    src.close()
+    mapfile = img_path + ".map"
+    direct = ["-d"] if src_path.startswith("/dev/") else []
+    job.say("Clonage avec GNU ddrescue : %s (%s) → %s" % (src_path, human(job.size), img_path), "INFO", "CLONE")
+    passes = [["-n"] + direct, ["-r3"] + direct]
+    for extra in passes:
+        cmd = ["ddrescue", "-f", "--mapfile-interval=1"] + extra + [src_path, img_path, mapfile]
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        while proc.poll() is None:
+            if job.stop_flag:
+                proc.send_signal(signal.SIGINT)      # ddrescue enregistre le .map avant de quitter
+            _ddrescue_progress(mapfile, job)
+            time.sleep(1)
+        _ddrescue_progress(mapfile, job)
+        if proc.returncode not in (0,) and not job.stop_flag:
+            err = proc.stderr.read().decode("utf-8", "replace").strip()[-300:]
+            raise RuntimeError("ddrescue a échoué (code %s) : %s" % (proc.returncode, err))
+        if job.stop_flag:
+            break
+    bad = [(a, n) for a, n, st in _read_ddrescue_map(mapfile) if st == "-"]
+    job.bad = sum(n for _a, n in bad) // SECTOR
+    if bad:
+        job.say("%d zone(s) illisible(s) après 3 essais (%s) — .map conservé pour reprendre : %s"
+                % (len(bad), human(sum(n for _a, n in bad)), mapfile), "WARN", "CLONE")
+    return bad
+
+
+def _ddrescue_progress(mapfile, job):
+    done = 0
+    for a, n, st in _read_ddrescue_map(mapfile):
+        if st == "+":
+            done += n
+            job.mark(a, n, C_DATA)
+        elif st == "-":
+            job.mark(a, n, C_BAD)
+    job.pos = done
+
+
 def clone_image(src_path, img_path, job):
-    """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue)."""
+    """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue).
+
+    GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent."""
+    if not WEB and not WINDOWS and shutil.which("ddrescue"):
+        return clone_with_ddrescue(src_path, img_path, job)
     src = Source(src_path)
     job.size = src.size
     job.say("Clonage de %s (%s) vers %s" % (src_path, human(src.size), img_path))
@@ -1437,6 +1563,15 @@ def run_scan(cfg, job):
             if not shutil.which("img_cat"):
                 raise RuntimeError("Les images E01 / VHD / VMDK / AFF nécessitent The Sleuth Kit (%s)." % tsk_install_hint())
             cfg["clone"] = False
+        if not WEB and not WINDOWS and source.startswith("/dev/"):
+            health = smart_health(source)
+            if health and health["warnings"]:
+                job.say("SMART : %s — %s" % (" ; ".join(health["warnings"]),
+                        "clonage en cours, bonne décision" if cfg.get("clone")
+                        else "cochez « Le disque est abîmé » pour ne le lire qu'une fois"), "WARN", "SMART")
+            elif health:
+                job.say("SMART : disque en bonne santé%s" % (
+                    " (%s h de fonctionnement)" % health["hours"] if health.get("hours") else ""), "OK", "SMART")
         if cfg.get("clone"):
             job.phase = "clonage"
             img = os.path.join(out_root, "image-disque.img")
@@ -1709,8 +1844,12 @@ class Handler(BaseHTTPRequestHandler):
                                "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})
         if u.path == "/api/info":
             return self._send(200, {"version": VERSION, "root": is_admin(), "windows": WINDOWS,
-                                    "out": DEFAULT_OUT, "families": FAMILIES,
+                                    "out": DEFAULT_OUT, "families": FAMILIES, "tools": tools_inventory(),
                                     "tsk": tsk_available(), "tsk_hint": tsk_install_hint()})
+        if u.path == "/api/smart":
+            dev = (q.get("dev") or [""])[0]
+            ok = any(d["path"] == dev for d in list_devices())   # seulement un disque de la liste
+            return self._send(200, (smart_health(dev) if ok else None) or {})
         if u.path == "/api/turbo/status":
             return self._send(200, TURBO.status() if TURBO else {"phase": "attente", "running": False, "log": []})
         if u.path == "/api/turbo/search":
@@ -1721,6 +1860,13 @@ class Handler(BaseHTTPRequestHandler):
                 with open(p, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
             return self._send(404, "Aucun rapport", "text/plain; charset=utf-8")
+        if u.path == "/api/sanitize/devices":
+            from turbo import sanitize
+            return self._send(200, {"devices": sanitize.candidates(), "status": sanitize.status(),
+                                    "supported": not WINDOWS, "root": is_admin()})
+        if u.path == "/api/sanitize/status":
+            from turbo import sanitize
+            return self._send(200, sanitize.status())
         if u.path == "/api/devices":
             return self._send(200, list_devices())
         if u.path == "/api/status":
@@ -1758,6 +1904,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/turbo/open":
             from turbo.index_locator import locate_and_open
             return self._send(200, {"ok": bool(locate_and_open(body.get("path") or ""))})
+        if u.path in ("/api/sanitize/plan", "/api/sanitize/start"):
+            return self._send(*sanitize_api(u.path, body))
         if u.path == "/api/quit":
             JOB.stop_flag = True
             threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()
@@ -1808,6 +1956,39 @@ def turbo_start(cfg):
             chown_tree(dest, OWNER)
     threading.Thread(target=go, daemon=True).start()
     return 200, {"ok": True, "dest": dest}
+
+
+def _sanitize_protected():
+    """Dossiers qui ne doivent jamais se trouver sur un disque à effacer."""
+    paths = [DEFAULT_OUT, JOB.out_dir, os.path.join(DEFAULT_OUT, "Tri")]
+    if TURBO:
+        paths.append(TURBO.cfg.get("dest"))
+    return [p for p in paths if p]
+
+
+def sanitize_api(path, body):
+    """Effacement sécurisé : plan (aucune écriture) puis lancement confirmé."""
+    from turbo import sanitize
+    if WINDOWS:
+        return 400, {"erreur": "Sous Windows, utilisez l'outil du fabricant du SSD ou l'effacement sécurisé du BIOS/UEFI."}
+    if JOB.running or (TURBO and TURBO.running):
+        return 409, {"erreur": "Une récupération ou un tri est en cours : attendez la fin avant d'effacer un disque."}
+    try:
+        if path == "/api/sanitize/plan":
+            plan = sanitize.make_plan(body.get("device") or "", body.get("method") or None, _sanitize_protected())
+            keep = ("device", "model", "serial", "size", "rotational", "methods", "method", "label", "guarantee",
+                    "problems", "notes", "confirm_phrase", "commands", "token", "frozen")
+            return 200, {k: plan.get(k) for k in keep}
+        from turbo.dense_logger import DenseLogger
+        certs = os.path.join(os.path.dirname(DEFAULT_OUT.rstrip("/\\")) or DEFAULT_OUT, "Mosaik-effacements")
+        os.makedirs(certs, exist_ok=True)
+        log = DenseLogger("SANITIZE", file=os.path.join(certs, "mosaik-effacements.log"))
+        sanitize.execute(body.get("token") or "", body.get("confirm") or "", logger=log,
+                         report_dir=certs,
+                         protected_paths=_sanitize_protected())
+        return 200, {"ok": True}
+    except sanitize.SanitizeError as e:
+        return 400, {"erreur": str(e)}
 
 
 def turbo_search(q):

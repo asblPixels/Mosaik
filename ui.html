@@ -142,7 +142,7 @@ footer a{color:var(--teal)}
 </header>
 
 <main>
-<nav class="modes" id="modes"><button class="on" data-m="recup">Récupérer des fichiers</button><button data-m="turbo">Organiser &amp; rechercher</button></nav>
+<nav class="modes" id="modes"><button class="on" data-m="recup">Récupérer des fichiers</button><button data-m="turbo">Organiser &amp; rechercher</button><button data-m="sanit" id="sanitBtn">Effacer un SSD</button></nav>
 <!-- ═══════════ PRÉPARATION ═══════════ -->
 <section id="setup">
   <div class="step">
@@ -160,6 +160,7 @@ footer a{color:var(--teal)}
       ou créez d'abord une image du support (par exemple <code>sudo dd if=/dev/sdX of=carte.img bs=4M status=progress</code> sous Linux).</p>
     </div>
     <div class="devs" id="devs"><div class="empty">Recherche des disques…</div></div>
+    <div class="hint" id="smart" style="margin:10px 0 0;display:none"></div>
     <div class="row" id="imgRow" style="margin-top:12px">
       <input type="text" id="imgPath" placeholder="… ou le chemin d'une image disque (.img, .dd, .E01, .vhd, .vmdk, .aff)">
       <button class="btn ghost" id="refresh">↻ Actualiser</button>
@@ -184,7 +185,7 @@ footer a{color:var(--teal)}
     <div class="row" id="outRow"><input type="text" id="out"></div>
     <label class="check" id="cloneRow"><input type="checkbox" id="clone">
       <span><b>Le disque est abîmé</b> (bruits, lenteurs, erreurs) : le copier d'abord vers une image.<br>
-      <span class="hint">Une seule lecture du disque, les zones illisibles sont sautées puis retentées. Il faut autant d'espace libre que la taille du disque.</span></span></label>
+      <span class="hint">Une seule lecture du disque, les zones illisibles sont sautées puis retentées. Il faut autant d'espace libre que la taille du disque. <span class="badge" id="ddrBadge" style="display:none">GNU ddrescue ✓</span></span></span></label>
     <details>
       <summary>Réglages avancés</summary>
       <div class="grid">
@@ -251,6 +252,45 @@ footer a{color:var(--teal)}
   <div class="card" style="margin-top:18px">
     <h3>Journal</h3>
     <div class="log" id="log"></div>
+  </div>
+</section>
+
+<!-- ═══════════ EFFACEMENT SÉCURISÉ ═══════════ -->
+<section id="sanit" style="display:none">
+  <div class="step">
+    <h2><span class="n">!</span> Effacement sécurisé d'un SSD — définitif</h2>
+    <p class="hint">Pour donner, vendre ou recycler un disque : Mosaïk utilise les commandes d'effacement <b>intégrées au contrôleur</b>
+      (NVMe sanitize, ATA sanitize / Secure Erase), seules capables d'atteindre toutes les cellules d'un SSD. Un simple formatage
+      ou écrasement ne suffit pas. <b>Les données effacées ne pourront plus jamais être récupérées, ni par Mosaïk ni par personne.</b></p>
+    <p class="hint">Garde-fous : disque entier uniquement, jamais le disque système, aucun volume monté, plan préalable, phrase de
+      confirmation avec le numéro de série, vérification par échantillons et <b>certificat d'effacement</b>.</p>
+    <div class="devs" id="sDevs"><div class="empty">Recherche des disques…</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="sRefresh">↻ Actualiser</button></div>
+    <div class="err" id="sErr"></div>
+  </div>
+  <div class="step" id="sPlanBox" style="display:none">
+    <h2><span class="n">2</span> Plan d'effacement</h2>
+    <div class="kv"><span>Disque</span><b id="sDev"></b></div>
+    <div class="kv"><span>Modèle</span><b id="sModel"></b></div>
+    <div class="kv"><span>N° de série</span><b class="mono" id="sSerial"></b></div>
+    <div class="kv"><span>Capacité</span><b id="sSize"></b></div>
+    <label style="display:block;margin-top:10px">Méthode<select id="sMethod"></select></label>
+    <div class="hint" id="sGuar" style="margin-top:6px"></div>
+    <div class="cmd" id="sCmds"></div>
+    <div class="hint" id="sNotes" style="margin-top:8px"></div>
+    <div class="err" id="sProblems"></div>
+    <div id="sConfirmBox">
+      <label class="check"><input type="checkbox" id="sAck"><span><b>Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
+      <p class="hint" style="margin:6px 0">Pour confirmer, tapez exactement : <b class="mono" id="sPhrase"></b></p>
+      <div class="row"><input type="text" id="sConfirm" class="mono" autocomplete="off" spellcheck="false">
+        <button class="btn stop" id="sGo" disabled>Effacer définitivement</button></div>
+      <p class="hint" style="margin-top:6px">Une erreur de saisie annule le plan : il faudra relancer l'analyse.</p>
+    </div>
+  </div>
+  <div class="step" id="sRunBox" style="display:none">
+    <h2><span class="n">3</span> Effacement et vérification</h2>
+    <span class="phase" id="sPhase">…</span>
+    <div class="hint mono" id="sResult" style="margin-top:10px;white-space:pre-wrap"></div>
   </div>
 </section>
 
@@ -330,6 +370,7 @@ async function init(){
   if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "badge ok"; }
   else if(info.root){ rb.textContent = "Droits administrateur ✓"; rb.className = "badge ok"; }
   else { rb.textContent = "Sans droits admin : images disque uniquement"; rb.className = "badge warn"; }
+  if(info.tools && info.tools.ddrescue) $("ddrBadge").style.display = "";
   const tb = $("tskBadge");
   if(info.tsk){ tb.textContent = "Sleuth Kit ✓"; tb.className = "badge ok"; }
   else { tb.textContent = "Sleuth Kit absent"; tb.className = "badge warn"; $("tsk").checked = false; $("tsk").disabled = true;
@@ -357,14 +398,14 @@ async function loadDevices(){
     const warn = d.mount ? `<div class="warn">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount==="/"?" — c'est le système !":""}</div>` : "";
     return `<div class="dev ${isPart?"part":""}" data-p="${esc(d.path)}"><div class="t">${icon} ${esc(title)}</div><div class="s">${esc(sub)}</div>${warn}</div>`;
   }).join("");
-  document.querySelectorAll(".dev").forEach(el => el.onclick = () => {
-    document.querySelectorAll(".dev").forEach(x => x.classList.remove("sel"));
-    el.classList.add("sel"); source = el.dataset.p; $("imgPath").value = ""; check();
+  document.querySelectorAll("#devs .dev").forEach(el => el.onclick = () => {
+    document.querySelectorAll("#devs .dev").forEach(x => x.classList.remove("sel"));
+    el.classList.add("sel"); source = el.dataset.p; $("imgPath").value = ""; check(); showSmart(source);
   });
 }
 function setupWeb(){
   document.body.classList.add("web");
-  for(const id of ["devs","imgRow","outRow","cloneRow","tskRow","hashRow","quit"]) $(id).style.display = "none";
+  for(const id of ["devs","imgRow","outRow","cloneRow","tskRow","hashRow","quit","sanitBtn"]) $(id).style.display = "none";
   $("webPick").style.display = "";
   document.querySelector("#setup .step:nth-child(1) h2").lastChild.textContent = " Quelle image disque voulez-vous analyser ?";
   document.querySelector("#setup .step:nth-child(3) h2").lastChild.textContent = " Où vont les fichiers retrouvés ?";
@@ -384,7 +425,20 @@ function setupWeb(){
   $("gallery").addEventListener("click", e => { const f = e.target.closest(".f"); if(f) window.MosaikWeb.download(+f.dataset.id); });
 }
 $("refresh").onclick = loadDevices;
-$("imgPath").oninput = () => { if($("imgPath").value.trim()){ source = $("imgPath").value.trim(); document.querySelectorAll(".dev").forEach(x=>x.classList.remove("sel")); } check(); };
+async function showSmart(dev){
+  const el = $("smart"); el.style.display = "none";
+  if(WEB || !(info.tools && info.tools.smartctl)) return;
+  let h; try{ h = await api("/api/smart?dev=" + encodeURIComponent(dev)); }catch(e){ return; }
+  if(source !== dev || !h || h.passed === undefined) return;
+  el.style.display = "";
+  if(h.warnings && h.warnings.length){
+    el.innerHTML = '<span class="badge warn">SMART</span> ' + esc(h.warnings.join(" ; ")) + " — <b>cochez « Le disque est abîmé »</b> ci-dessous pour ne le lire qu'une fois.";
+    $("clone").checked = true;
+  } else {
+    el.innerHTML = '<span class="badge ok">SMART</span> Disque en bonne santé' + (h.hours ? " (" + h.hours + " h de fonctionnement)" : "") + ".";
+  }
+}
+$("imgPath").oninput = () => { if($("imgPath").value.trim()){ source = $("imgPath").value.trim(); document.querySelectorAll("#devs .dev").forEach(x=>x.classList.remove("sel")); } check(); };
 function check(){ $("go").disabled = !source; $("goHint").textContent = source ? "Source : " + source : (WEB ? "Choisissez d'abord une image disque." : "Choisissez d'abord un disque."); }
 
 $("go").onclick = async () => {
@@ -489,14 +543,69 @@ $("quit").onclick = async () => {
   document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;text-align:center"><div><h2>Mosaïk est fermé.</h2><p style="color:#93a8a3">Vous pouvez fermer cet onglet.</p></div></div>';
 };
 
+/* ═══════════ EFFACEMENT SÉCURISÉ ═══════════ */
+let sPlan = null, sTimer = null;
+function sShowErr(id, m){ $(id).textContent = m || ""; $(id).style.display = m ? "block" : "none"; }
+async function sLoad(){
+  sShowErr("sErr", "");
+  let r; try{ r = await api("/api/sanitize/devices"); }catch(e){ return sShowErr("sErr", e.erreur || "Erreur"); }
+  if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Sous Windows, utilisez l\'outil du fabricant du SSD ou l\'effacement sécurisé du BIOS/UEFI.</div>'; return; }
+  if(!r.devices.length){ $("sDevs").innerHTML = '<div class="empty">Aucun disque détecté.</div>'; return; }
+  $("sDevs").innerHTML = r.devices.map(d => `<div class="dev${d.problems.length ? " part" : ""}" data-p="${esc(d.path)}">
+    <div class="t">${d.ssd ? "SSD" : "HDD"} · ${esc(d.model || d.path)}</div>
+    <div class="s">${esc([d.path, human(d.size), d.serial, (d.tran||"").toUpperCase()].filter(Boolean).join(" · "))}</div>
+    ${d.problems.length ? `<div class="warn">Interdit : ${esc(d.problems.join(" ; "))}</div>` : ""}</div>`).join("");
+  document.querySelectorAll("#sDevs .dev").forEach(el => el.onclick = () => {
+    document.querySelectorAll("#sDevs .dev").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); sMakePlan(el.dataset.p);
+  });
+  if(r.status && ["effacement","verification"].includes(r.status.state)) sWatch();
+}
+async function sMakePlan(dev, method){
+  sShowErr("sErr", ""); $("sConfirm").value = ""; $("sAck").checked = false; $("sGo").disabled = true;
+  try{ sPlan = await api("/api/sanitize/plan", {device: dev, method: method || null}); }
+  catch(e){ $("sPlanBox").style.display = "none"; return sShowErr("sErr", e.erreur || "Erreur"); }
+  $("sPlanBox").style.display = "";
+  $("sDev").textContent = sPlan.device; $("sModel").textContent = sPlan.model || "—"; $("sSerial").textContent = sPlan.serial;
+  $("sSize").textContent = human(sPlan.size);
+  $("sMethod").innerHTML = sPlan.methods.map(m => `<option value="${esc(m)}"${m === sPlan.method ? " selected" : ""}>${esc(m)}</option>`).join("");
+  $("sGuar").innerHTML = "<b>" + esc(sPlan.label) + "</b> — garantie " + esc(sPlan.guarantee);
+  $("sCmds").textContent = sPlan.commands.map(c => c.join(" ")).join("\n");
+  $("sNotes").textContent = (sPlan.notes || []).join(" · ");
+  sShowErr("sProblems", sPlan.problems.length ? "Effacement interdit : " + sPlan.problems.join(" ; ") : "");
+  $("sConfirmBox").style.display = sPlan.problems.length ? "none" : "";
+  $("sPhrase").textContent = sPlan.confirm_phrase;
+}
+$("sMethod").onchange = () => sPlan && sMakePlan(sPlan.device, $("sMethod").value);
+function sCheck(){ $("sGo").disabled = !(sPlan && $("sAck").checked && $("sConfirm").value.trim() === sPlan.confirm_phrase); }
+$("sAck").onchange = sCheck; $("sConfirm").oninput = sCheck;
+$("sRefresh").onclick = sLoad;
+$("sGo").onclick = async () => {
+  if(!confirm("Dernière confirmation : effacer DÉFINITIVEMENT " + sPlan.device + " (" + (sPlan.model || "") + ") ?")) return;
+  try{ await api("/api/sanitize/start", {token: sPlan.token, confirm: $("sConfirm").value.trim()}); }
+  catch(e){ sPlan = null; $("sGo").disabled = true; return sShowErr("sErr", (e.erreur || "Erreur") + " — sélectionnez à nouveau le disque."); }
+  $("sPlanBox").style.display = "none"; sPlan = null; sWatch();
+};
+function sWatch(){ $("sRunBox").style.display = ""; clearInterval(sTimer); sTimer = setInterval(sPoll, 1500); sPoll(); }
+async function sPoll(){
+  let s; try{ s = await api("/api/sanitize/status"); }catch(e){ return; }
+  const names = {attente:"En attente", effacement:"Effacement en cours — ne débranchez pas le disque", verification:"Vérification par échantillons", termine:"Terminé — effacement vérifié", erreur:"Erreur"};
+  $("sPhase").textContent = (names[s.state] || s.state) + (s.elapsed ? " · " + dur(s.elapsed) : "");
+  $("sPhase").style.background = s.state === "erreur" ? "#3a1621" : "";
+  const v = s.result && s.result.verification;
+  $("sResult").textContent = (s.message ? s.message + "\n" : "") + (v ? `Échantillons modifiés : ${v.changed}/${v.comparable} · à zéro après : ${v.zeros_after}/${v.samples}` : "")
+    + (s.result && s.result.certificate ? "\nCertificat : " + s.result.certificate : "");
+  if(["termine","erreur"].includes(s.state)){ clearInterval(sTimer); sLoad(); }
+}
+
 /* ═══════════ ORGANISER & RECHERCHER ═══════════ */
 let tTimer = null, tExpert = false, tDestLast = "";
 function showMode(m){
   document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
   const recup = m === "recup";
-  $("turbo").style.display = recup ? "none" : "";
+  $("turbo").style.display = m === "turbo" ? "" : "none";
+  $("sanit").style.display = m === "sanit" ? "" : "none";
   if(recup){ $("setup").style.display = (cur && cur.phase !== "attente") ? "none" : ""; $("run").style.display = (cur && cur.phase !== "attente") ? "block" : "none"; }
-  else { $("setup").style.display = "none"; $("run").style.display = "none"; tPoll(); }
+  else { $("setup").style.display = "none"; $("run").style.display = "none"; if(m === "turbo") tPoll(); else sLoad(); }
 }
 $("modes").onclick = e => { if(e.target.dataset.m) showMode(e.target.dataset.m); };
 $("tMode").onclick = e => { if(e.target.dataset.x === undefined) return; tExpert = e.target.dataset.x === "1";

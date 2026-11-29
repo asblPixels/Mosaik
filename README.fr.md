@@ -9,7 +9,7 @@
 **Un récupérateur de données visuel, simple et libre, pour Linux (toutes distributions) et Windows**
 
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.0.1-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.1.0-26EFC5.svg)](CHANGELOG.md)
 [![En ligne](https://img.shields.io/badge/en%20ligne-sans%20installation-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%26%20Windows-blue.svg)](#️-systèmes-compatibles)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -41,6 +41,14 @@
 Pendant l'analyse, le disque s'affiche comme une **mosaïque** qui se colore au fur et à mesure : on voit où sont les images, les documents, les zones vides, les zones abîmées et les fichiers recollés. Les fichiers retrouvés apparaissent en direct, avec un aperçu des photos.
 
 > **Origine** : ce projet est créé et maintenu par **[asblPixels](https://github.com/asblPixels)**, dans le cadre de son initiative de logiciels libres, sur une idée de **M. Stéphane Quain**, qui a participé au projet et en assure le bêta-test. Il est publié sous licence MIT : libre d'utilisation, de modification et de diffusion.
+
+### ⚡ Nouveau en 3.1 — Plus rapide, effacement sécurisé des SSD, outils de référence
+
+| | |
+|---|---|
+| 🚀 **Tri 30 à 45 % plus rapide** | Doublons indexés par taille et empreinte (chaque fichier n'est haché qu'une fois), détection du texte accélérée, lecture séquentielle sur disque mécanique et clé USB, écritures dosées selon le disque de destination, déplacement instantané sur un même disque, copie instantanée (reflink) sur Btrfs / XFS. **Résultat identique fichier pour fichier.** |
+| 🧽 **Effacer un SSD** | Effacement sécurisé **définitif** avant de donner, vendre ou recycler un disque : NVMe sanitize, ATA sanitize / Secure Erase, avec la méthode la plus sûre que le disque propose. Garde-fous : disque système et volumes montés refusés, plan préalable, phrase « EFFACER &lt;n° de série&gt; », vérification par 64 échantillons et **certificat d'effacement**. Linux, droits administrateur. |
+| 🧰 **Outils de référence** | **GNU ddrescue** pour cloner un disque abîmé (s'il est installé), **SMART** (smartctl) pour juger de la santé du disque avant de le lire : si le disque faiblit, Mosaïk conseille et coche le clonage. |
 
 ### 🗂️ Nouveau en 3.0 — Organiser & rechercher (Mosaïk Turbo)
 
@@ -356,6 +364,16 @@ mosaik --cli disque.E01 --types jpg,png,pdf --hachages NSRLFile.txt     # image 
 | `--hachages FICHIER` | Base de hachages (NSRL, md5sum…) |
 | `--sans-root` | Ne pas demander les droits (pour analyser une image) |
 | `--version` | Afficher la version |
+
+### Effacement sécurisé d'un SSD (ligne de commande)
+
+```bash
+sudo mosaik turbo effacer                       # liste des disques, avec ce qui interdit l'effacement
+sudo mosaik turbo effacer /dev/nvme0n1          # plan seul : méthodes, commandes exactes — rien n'est effacé
+sudo mosaik turbo effacer /dev/nvme0n1 --confirmer "EFFACER S4EWNX0R123456"   # effacement DÉFINITIF
+```
+
+Le certificat d'effacement (JSON + TXT) est enregistré dans `~/Mosaik-effacements/`. Si un ATA Secure Erase est interrompu, le disque se déverrouille avec `hdparm --security-disable mosaik /dev/sdX`.
 
 ## 💡 Conseils pour maximiser les chances
 

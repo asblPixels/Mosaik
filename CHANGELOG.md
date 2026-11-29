@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-28 — Faster, secure SSD erase, reference tools
+
+### Added
+- **Erase an SSD** (`turbo/sanitize.py`, interface mode, `mosaik turbo effacer`): permanent secure erase using the drive's own commands — NVMe sanitize (crypto / block erase) and secure format, ATA sanitize (crypto scramble / block erase) and Secure Erase, then secure discard or zero-fill as fallbacks. Safeguards: Linux + root, whole disks only, system disk, mounted volumes, active swap, open LVM/RAID/encrypted volumes and recovery folders on that disk refused; refused while a recovery or sort runs; plan first, exact phrase `EFFACER <serial>`, single-use 10-minute token, drive re-identified just before erasing; 64-sample before/after verification and an erasure certificate (JSON + TXT).
+- **GNU ddrescue** is used to clone a failing drive when installed (fast pass, then 3 retries, direct access, resumable `.map`); the mosaic follows the map live. The built-in engine remains the fallback.
+- **SMART health** (smartctl) before reading a disk: failure announced, pending / uncorrectable / reallocated sectors, NVMe wear; the interface recommends and ticks cloning on a weakening drive.
+- Tool inventory in `/api/info`; the Linux one-line installer offers ddrescue, smartmontools, nvme-cli and hdparm.
+
+### Changed
+- **Sorting 30–45 % faster with identical output** (15,000 files, 1.6 GB: 9.9 s → 6.8 s): duplicate lookup indexed by (size, quick hash) instead of comparing every same-size file; printable-text check computed in C for ASCII (identical to `str.isprintable`); one task on hard drives and USB sticks (parallel reads made the head seek: 4.2 s vs 7.8 s measured); concurrent writes limited by destination (1 on HDD/USB/unknown, 2 on SSD, 4 on NVMe); moves on the same file system use a rename; copies use reflink on Btrfs/XFS when possible.
+
+### Fixed
+- Selecting a disk in the Recover screen no longer affects disks listed in other screens.
+
 ## [3.0.2] - 2026-11-24
 
 ### Fixed
