@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.1.0] - 2026-11-28 — Faster, secure SSD erase, reference tools
+## [3.1.0] - 2026-11-29 — New look, faster, secure SSD erase, reference tools
 
 ### Added
+- **Complete visual redesign** ("modern workshop" direction): warm graphite, copper and sage, Instrument Sans / Plus Jakarta Sans / JetBrains Mono (bundled, SIL OFL), side navigation with the three modes (Recover, Organise & search, Erase an SSD), page headers, cards with soft top lighting, status-coloured logs (OK / FIX / DUP / WARN / ERR), mosaic colours taken from the theme, **dark and light themes** following the system, phone-friendly layout. Same features, same element IDs, online version included.
 - **Erase an SSD** (`turbo/sanitize.py`, interface mode, `mosaik turbo effacer`): permanent secure erase using the drive's own commands — NVMe sanitize (crypto / block erase) and secure format, ATA sanitize (crypto scramble / block erase) and Secure Erase, then secure discard or zero-fill as fallbacks. Safeguards: Linux + root, whole disks only, system disk, mounted volumes, active swap, open LVM/RAID/encrypted volumes and recovery folders on that disk refused; refused while a recovery or sort runs; plan first, exact phrase `EFFACER <serial>`, single-use 10-minute token, drive re-identified just before erasing; 64-sample before/after verification and an erasure certificate (JSON + TXT).
 - **GNU ddrescue** is used to clone a failing drive when installed (fast pass, then 3 retries, direct access, resumable `.map`); the mosaic follows the map live. The built-in engine remains the fallback.
 - **SMART health** (smartctl) before reading a disk: failure announced, pending / uncorrectable / reallocated sectors, NVMe wear; the interface recommends and ticks cloning on a weakening drive.

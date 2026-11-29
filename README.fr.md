@@ -46,6 +46,7 @@ Pendant l'analyse, le disque s'affiche comme une **mosaïque** qui se colore au 
 
 | | |
 |---|---|
+| 🎨 **Nouvelle interface** | Refonte graphique complète : graphite chaud, cuivre et sauge, navigation latérale entre les trois modes, journaux colorés par statut, thèmes **sombre et clair** selon le système, utilisable sur téléphone. |
 | 🚀 **Tri 30 à 45 % plus rapide** | Doublons indexés par taille et empreinte (chaque fichier n'est haché qu'une fois), détection du texte accélérée, lecture séquentielle sur disque mécanique et clé USB, écritures dosées selon le disque de destination, déplacement instantané sur un même disque, copie instantanée (reflink) sur Btrfs / XFS. **Résultat identique fichier pour fichier.** |
 | 🧽 **Effacer un SSD** | Effacement sécurisé **définitif** avant de donner, vendre ou recycler un disque : NVMe sanitize, ATA sanitize / Secure Erase, avec la méthode la plus sûre que le disque propose. Garde-fous : disque système et volumes montés refusés, plan préalable, phrase « EFFACER &lt;n° de série&gt; », vérification par 64 échantillons et **certificat d'effacement**. Linux, droits administrateur. |
 | 🧰 **Outils de référence** | **GNU ddrescue** pour cloner un disque abîmé (s'il est installé), **SMART** (smartctl) pour juger de la santé du disque avant de le lire : si le disque faiblit, Mosaïk conseille et coche le clonage. |

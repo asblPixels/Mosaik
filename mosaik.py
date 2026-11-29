@@ -1826,7 +1826,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, f.read(), "image/svg+xml")
             except OSError:
                 return self._send(404, b"")
-        m = re.match(r"^/fonts/(Poppins-(?:Light|Regular|Medium|Bold)\.woff2)$", u.path)
+        m = re.match(r"^/fonts/((?:Poppins-(?:Light|Regular|Medium|Bold)|InstrumentSans-(?:Regular|SemiBold)|"
+                     r"PlusJakartaSans-(?:Regular|Medium|SemiBold)|JetBrainsMono-(?:Regular|SemiBold))\.woff2)$", u.path)
         if m:
             try:
                 with open(os.path.join(HERE, "assets", "fonts", m.group(1)), "rb") as f:
