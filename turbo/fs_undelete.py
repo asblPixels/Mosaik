@@ -1,0 +1,742 @@
+"""Récupération des fichiers supprimés par lecture directe du système de fichiers (Python pur).
+
+Fonctionne sous Windows comme sous Linux, sans outil externe, en lecture seule :
+  - FAT12 / FAT16 / FAT32 : entrées de répertoire marquées 0xE5, noms longs (VFAT) retrouvés
+    avec leur somme de contrôle (le premier caractère effacé du nom court est reconstitué) ;
+  - exFAT : entrées « Fichier » dont le bit « en service » est retombé, chaîne FAT ou
+    allocation contiguë (NoFatChain) ;
+  - NTFS : enregistrements de la MFT non utilisés, noms et dossiers d'origine (chaîne des
+    parents), données résidentes ou listes de fragments (runlists), dates d'origine, contrôle
+    des clusters réattribués depuis la suppression ($Bitmap).
+
+ext2/3/4 : ext4 efface les pointeurs des fichiers supprimés ; Mosaïk passe alors par
+The Sleuth Kit s'il est installé, et par la recherche par signature dans tous les cas.
+
+Chaque entrée renvoyée : {path, size, deleted, status, runs=[(octet, longueur)], data, mtime, note}
+  status : « intact » (chaîne connue), « probable » (supposé contigu ou clusters libres),
+           « écrasé ? » (des clusters ont été réattribués depuis la suppression).
+"""
+import datetime
+import os
+import re
+import struct
+
+MODULE = "UNDEL"
+MAX_DIR_ENTRIES = 200000
+
+
+def _rd(reader, off, n):
+    try:
+        b = reader.read(off, n)
+    except OSError:
+        return b""
+    return b or b""
+
+
+def safe_component(name):
+    name = (name or "").replace("\x00", "").strip()
+    name = re.sub(r'[<>:"|?*\\/\x01-\x1f]', "_", name)[:200].rstrip(" .")
+    if name in ("", ".", ".."):
+        return "_"
+    if name.split(".")[0].upper() in ("CON", "PRN", "AUX", "NUL") or re.match(r"^(COM|LPT)\d$", name.split(".")[0].upper()):
+        name = "_" + name
+    return name
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  FAT12 / FAT16 / FAT32
+# ═════════════════════════════════════════════════════════════════════════════
+
+def _lfn_checksum(short11):
+    s = 0
+    for c in short11:
+        s = (((s & 1) << 7) + (s >> 1) + c) & 0xFF
+    return s
+
+
+def _fat_time(d, t):
+    try:
+        return datetime.datetime((d >> 9) + 1980, (d >> 5) & 15, d & 31, t >> 11, (t >> 5) & 63,
+                                 (t & 31) * 2).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+class FatVolume:
+    def __init__(self, reader, offset=0):
+        self.r, self.off = reader, offset
+        b = _rd(reader, offset, 512)
+        if len(b) < 512 or b[510:512] != b"\x55\xaa":
+            raise ValueError("secteur de démarrage FAT invalide")
+        self.bps = struct.unpack_from("<H", b, 11)[0]
+        self.spc = b[13]
+        if self.bps not in (512, 1024, 2048, 4096) or not self.spc or self.spc & (self.spc - 1):
+            raise ValueError("paramètres FAT invalides")
+        self.reserved = struct.unpack_from("<H", b, 14)[0]
+        self.nfats = b[16] or 1
+        self.root_entries = struct.unpack_from("<H", b, 17)[0]
+        total = struct.unpack_from("<H", b, 19)[0] or struct.unpack_from("<I", b, 32)[0]
+        fatsz = struct.unpack_from("<H", b, 22)[0] or struct.unpack_from("<I", b, 36)[0]
+        self.cs = self.bps * self.spc
+        self.fat_off = offset + self.reserved * self.bps
+        self.fatsz = fatsz * self.bps
+        root_sectors = (self.root_entries * 32 + self.bps - 1) // self.bps
+        self.root_off = self.fat_off + self.nfats * self.fatsz
+        self.data_off = self.root_off + root_sectors * self.bps
+        data_sectors = total - (self.reserved + self.nfats * fatsz + root_sectors)
+        self.nclusters = data_sectors // self.spc
+        self.kind = "FAT12" if self.nclusters < 4085 else ("FAT16" if self.nclusters < 65525 else "FAT32")
+        self.root_cluster = struct.unpack_from("<I", b, 44)[0] if self.kind == "FAT32" else 0
+        self.fat = _rd(reader, self.fat_off, self.fatsz)
+
+    def entry(self, c):
+        f = self.fat
+        if self.kind == "FAT12":
+            i = c + c // 2
+            if i + 1 >= len(f):
+                return 0
+            v = f[i] | (f[i + 1] << 8)
+            return v >> 4 if c & 1 else v & 0xFFF
+        if self.kind == "FAT16":
+            return struct.unpack_from("<H", f, c * 2)[0] if c * 2 + 2 <= len(f) else 0
+        return struct.unpack_from("<I", f, c * 4)[0] & 0x0FFFFFFF if c * 4 + 4 <= len(f) else 0
+
+    def eoc(self, v):
+        return v >= {"FAT12": 0xFF8, "FAT16": 0xFFF8, "FAT32": 0x0FFFFFF8}[self.kind]
+
+    def coff(self, c):
+        return self.data_off + (c - 2) * self.cs
+
+    def valid(self, c):
+        return 2 <= c < self.nclusters + 2
+
+    def chain(self, c, limit=None):
+        out, seen = [], set()
+        while self.valid(c) and c not in seen:
+            seen.add(c)
+            out.append(c)
+            if limit and len(out) >= limit:
+                break
+            n = self.entry(c)
+            if self.eoc(n) or not self.valid(n):
+                break
+            c = n
+        return out
+
+    def runs_of(self, clusters, size):
+        runs, left = [], size
+        for c in clusters:
+            if left <= 0:
+                break
+            n = min(self.cs, left)
+            if runs and runs[-1][0] + runs[-1][1] == self.coff(c):
+                runs[-1][1] += n
+            else:
+                runs.append([self.coff(c), n])
+            left -= n
+        return [tuple(r) for r in runs]
+
+    def deleted_clusters(self, start, size):
+        """Fichier supprimé : la chaîne FAT est effacée. On suppose les clusters contigus en
+        sautant ceux qui sont aujourd'hui alloués à d'autres fichiers (méthode classique)."""
+        need = max(1, (size + self.cs - 1) // self.cs)
+        out, c, skipped = [], start, 0
+        while len(out) < need and self.valid(c):
+            if self.entry(c) == 0 or c == start:
+                out.append(c)
+            else:
+                skipped += 1
+                if skipped > 4096:
+                    break
+            c += 1
+        return out, skipped
+
+    def _dir_bytes(self, cluster, deleted=False):
+        if cluster == 0 and self.kind != "FAT32":
+            return _rd(self.r, self.root_off, self.root_entries * 32)
+        if not deleted:
+            return b"".join(_rd(self.r, self.coff(c), self.cs) for c in self.chain(cluster, limit=65536))
+        # dossier supprimé : clusters contigus tant qu'ils ressemblent à des entrées de répertoire
+        out = b""
+        for i in range(64):
+            c = cluster + i
+            if not self.valid(c) or (i and self.entry(c) != 0):
+                break
+            b = _rd(self.r, self.coff(c), self.cs)
+            if i and not _looks_like_dir(b):
+                break
+            out += b
+        return out
+
+    def walk(self, include_live=False):
+        res = []
+        seen = set()
+        stack = [(self.root_cluster, "", False)]
+        while stack:
+            cl, path, deleted_parent = stack.pop()
+            if cl in seen and cl:
+                continue
+            seen.add(cl)
+            data = self._dir_bytes(cl, deleted_parent)
+            lfn = []
+            for i in range(0, min(len(data), MAX_DIR_ENTRIES * 32), 32):
+                e = data[i:i + 32]
+                if len(e) < 32 or e[0] == 0x00:
+                    break
+                attr = e[11]
+                if attr == 0x0F:
+                    lfn.append(e)
+                    continue
+                pieces, lfn = lfn, []
+                if attr & 0x08:
+                    continue
+                deleted = e[0] == 0xE5
+                short = bytearray(e[0:11])
+                name = None
+                if pieces:
+                    chk = pieces[0][13]
+                    if all(p[13] == chk for p in pieces):
+                        if deleted:
+                            for c in range(0x20, 0x7F):
+                                short[0] = c
+                                if _lfn_checksum(short) == chk:
+                                    break
+                        if _lfn_checksum(short) == chk or deleted:
+                            txt = b""
+                            for p in reversed(pieces):
+                                txt += p[1:11] + p[14:26] + p[28:32]
+                            name = txt.decode("utf-16-le", "replace").split("\x00")[0].replace("￿", "")
+                if name is None:
+                    if deleted:
+                        short[0] = 0x5F
+                    base = bytes(short[:8]).decode("cp850", "replace").rstrip()
+                    ext = bytes(short[8:11]).decode("cp850", "replace").rstrip()
+                    if e[12] & 0x08:
+                        base = base.lower()
+                    if e[12] & 0x10:
+                        ext = ext.lower()
+                    name = base + ("." + ext if ext else "")
+                if name in (".", "..") or bytes(e[0:2]) in (b". ", b".."):
+                    continue
+                start = struct.unpack_from("<H", e, 26)[0] | (
+                    (struct.unpack_from("<H", e, 20)[0] << 16) if self.kind == "FAT32" else 0)
+                size = struct.unpack_from("<I", e, 28)[0]
+                full = path + "/" + name if path else name
+                is_dir = bool(attr & 0x10)
+                if is_dir:
+                    if self.valid(start):
+                        stack.append((start, full, deleted or deleted_parent))
+                    continue
+                gone = deleted or deleted_parent
+                if not gone and not include_live:
+                    continue
+                if size == 0 or not self.valid(start):
+                    if gone:
+                        res.append({"path": full, "size": size, "deleted": True, "status": "vide", "runs": [],
+                                    "mtime": _fat_time(*struct.unpack_from("<HH", e, 22)[::-1]),
+                                    "note": "fichier supprimé sans données"})
+                    continue
+                if gone:
+                    cls, skipped = self.deleted_clusters(start, size)
+                    status = "probable" if self.entry(start) == 0 else "écrasé ?"
+                    note = "chaîne FAT effacée : clusters supposés contigus" + (
+                        " (%d cluster(s) occupé(s) sauté(s))" % skipped if skipped else "")
+                else:
+                    cls, status, note = self.chain(start), "intact", ""
+                res.append({"path": full, "size": size, "deleted": gone, "status": status,
+                            "runs": self.runs_of(cls, size),
+                            "mtime": _fat_time(*struct.unpack_from("<HH", e, 22)[::-1]), "note": note})
+        return res
+
+
+def _looks_like_dir(b):
+    ok = 0
+    for i in range(0, min(len(b), 512), 32):
+        e = b[i:i + 32]
+        if e[0] == 0:
+            break
+        if e[11] in (0x0F,) or (e[11] & 0xC0) == 0 and all(32 <= c < 127 or c in (0xE5,) or c >= 128 for c in e[1:11]):
+            ok += 1
+        else:
+            return False
+    return ok > 0
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  exFAT
+# ═════════════════════════════════════════════════════════════════════════════
+
+class ExFatVolume:
+    def __init__(self, reader, offset=0):
+        self.r, self.off = reader, offset
+        b = _rd(reader, offset, 512)
+        if b[3:11] != b"EXFAT   ":
+            raise ValueError("secteur de démarrage exFAT invalide")
+        self.bps = 1 << b[108]
+        self.cs = self.bps << b[109]
+        self.fat_off = offset + struct.unpack_from("<I", b, 80)[0] * self.bps
+        fat_len = struct.unpack_from("<I", b, 84)[0] * self.bps
+        self.heap = offset + struct.unpack_from("<I", b, 88)[0] * self.bps
+        self.nclusters = struct.unpack_from("<I", b, 92)[0]
+        self.root = struct.unpack_from("<I", b, 96)[0]
+        self.fat = _rd(reader, self.fat_off, min(fat_len, (self.nclusters + 2) * 4))
+        self.kind = "exFAT"
+        self.bitmap = None
+
+    def valid(self, c):
+        return 2 <= c < self.nclusters + 2
+
+    def coff(self, c):
+        return self.heap + (c - 2) * self.cs
+
+    def entry(self, c):
+        return struct.unpack_from("<I", self.fat, c * 4)[0] if c * 4 + 4 <= len(self.fat) else 0
+
+    def allocated(self, c):
+        if not self.bitmap or not self.valid(c):
+            return False
+        i = c - 2
+        return bool(self.bitmap[i // 8] >> (i % 8) & 1) if i // 8 < len(self.bitmap) else False
+
+    def clusters(self, first, size, contiguous):
+        need = max(1, (size + self.cs - 1) // self.cs)
+        if contiguous:
+            return [first + i for i in range(need) if self.valid(first + i)]
+        out, c, seen = [], first, set()
+        while self.valid(c) and c not in seen and len(out) < need:
+            seen.add(c)
+            out.append(c)
+            c = self.entry(c)
+        if len(out) < need:          # chaîne effacée : on complète en supposant la contiguïté
+            out = [first + i for i in range(need) if self.valid(first + i)]
+        return out
+
+    def runs_of(self, clusters, size):
+        return FatVolume.runs_of(self, clusters, size)
+
+    def _dir(self, first, contiguous, size=None):
+        if contiguous:
+            n = max(1, ((size or self.cs) + self.cs - 1) // self.cs)
+            cl = [first + i for i in range(n)]
+        else:
+            cl, c, seen = [], first, set()
+            while self.valid(c) and c not in seen and len(cl) < 65536:
+                seen.add(c)
+                cl.append(c)
+                c = self.entry(c)
+        return b"".join(_rd(self.r, self.coff(c), self.cs) for c in cl if self.valid(c))
+
+    def walk(self, include_live=False):
+        res = []
+        stack = [(self.root, False, None, "", False)]
+        seen = set()
+        while stack:
+            first, contig, size, path, del_parent = stack.pop()
+            if first in seen:
+                continue
+            seen.add(first)
+            data = self._dir(first, contig, size)
+            i = 0
+            while i + 32 <= len(data) and i < MAX_DIR_ENTRIES * 32:
+                t = data[i]
+                if t == 0x00:
+                    break
+                if t == 0x81 and self.bitmap is None:          # bitmap d'allocation
+                    bc, bl = struct.unpack_from("<IQ", data, i + 20)
+                    self.bitmap = _rd(self.r, self.coff(bc), bl)
+                if t in (0x85, 0x05):
+                    sec = data[i + 1]
+                    attrs = struct.unpack_from("<H", data, i + 4)[0]
+                    mts = struct.unpack_from("<I", data, i + 12)[0]
+                    grp = data[i:i + 32 * (sec + 1)]
+                    i += 32 * (sec + 1)
+                    if len(grp) < 64 or grp[32] & 0x7F != 0x40:
+                        continue
+                    st = grp[32:64]
+                    flags, nlen = st[1], st[3]
+                    fc = struct.unpack_from("<I", st, 20)[0]
+                    dlen = struct.unpack_from("<Q", st, 24)[0]
+                    name = ""
+                    for k in range(2, sec + 1):
+                        ne = grp[32 * k:32 * (k + 1)]
+                        if len(ne) == 32 and ne[0] & 0x7F == 0x41:
+                            name += ne[2:32].decode("utf-16-le", "replace")
+                    name = name[:nlen]
+                    deleted = t == 0x05 or del_parent
+                    full = path + "/" + name if path else name
+                    nofat = bool(flags & 2)
+                    if attrs & 0x10:
+                        if self.valid(fc):
+                            stack.append((fc, nofat, dlen, full, deleted))
+                        continue
+                    if not deleted and not include_live:
+                        continue
+                    mtime = _fat_time(mts >> 16, mts & 0xFFFF)
+                    if dlen == 0 or not self.valid(fc):
+                        continue
+                    cls = self.clusters(fc, dlen, nofat)
+                    if not deleted:
+                        status, note = "intact", ""
+                    elif any(self.allocated(c) for c in cls):
+                        status, note = "écrasé ?", "des clusters ont été réutilisés depuis la suppression"
+                    else:
+                        status = "probable" if not nofat else "intact"
+                        note = "allocation contiguë (exFAT NoFatChain)" if nofat else "chaîne FAT conservée"
+                    res.append({"path": full, "size": dlen, "deleted": deleted, "status": status,
+                                "runs": self.runs_of(cls, dlen), "mtime": mtime, "note": note})
+                    continue
+                i += 32
+        return res
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  NTFS
+# ═════════════════════════════════════════════════════════════════════════════
+
+def decode_runlist(b, pos):
+    """Liste de fragments NTFS -> [(lcn|None, nombre_de_clusters)] (None = zone creuse)."""
+    runs, lcn = [], 0
+    while pos < len(b):
+        h = b[pos]
+        if h == 0:
+            break
+        ln_sz, off_sz = h & 0x0F, h >> 4
+        pos += 1
+        if pos + ln_sz + off_sz > len(b) or ln_sz == 0:
+            break
+        length = int.from_bytes(b[pos:pos + ln_sz], "little")
+        pos += ln_sz
+        if off_sz:
+            lcn += int.from_bytes(b[pos:pos + off_sz], "little", signed=True)
+            runs.append((lcn, length))
+        else:
+            runs.append((None, length))
+        pos += off_sz
+    return runs
+
+
+def _nt_time(v):
+    if not v:
+        return None
+    try:
+        return (v - 116444736000000000) / 1e7
+    except OverflowError:
+        return None
+
+
+class NtfsVolume:
+    kind = "NTFS"
+
+    def __init__(self, reader, offset=0):
+        self.r, self.off = reader, offset
+        b = _rd(reader, offset, 512)
+        if b[3:11] != b"NTFS    ":
+            raise ValueError("secteur de démarrage NTFS invalide")
+        self.bps = struct.unpack_from("<H", b, 11)[0] or 512
+        spc = b[13]
+        spc = 1 << (256 - spc) if spc > 0x80 else spc
+        self.cs = self.bps * spc
+        self.mft_lcn = struct.unpack_from("<Q", b, 0x30)[0]
+        crec = struct.unpack_from("<b", b, 0x40)[0]
+        self.rec_size = (1 << -crec) if crec < 0 else crec * self.cs
+        self.total = struct.unpack_from("<Q", b, 0x28)[0] * self.bps
+        if not (256 <= self.rec_size <= 65536) or not self.cs:
+            raise ValueError("paramètres NTFS invalides")
+        rec0 = self.record_at(offset + self.mft_lcn * self.cs)
+        if rec0 is None:
+            raise ValueError("MFT illisible")
+        data = self.attrs(rec0).get((0x80, ""))
+        if not data or not data.get("runs"):
+            raise ValueError("MFT sans liste de fragments")
+        self.mft_runs = data["runs"]
+        self.mft_size = data["size"]
+        self.bitmap = None
+
+    def record_at(self, off):
+        b = bytearray(_rd(self.r, off, self.rec_size))
+        if len(b) < self.rec_size or b[:4] != b"FILE":
+            return None
+        uso, usn = struct.unpack_from("<HH", b, 4)
+        if uso + 2 * usn > len(b) or usn < 1:
+            return None
+        sig = b[uso:uso + 2]
+        for i in range(1, usn):
+            end = i * self.bps - 2 if self.bps <= self.rec_size else i * 512 - 2
+            if end + 2 > len(b):
+                break
+            if b[end:end + 2] != sig:
+                return None          # enregistrement déchiré (écriture interrompue)
+            b[end:end + 2] = b[uso + 2 * i:uso + 2 * i + 2]
+        return bytes(b)
+
+    def record(self, n):
+        pos = n * self.rec_size
+        vcn_bytes = 0
+        for lcn, cnt in self.mft_runs:
+            span = cnt * self.cs
+            if pos < vcn_bytes + span:
+                if lcn is None:
+                    return None
+                return self.record_at(self.off + lcn * self.cs + (pos - vcn_bytes))
+            vcn_bytes += span
+        return None
+
+    def attrs(self, rec):
+        out = {}
+        pos = struct.unpack_from("<H", rec, 0x14)[0]
+        names = []
+        while pos + 16 <= len(rec):
+            t, ln = struct.unpack_from("<II", rec, pos)
+            if t == 0xFFFFFFFF or ln < 16 or pos + ln > len(rec):
+                break
+            nonres, nlen, noff, flags = rec[pos + 8], rec[pos + 9], struct.unpack_from("<H", rec, pos + 10)[0], \
+                struct.unpack_from("<H", rec, pos + 12)[0]
+            aname = rec[pos + noff:pos + noff + 2 * nlen].decode("utf-16-le", "replace") if nlen else ""
+            a = {"type": t, "flags": flags, "nonres": bool(nonres)}
+            if nonres:
+                start_vcn = struct.unpack_from("<Q", rec, pos + 0x10)[0]
+                roff = struct.unpack_from("<H", rec, pos + 0x20)[0]
+                a.update(size=struct.unpack_from("<Q", rec, pos + 0x30)[0],
+                         init=struct.unpack_from("<Q", rec, pos + 0x38)[0],
+                         runs=decode_runlist(rec[pos:pos + ln], roff), start_vcn=start_vcn)
+            else:
+                vl, vo = struct.unpack_from("<IH", rec, pos + 0x10)
+                a.update(value=rec[pos + vo:pos + vo + vl], size=vl)
+            if t == 0x30:
+                names.append(a)
+            elif (t, aname) not in out:
+                out[(t, aname)] = a
+            pos += ln
+        out["_names"] = names
+        return out
+
+    def _bitmap(self):
+        if self.bitmap is None:
+            self.bitmap = b""
+            rec = self.record(6)
+            if rec:
+                a = self.attrs(rec).get((0x80, ""))
+                if a:
+                    self.bitmap = self.read_attr(a, cap=64 * 1024 * 1024)
+        return self.bitmap
+
+    def allocated(self, lcn):
+        bm = self._bitmap()
+        return bool(bm) and lcn // 8 < len(bm) and bool(bm[lcn // 8] >> (lcn % 8) & 1)
+
+    def runs_bytes(self, runs, size):
+        out, left = [], size
+        for lcn, cnt in runs:
+            if left <= 0:
+                break
+            n = min(cnt * self.cs, left)
+            out.append((None if lcn is None else self.off + lcn * self.cs, n))
+            left -= n
+        return out
+
+    def read_attr(self, a, cap=None):
+        if not a["nonres"]:
+            return a["value"]
+        size = a["size"] if cap is None else min(a["size"], cap)
+        buf = bytearray()
+        for off, n in self.runs_bytes(a["runs"], size):
+            buf += bytes(n) if off is None else _rd(self.r, off, n).ljust(n, b"\0")
+        return bytes(buf)
+
+    @staticmethod
+    def _fname(a):
+        v = a.get("value") or b""
+        if len(v) < 0x42:
+            return None
+        parent = struct.unpack_from("<Q", v, 0)[0]
+        nl, ns = v[0x40], v[0x41]
+        name = v[0x42:0x42 + 2 * nl].decode("utf-16-le", "replace")
+        return {"parent": parent & 0xFFFFFFFFFFFF, "pseq": parent >> 48, "name": name, "ns": ns,
+                "size": struct.unpack_from("<Q", v, 0x30)[0]}
+
+    def walk(self, include_live=False, stop=None, limit=None):
+        nrec = self.mft_size // self.rec_size
+        if limit:
+            nrec = min(nrec, limit)
+        info = {}
+        files = []
+        for n in range(nrec):
+            if stop and n % 4096 == 0 and stop():
+                break
+            rec = self.record(n)
+            if rec is None:
+                continue
+            flags = struct.unpack_from("<H", rec, 0x16)[0]
+            seq = struct.unpack_from("<H", rec, 0x10)[0]
+            base = struct.unpack_from("<Q", rec, 0x20)[0] & 0xFFFFFFFFFFFF
+            if base:
+                continue                 # enregistrement d'extension
+            at = self.attrs(rec)
+            fns = [f for f in (self._fname(a) for a in at["_names"]) if f]
+            if not fns:
+                continue
+            fn = sorted(fns, key=lambda f: {1: 0, 3: 0, 0: 1, 2: 2}.get(f["ns"], 3))[0]
+            in_use, is_dir = bool(flags & 1), bool(flags & 2)
+            info[n] = (fn["parent"], fn["name"], in_use, seq, is_dir, fn["pseq"])
+            if is_dir or n < 16:
+                continue
+            if in_use and not include_live:
+                continue
+            si = at.get((0x10, ""))
+            mtime = _nt_time(struct.unpack_from("<Q", si["value"], 8)[0]) if si and len(si.get("value", b"")) >= 16 else None
+            data = at.get((0x80, ""))
+            entry = {"rec": n, "deleted": not in_use, "mtime": mtime, "runs": [], "data": None, "note": ""}
+            if data is None:
+                if (0x20, "") in at:
+                    entry.update(size=fn["size"], status="partiel",
+                                 note="fichier très fragmenté (liste d'attributs) : non pris en charge")
+                else:
+                    continue
+            elif not data["nonres"]:
+                entry.update(size=len(data["value"]), data=data["value"], status="intact",
+                             note="données résidentes dans la MFT")
+            else:
+                if data["flags"] & 0x0001:
+                    entry.update(size=data["size"], status="partiel", note="fichier compressé NTFS : non pris en charge")
+                elif data["flags"] & 0x4000:
+                    entry.update(size=data["size"], status="partiel", note="fichier chiffré EFS : illisible sans la clé")
+                else:
+                    entry["size"] = data["size"]
+                    entry["runs"] = self.runs_bytes(data["runs"], data["size"])
+                    if data.get("init", data["size"]) < data["size"]:
+                        entry["valid"] = data["init"]
+                    if in_use:
+                        entry["status"] = "intact"
+                    else:
+                        reused = any(lcn is not None and any(self.allocated(lcn + k) for k in range(min(cnt, 64)))
+                                     for lcn, cnt in data["runs"])
+                        entry["status"] = "écrasé ?" if reused else "probable"
+                        if reused:
+                            entry["note"] = "des clusters ont été réattribués depuis la suppression"
+            files.append((n, fn, entry))
+        # chemins d'origine par la chaîne des parents
+        cache = {5: ""}
+
+        def path_of(n, depth=0):
+            if n in cache:
+                return cache[n]
+            if depth > 64 or n not in info:
+                return None
+            parent, name, _u, _s, _d, pseq = info[n]
+            if parent == n:
+                return None
+            pp = path_of(parent, depth + 1)
+            if pp is None or (parent in info and info[parent][3] != pseq and parent != 5):
+                cache[n] = None
+                return None
+            cache[n] = (pp + "/" if pp else "") + name
+            return cache[n]
+
+        out = []
+        for n, fn, e in files:
+            parent_path = path_of(fn["parent"])
+            if parent_path is None:
+                e["path"] = "_Orphelins/" + fn["name"]
+                e["note"] = (e["note"] + " ; " if e["note"] else "") + "dossier d'origine inconnu"
+            else:
+                e["path"] = (parent_path + "/" if parent_path else "") + fn["name"]
+            out.append(e)
+        return out
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  Aiguillage et extraction
+# ═════════════════════════════════════════════════════════════════════════════
+
+def open_volume(reader, offset=0):
+    """Ouvre le système de fichiers pris en charge à l'octet `offset`, sinon None."""
+    b = _rd(reader, offset, 512)
+    try:
+        if b[3:11] == b"NTFS    ":
+            return NtfsVolume(reader, offset)
+        if b[3:11] == b"EXFAT   ":
+            return ExFatVolume(reader, offset)
+        if b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
+                b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
+            return FatVolume(reader, offset)
+    except (ValueError, struct.error, IndexError):
+        return None
+    return None
+
+
+def extract(reader, entry, dest):
+    """Écrit le fichier `entry` dans `dest`. Renvoie le nombre d'octets écrits."""
+    os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+    n = 0
+    valid = entry.get("valid")
+    with open(dest, "wb") as f:
+        if entry.get("data") is not None:
+            f.write(entry["data"])
+            n = len(entry["data"])
+        else:
+            for off, ln in entry.get("runs") or []:
+                p = 0
+                while p < ln:
+                    k = min(4 * 1024 * 1024, ln - p)
+                    chunk = bytes(k) if off is None else _rd(reader, off + p, k).ljust(k, b"\0")
+                    if valid is not None and n + k > valid:
+                        keep = max(0, valid - n)
+                        chunk = chunk[:keep] + bytes(k - keep)
+                    f.write(chunk)
+                    n += k
+                    p += k
+    if entry.get("mtime"):
+        try:
+            os.utime(dest, (entry["mtime"], entry["mtime"]))
+        except (OSError, OverflowError, ValueError):
+            pass
+    return n
+
+
+def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None):
+    """Parcourt les volumes [(offset, étiquette)] et extrait les fichiers supprimés.
+
+    Renvoie la liste des fichiers écrits : dicts {dest, path, size, status, note, volume}."""
+    written = []
+    for offset, label in volumes:
+        if stop and stop():
+            break
+        vol = open_volume(reader, offset)
+        if not vol:
+            continue
+        if log:
+            log("%s : %s à l'octet %d — lecture des répertoires…" % (label, vol.kind, offset))
+        try:
+            entries = vol.walk(include_live=include_live)
+        except Exception as e:      # système de fichiers très abîmé : on continue avec les autres
+            if log:
+                log("%s : lecture interrompue (%s)" % (label, e))
+            continue
+        entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None)]
+        if log:
+            log("%s : %d fichier(s) %s avec leur nom" % (label, len(entries),
+                                                        "trouvé(s)" if include_live else "supprimé(s) retrouvé(s)"))
+        folder = os.path.join(out_dir, safe_component("%s_%s" % (label, vol.kind)))
+        used = set()
+        for e in entries:
+            if stop and stop():
+                break
+            rel = [safe_component(p) for p in e["path"].split("/") if p]
+            dest = os.path.join(folder, *rel) if rel else os.path.join(folder, "sans_nom")
+            if dest.lower() in used or os.path.exists(dest):
+                root, ext = os.path.splitext(dest)
+                k = 2
+                while ("%s (%d)%s" % (root, k, ext)).lower() in used or os.path.exists("%s (%d)%s" % (root, k, ext)):
+                    k += 1
+                dest = "%s (%d)%s" % (root, k, ext)
+            used.add(dest.lower())
+            try:
+                n = extract(reader, e, dest)
+            except OSError:
+                continue
+            rec = {"dest": dest, "path": e["path"], "size": n, "status": e["status"], "note": e.get("note", ""),
+                   "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True)}
+            written.append(rec)
+            if on_file:
+                on_file(rec)
+    return written

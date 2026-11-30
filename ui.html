@@ -6,464 +6,631 @@
 <title>Mosaïk — récupération de fichiers</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
-/* ═══ Mosaïk — direction « Atelier Pro Moderne » : graphite chaud, cuivre, sauge ═══ */
-@font-face{font-family:"Instrument Sans";src:url("fonts/InstrumentSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url("fonts/InstrumentSans-SemiBold.woff2") format("woff2");font-weight:600 700;font-display:swap}
+/* ═══ Mosaïk 4.0 — style « Office moderne » (famille Plume) : aéré, clair, efficace ═══ */
 @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/PlusJakartaSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/PlusJakartaSans-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Plus Jakarta Sans";src:url("fonts/PlusJakartaSans-SemiBold.woff2") format("woff2");font-weight:600 700;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-SemiBold.woff2") format("woff2");font-weight:600 700;font-display:swap}
 :root{
-  color-scheme:dark;
-  --bg:#121110; --bg2:#0d0c0b; --panel:#1b1917; --panel2:#221f1c; --raise:#2a2622; --line:#302b26; --line2:#433c35;
-  --text:#ede7df; --muted:#a59b90; --faint:#7a7067;
-  --cu:#d97736; --cu-hi:#e8894a; --cu-ink:#1b0f05; --cu-soft:rgba(217,119,54,.13); --cu-line:rgba(217,119,54,.45);
-  --sage:#5ea379; --sage-soft:rgba(94,163,121,.14); --sage-line:rgba(94,163,121,.45);
-  --warn:#d9a636; --warn-soft:rgba(217,166,54,.13); --err:#d0573f; --err-soft:rgba(208,87,63,.13); --dup:#8f95cf; --info:#8b9aa6;
-  --zen:linear-gradient(180deg,rgba(255,236,214,.05),rgba(255,236,214,0) 38%);
-  --shadow:0 1px 0 rgba(255,255,255,.035) inset,0 18px 40px -28px rgba(0,0,0,.9);
-  --r:14px; --r-sm:10px;
-  --m0:#242120; --m1:#2d2925; --m2:#4b433b; --m3:#d0573f; --m4:#6f9fc9; --m5:#d9b44a; --m6:#5ea379; --m7:#c97aa0; --m8:#9a8bc9; --m9:#e8894a; --mapbg:#0d0c0b;
-  --title:"Instrument Sans","Plus Jakarta Sans",system-ui,sans-serif;
-  --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme:light){:root{
   color-scheme:light;
-  --bg:#f3efe9; --bg2:#ebe5dc; --panel:#fffdfa; --panel2:#f7f3ed; --raise:#efe9e1; --line:#e2d9ce; --line2:#cfc4b6;
-  --text:#1e1a16; --muted:#6a6058; --faint:#958a7e;
-  --cu:#b9601f; --cu-hi:#a65419; --cu-ink:#fff; --cu-soft:rgba(185,96,31,.09); --cu-line:rgba(185,96,31,.4);
-  --sage:#3f8a5e; --sage-soft:rgba(63,138,94,.1); --sage-line:rgba(63,138,94,.4);
-  --warn:#9c7208; --warn-soft:rgba(156,114,8,.09); --err:#b2402b; --err-soft:rgba(178,64,43,.08); --dup:#545ca6; --info:#5d6b77;
-  --zen:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0) 40%);
-  --shadow:0 1px 2px rgba(60,40,20,.05),0 14px 32px -24px rgba(60,40,20,.35);
-  --m0:#e9e2d8; --m1:#ddd3c6; --m2:#b8aa98; --mapbg:#f7f3ed;
-}}
+  --brand:#0E8A72; --brand-ink:#0B7360; --brand-soft:#E3F6F1; --brand-ring:rgba(14,138,114,.30); --neon:#26EFC5;
+  --side1:#0F6B5B; --side2:#0A5246; --side3:#073D34;
+  --hero:linear-gradient(135deg,#14A88B 0%,#0E8A72 50%,#0A6656 100%);
+  --bg:#F5F7F8; --panel:#FFFFFF; --panel2:#F8FAFA; --hover:#EEF2F3; --line:#E1E5E9; --line2:#CDD3D8;
+  --fg:#1E2328; --fg2:#5C6670; --fg3:#8A939B;
+  --ok:#0F7B4F; --ok-soft:#E5F5EE; --warn:#9A5B00; --warn-soft:#FFF3DD; --bad:#B4261A; --bad-soft:#FDE8E5; --info:#1F5FAD; --info-soft:#E8F0FB;
+  --sh1:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.05);
+  --sh2:0 1px 2px rgba(16,24,40,.05),0 4px 8px -2px rgba(16,24,40,.08),0 12px 24px -6px rgba(16,24,40,.10);
+  --sh3:0 2px 4px rgba(16,24,40,.06),0 12px 28px -6px rgba(16,24,40,.18);
+  --m0:#E9ECEE; --m1:#CBE5DE; --m2:#97A6B0; --m3:#D0453A; --m4:#3E83D1; --m5:#D6A520; --m6:#2E9E68; --m7:#C2508C; --m8:#7E67C9; --m9:#E07A24; --mapbg:#F8FAFA;
+  --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Plus Jakarta Sans",Roboto,Cantarell,sans-serif;
+  --title:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Plus Jakarta Sans",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,Menlo,monospace;
+  --ease:140ms cubic-bezier(.2,.7,.3,1);
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --brand:#26EFC5; --brand-ink:#5EF5D5; --brand-soft:rgba(38,239,197,.12); --brand-ring:rgba(38,239,197,.35);
+  --side1:#0F1E1B; --side2:#0B1715; --side3:#081210;
+  --hero:linear-gradient(135deg,#0F6F5E 0%,#0B5649 55%,#083F36 100%);
+  --bg:#15191C; --panel:#1F2428; --panel2:#252B30; --hover:#2C3339; --line:#343C43; --line2:#46505A;
+  --fg:#E7ECEF; --fg2:#9AA6AF; --fg3:#6F7B85;
+  --ok:#4FD39A; --ok-soft:rgba(79,211,154,.13); --warn:#F2B450; --warn-soft:rgba(242,180,80,.13); --bad:#FF7A6B; --bad-soft:rgba(255,122,107,.13); --info:#7DB4FF; --info-soft:rgba(125,180,255,.13);
+  --sh1:0 1px 2px rgba(0,0,0,.4); --sh2:0 1px 2px rgba(0,0,0,.35),0 8px 20px -6px rgba(0,0,0,.45); --sh3:0 12px 32px -8px rgba(0,0,0,.6);
+  --m0:#262C30; --m1:#1E3D37; --m2:#5A6670; --mapbg:#1A1F23;
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text)}
-body{font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
-h1,h2,h3{font-family:var(--title);font-weight:600;letter-spacing:-.012em}
-a{color:var(--cu)}
-b,strong{font-weight:600}
-code,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
-code{font-size:.88em;background:var(--raise);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
-::selection{background:var(--cu-soft)}
+html,body{margin:0;background:var(--bg);color:var(--fg)}
+body{font:14px/1.5 var(--ui);-webkit-font-smoothing:antialiased;min-height:100vh}
+h1,h2,h3{font-family:var(--title);letter-spacing:-.015em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+code,.mono{font-family:var(--mono);font-size:.9em}
+a{color:var(--brand-ink)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--brand-ring);outline-offset:2px;border-radius:8px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
-/* ── coque : barre latérale + contenu ── */
-.app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh;
-  background:linear-gradient(90deg,var(--bg2) 267px,var(--line) 267px,var(--line) 268px,var(--bg) 268px)}
-.side{position:sticky;top:0;align-self:start;height:100vh;display:flex;flex-direction:column;gap:22px;padding:22px 16px;
-  overflow:auto}
-.brand{display:flex;align-items:center;gap:11px;padding:0 6px}
-.brand img{width:38px;height:38px;border-radius:9px}
-.brand b{display:block;font:600 21px/1.1 var(--title);letter-spacing:-.02em}
-.brand b span{color:var(--cu)}
-.brand small{display:block;color:var(--faint);font-size:11.5px;margin-top:2px}
-.modes{display:flex;flex-direction:column;gap:4px}
-.modes button{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:0 10px;text-align:left;width:100%;
-  border:1px solid transparent;background:transparent;color:var(--muted);border-radius:var(--r-sm);padding:10px 10px;cursor:pointer;font:inherit}
-.modes button svg{grid-row:span 2;width:30px;height:30px;padding:6px;border-radius:8px;background:var(--panel2);color:var(--muted);stroke:currentColor;fill:none;stroke-width:1.7}
-.modes button b{font:600 14.5px var(--title);color:var(--text)}
-.modes button small{font-size:12px;color:var(--faint)}
-.modes button:hover{background:var(--panel)}
-.modes button.on{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow)}
-.modes button.on svg{background:var(--cu);color:var(--cu-ink)}
-.modes button[data-m="sanit"].on svg{background:var(--err);color:#fff}
-.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 6px}
-.side-foot .badges{display:flex;flex-wrap:wrap;gap:6px}
-.side-foot footer{color:var(--faint);font-size:11.5px;line-height:1.5}
-.side-foot footer a{color:var(--muted)}
-main{padding:30px 36px 60px;max-width:1240px;width:100%}
-.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
-.eyebrow{margin:0 0 6px;font:600 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cu)}
-.pagehead h1{margin:0;font-size:30px;line-height:1.15}
-.pagehead p.lead{margin:6px 0 0;color:var(--muted);max-width:720px}
+/* ── coque ── */
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;padding:18px 12px 14px;color:#fff;overflow:auto;
+  background:linear-gradient(180deg,var(--side1) 0%,var(--side2) 60%,var(--side3) 100%);box-shadow:1px 0 0 rgba(0,0,0,.08),6px 0 24px -12px rgba(16,24,40,.35);z-index:2}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 18px}
+.brand img{width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}
+.brand b{display:block;font:700 21px/1.1 var(--title);letter-spacing:-.02em}
+.brand b span{color:var(--neon)}
+.brand small{font-size:12px;color:rgba(255,255,255,.72)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 12px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.88);
+  font-size:14px;font-weight:500;text-align:left;position:relative;transition:background var(--ease),color var(--ease)}
+.nav button:hover{background:rgba(255,255,255,.11);color:#fff}
+.nav button.on{background:rgba(255,255,255,.18);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.nav button.on::before{content:"";position:absolute;left:-12px;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--neon)}
+.nav .sep{height:1px;margin:10px;background:rgba(255,255,255,.16)}
+.nav .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);padding:6px 12px 2px}
+.nav .live{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 8px var(--neon)}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:14px 4px 0}
+.chips-side{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+.pill.ok{background:rgba(38,239,197,.2)} .pill.warn{background:rgba(255,190,80,.25)}
+.side .row2{display:flex;gap:6px}
+.side .row2 button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-weight:500}
+.side .row2 button:hover{background:rgba(255,255,255,.18)}
 
-/* ── composants ── */
-.badge{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--sans);padding:4px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
-.badge.ok{color:var(--sage);border-color:var(--sage-line);background:var(--sage-soft)}
-.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
-.ro{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--mono);color:var(--sage);border:1px solid var(--sage-line);background:var(--sage-soft);border-radius:999px;padding:5px 9px;letter-spacing:.04em}
-.ro::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sage)}
-.step,.card{position:relative;background:var(--panel);background-image:var(--zen);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:16px}
-.step h2{margin:0 0 6px;font-size:18px;display:flex;align-items:center;gap:11px}
-.step h2 .n{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:8px;background:var(--cu-soft);border:1px solid var(--cu-line);color:var(--cu);font:600 13px var(--mono)}
-.card h3{margin:0 0 12px;font:600 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
-.hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
-.hint b{color:var(--text)}
+.main{padding:36px clamp(20px,4.5vw,64px) 64px;min-width:0}
+.main > section{max-width:1120px}
+.head h1{font-size:30px;font-weight:700}
+.head p{margin:4px 0 0;color:var(--fg2);font-size:15px}
+.head{margin-bottom:26px}
+h2.sec{font-size:13px;font-weight:600;color:var(--fg2);margin:30px 0 12px;letter-spacing:.01em}
+
+/* ── cartes & panneaux ── */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);padding:22px}
+.panel + .panel{margin-top:16px}
+.panel h3{font-size:17px;font-weight:650;margin-bottom:4px}
+.muted{color:var(--fg2)} .small{font-size:12.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--panel);color:var(--fg);font-weight:600;transition:background var(--ease),box-shadow var(--ease),border-color var(--ease),transform var(--ease)}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--brand);border-color:transparent;color:#fff;box-shadow:0 1px 2px rgba(14,138,114,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="dark"] .btn.primary{color:#04221C}
+.btn.primary:hover{filter:brightness(.94)}
+.btn.danger{background:var(--bad);border-color:transparent;color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn.big{min-height:48px;padding:0 26px;font-size:15px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-input[type=text],input[type=number],input[type=password],select{background:var(--panel2);border:1px solid var(--line2);color:var(--text);border-radius:var(--r-sm);padding:10px 12px;font:inherit;font-size:14px;min-width:0;transition:border-color .15s,box-shadow .15s}
-input[type=text]{flex:1}
-input::placeholder{color:var(--faint)}
-input:focus,select:focus{outline:none;border-color:var(--cu);box-shadow:0 0 0 3px var(--cu-soft)}
-select{cursor:pointer}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--cu);color:var(--cu-ink);border:1px solid transparent;border-radius:var(--r-sm);
-  padding:12px 22px;font:600 15px var(--title);cursor:pointer;text-decoration:none;box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 8px 20px -12px var(--cu);transition:background .15s,transform .05s}
-.btn:hover{background:var(--cu-hi)}
-.btn:active{transform:translateY(1px)}
-.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
-.btn.ghost{background:transparent;color:var(--text);border-color:var(--line2);box-shadow:none;font-size:13.5px;padding:8px 14px}
-.btn.ghost:hover{background:var(--panel2)}
-.btn.stop{background:var(--err);color:#fff;box-shadow:0 8px 20px -12px var(--err);font-size:14px;padding:10px 18px}
-.err{display:none;margin-top:12px;color:var(--err);background:var(--err-soft);border:1px solid color-mix(in srgb,var(--err) 40%,transparent);padding:11px 14px;border-radius:var(--r-sm);font-size:14px}
-.empty{color:var(--muted);text-align:center;padding:26px;border:1px dashed var(--line2);border-radius:var(--r-sm);font-size:13.5px}
+.row > .grow{flex:1;min-width:220px}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);transition:border-color var(--ease),box-shadow var(--ease)}
+textarea{min-height:90px;resize:vertical}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:500;font-size:13px;color:var(--fg2)}
+label.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer;transition:border-color var(--ease),background var(--ease)}
+label.chk:hover{border-color:var(--line2)}
+label.chk input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--brand);flex:none}
+label.chk b{display:block;font-weight:600;color:var(--fg)}
+label.chk span span{color:var(--fg2);font-size:13px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--hover);color:var(--fg2);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)} .badge.info{background:var(--info-soft);color:var(--info)}
+.badge.brand{background:var(--brand-soft);color:var(--brand-ink)}
+.alert{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bad-soft);color:var(--bad);font-weight:500}
+.alert.show{display:block}
+.alert.ok{background:var(--ok-soft);color:var(--ok)} .alert.info{background:var(--info-soft);color:var(--info)} .alert.warn{background:var(--warn-soft);color:var(--warn)}
+.empty{padding:22px;text-align:center;color:var(--fg2)}
+
+/* ── parcours en 3 étapes ── */
+.stepper{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.stepper button{flex:1;min-width:180px;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:left;box-shadow:var(--sh1);transition:border-color var(--ease),box-shadow var(--ease)}
+.stepper button .n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--hover);font-weight:700;color:var(--fg2);flex:none}
+.stepper button b{display:block;font-size:14px}
+.stepper button small{display:block;color:var(--fg2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.stepper button.on{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.stepper button.on .n{background:var(--brand);color:#fff}
+html[data-theme="dark"] .stepper button.on .n{color:#04221C}
+.stepper button.done .n{background:var(--ok-soft);color:var(--ok)}
+.stepper button:disabled{opacity:.55;cursor:not-allowed}
 
 /* disques */
-.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.dev{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .15s,background .15s}
-.dev:hover{border-color:var(--line2)}
-.dev.sel{border-color:var(--cu);background:var(--cu-soft);box-shadow:0 0 0 3px var(--cu-soft)}
-.dev .t{font-weight:600;display:flex;gap:8px;align-items:center;font-size:14.5px}
-.dev .s{color:var(--muted);font:12px var(--mono);margin-top:2px;word-break:break-all}
-.dev.part{margin-left:16px;border-style:dashed}
-.dev .warn{color:var(--warn);font-size:12px;margin-top:4px}
-.dev.blocked{opacity:.7;border-style:dashed}
-.dev.blocked:hover{opacity:.9}
-#smart .badge{margin-right:6px}
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.dev{display:flex;gap:12px;align-items:flex-start;width:100%;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:left;box-shadow:var(--sh1);transition:border-color var(--ease),box-shadow var(--ease),transform var(--ease)}
+.dev:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:var(--sh2);transform:translateY(-1px)}
+.dev.sel{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.dev.part{margin-left:0;background:var(--panel2)}
+.dev .di{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--brand-soft);color:var(--brand-ink);flex:none}
+.dev b{display:block;font-size:14px}
+.dev small{display:block;color:var(--fg2);font-size:12.5px;word-break:break-all}
+.dev .w{color:var(--warn);font-size:12px;font-weight:600;margin-top:4px}
+.dev.blocked{opacity:.7}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px;border:2px dashed var(--line2);border-radius:16px;background:var(--panel2);text-align:center;cursor:pointer;width:100%}
+.drop.over{border-color:var(--brand);background:var(--brand-soft)}
+.drop b{font-size:16px}
 
-/* choix */
-.chips{display:flex;flex-wrap:wrap;gap:7px}
-.chip{border:1px solid var(--line2);background:transparent;padding:7px 13px;border-radius:999px;cursor:pointer;user-select:none;font-size:13.5px;color:var(--muted);transition:.15s}
-.chip.on{background:var(--sage-soft);border-color:var(--sage-line);color:var(--text)}
-.presets{margin:0 0 12px;display:flex;gap:6px}
-.presets button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer;font:500 12.5px var(--sans);padding:5px 11px;border-radius:8px}
-.presets button:hover{color:var(--text);border-color:var(--line2)}
-label.check{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin:4px 0;padding:10px 12px;border-radius:var(--r-sm);border:1px solid transparent}
-label.check:hover{background:var(--panel2)}
-label.check input{margin-top:3px;accent-color:var(--cu);width:17px;height:17px;flex:none}
-label.check .hint{display:block;margin:2px 0 0}
-details{margin-top:12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2)}
-details summary{cursor:pointer;font:600 13px var(--title);padding:11px 14px;color:var(--muted);list-style:none}
-details summary::-webkit-details-marker{display:none}
-details summary::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .15s}
-details[open] summary::before{transform:rotate(90deg)}
-details .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:4px 14px 14px}
-details .grid label,.xp label{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:5px;font-weight:500}
-.drop{display:block;border:1.5px dashed var(--line2);border-radius:var(--r);padding:34px;text-align:center;cursor:pointer;transition:.15s;background:var(--panel2)}
-.drop:hover,.drop.over{border-color:var(--cu);background:var(--cu-soft)}
-.drop .big-ico{font-size:34px;display:block;margin-bottom:6px}
-.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 2px}
+/* cartes d'outils */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tool{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:left;box-shadow:var(--sh1);position:relative;
+  transition:transform var(--ease),box-shadow var(--ease),border-color var(--ease)}
+.tool:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:var(--sh2);transform:translateY(-2px)}
+.tool.sel{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.tool .ti{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:var(--brand-soft);color:var(--brand-ink);margin-bottom:6px}
+.tool .ti .ic{width:24px;height:24px}
+.tool b{font-size:16px;font-weight:650}
+.tool span.d{font-size:13px;color:var(--fg2);line-height:1.45}
+.tool .badge{position:absolute;top:14px;right:14px}
+.tool.hero{grid-column:span 2;color:#fff;border:0;background:var(--hero);box-shadow:0 2px 4px rgba(14,138,114,.25),0 16px 32px -10px rgba(14,138,114,.45);overflow:hidden}
+.tool.hero::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);pointer-events:none}
+.tool.hero .ti{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.tool.hero span.d{color:rgba(255,255,255,.88);font-size:14px}
+.tool.hero b{font-size:21px}
+.tool.hero .badge{background:rgba(255,255,255,.22);color:#fff}
+.tool.hero.sel{box-shadow:0 0 0 3px var(--brand-ring),0 16px 32px -10px rgba(14,138,114,.45)}
+.tool .caps{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;margin-top:8px;font-size:13px}
+.tool .caps i{font-style:normal;display:flex;gap:6px;align-items:center}
+.tool .caps i::before{content:"✓";display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.22);font-size:10px}
+.soon{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px dashed var(--line2);border-radius:14px;color:var(--fg2);font-size:13px}
 
-/* segment Standard / Bit-à-Bit */
-.seg{display:inline-flex;gap:3px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px}
-.seg button{background:none;border:none;color:var(--muted);font:600 13px var(--title);padding:7px 14px;border-radius:8px;cursor:pointer}
-.seg button.on{background:var(--raise);color:var(--text);box-shadow:var(--shadow)}
-.seg button.on[data-x="1"]{color:var(--cu)}
-.xp{display:none;margin-top:16px;border-top:1px dashed var(--line2);padding-top:16px}
-.xp.open{display:block}
-.xp::before{content:"Options bas niveau";display:block;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--cu);margin-bottom:12px}
-.xp .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-bottom:8px}
-.xp label.check{flex-direction:row;color:var(--text);font-size:14px;font-weight:400}
-.xp label span.mono{font-size:11.5px;color:var(--faint)}
-.cmd{font:12.5px/1.6 var(--mono);background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 13px;word-break:break-all;color:var(--text);margin-top:8px;white-space:pre-wrap}
+/* types de fichiers */
+.groups{display:grid;gap:12px}
+.grp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2)}
+.grp .gh{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:600}
+.grp .gh button{margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line2);background:var(--panel);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--fg2);transition:all var(--ease)}
+.chip.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink)}
+.link{border:0;background:none;color:var(--brand-ink);font-weight:600;padding:4px 6px;border-radius:6px}
+.link:hover{background:var(--brand-soft)}
+details.adv{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+details.adv summary{padding:12px 14px;font-weight:600;cursor:pointer;list-style:none}
+details.adv summary::before{content:"▸ ";color:var(--fg2)} details.adv[open] summary::before{content:"▾ "}
+details.adv .in{padding:0 14px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.launch{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
 
-/* progression et compteurs */
-.phase{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;background:var(--cu-soft);color:var(--cu);font:600 12.5px var(--title)}
-.phase::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.phase.bad{background:var(--err-soft);color:var(--err)}
-.phase.done{background:var(--sage-soft);color:var(--sage)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:14px}
-.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
-.kpi b{display:block;font:600 22px var(--mono);font-variant-numeric:tabular-nums}
-.kpi span{font:500 11px var(--mono);color:var(--muted);letter-spacing:.06em}
-.k-OK b{color:var(--sage)}.k-FIX b{color:var(--cu)}.k-DUP b{color:var(--dup)}.k-WARN b{color:var(--warn)}.k-ERR b{color:var(--err)}
-.top{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}
-.top .card{margin-bottom:0}
-canvas{width:100%;display:block;border-radius:var(--r-sm);image-rendering:pixelated;cursor:crosshair}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font:12px var(--mono);color:var(--muted)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.big{font:600 40px/1.05 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.bar{height:8px;border-radius:99px;background:var(--raise);overflow:hidden;margin:12px 0 10px}
-.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--cu),var(--cu-hi));border-radius:99px;transition:width .4s}
-.kv{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:6px 0;color:var(--muted);border-bottom:1px solid var(--line)}
-.kv:last-of-type{border-bottom:0}
-.kv b{color:var(--text);font:600 13.5px var(--mono);font-variant-numeric:tabular-nums;text-align:right;word-break:break-all}
-.cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.cats span{background:var(--panel2);border:1px solid var(--line);padding:4px 10px;border-radius:8px;font-size:12.5px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.tab{padding:6px 12px;border-radius:8px;cursor:pointer;background:var(--panel2);font-size:13px;border:1px solid var(--line);color:var(--muted)}
-.tab.on{border-color:var(--cu-line);background:var(--cu-soft);color:var(--text)}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:560px;overflow:auto;padding-right:4px}
-.f{background:var(--panel2);border-radius:var(--r-sm);overflow:hidden;font-size:12px;border:1px solid var(--line);cursor:default;transition:border-color .15s}
-.web .f{cursor:pointer}
-.f:hover{border-color:var(--cu)}
-.f .th{height:110px;display:grid;place-items:center;background:var(--bg2);font:600 22px var(--mono);color:var(--faint);overflow:hidden}
-.f .th img{width:100%;height:100%;object-fit:cover}
-.f .m{padding:8px 10px;color:var(--muted)}
-.f .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-family:var(--mono);font-size:11.5px}
-.st{display:inline-block;padding:1px 7px;border-radius:6px;font:600 10.5px var(--mono);margin-top:4px}
-.st.complet{background:var(--sage-soft);color:var(--sage)}
-.st.reconstruit{background:var(--cu-soft);color:var(--cu)}
-.st.partiel{background:var(--err-soft);color:var(--err)}
-.log{font:12px/1.7 var(--mono);color:var(--muted);max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
-.log .OK{color:var(--sage)}.log .FIX{color:var(--cu)}.log .DUP{color:var(--dup)}.log .WARN{color:var(--warn)}.log .ERR{color:var(--err)}.log .INFO{color:var(--info)}
-.log.dense{max-height:280px}
-.log:empty{display:none}
-.path{overflow-wrap:anywhere;font:12.5px var(--mono);background:var(--bg2);border:1px solid var(--line);padding:9px 12px;border-radius:var(--r-sm);word-break:break-all}
+/* ── progression ── */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--sh1)}
+.kpi span{display:block;font-size:12px;color:var(--fg2);font-weight:500}
+.kpi b{display:block;font:700 22px/1.25 var(--title);font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi.main b{color:var(--brand-ink)}
+.bar{height:10px;background:var(--hover);border-radius:99px;overflow:hidden;margin:14px 0 4px}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--brand),color-mix(in srgb,var(--brand) 70%,#fff));border-radius:99px;transition:width .5s}
+.phase{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.phase::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--brand);animation:pulse 1.4s infinite}
+.phase.done::before{background:var(--ok);animation:none} .phase.bad::before{background:var(--bad);animation:none} .phase.idle::before{background:var(--fg3);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.runwrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+canvas#map{width:100%;height:auto;aspect-ratio:60/40;border-radius:12px;background:var(--mapbg);display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--fg2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.log{font:12px/1.6 var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.log .OK{color:var(--ok)} .log .FIX{color:var(--brand-ink)} .log .DUP{color:var(--info)} .log .WARN{color:var(--warn)} .log .ERR{color:var(--bad)} .log .INFO{color:var(--fg2)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tab{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--fg2)}
+.tab.on{background:var(--brand);border-color:transparent;color:#fff}
+html[data-theme="dark"] .tab.on{color:#04221C}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.file{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);text-align:left;padding:0;transition:box-shadow var(--ease),border-color var(--ease)}
+.file:hover{border-color:var(--brand);box-shadow:var(--sh2)}
+.file .th{height:110px;display:grid;place-items:center;background:var(--panel2);font:700 15px var(--mono);color:var(--fg3);overflow:hidden}
+.file .th img{width:100%;height:100%;object-fit:cover}
+.file .m{padding:8px 10px;font-size:12px;color:var(--fg2)}
+.file .nm{font-weight:600;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.st{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;background:var(--hover);color:var(--fg2)}
+.st.complet,.st.intact{background:var(--ok-soft);color:var(--ok)} .st.reconstruit{background:var(--brand-soft);color:var(--brand-ink)}
+.st.partiel,.st.probable{background:var(--warn-soft);color:var(--warn)} .st.ecrase{background:var(--bad-soft);color:var(--bad)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th,table.t td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--fg2);font-weight:600;font-size:12px;background:var(--panel2)}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.verdict{display:flex;gap:16px;align-items:center;padding:18px;border-radius:14px;margin-bottom:14px}
+.verdict .big{font:700 20px var(--title)}
+.verdict.bon{background:var(--ok-soft);color:var(--ok)} .verdict.surveiller{background:var(--warn-soft);color:var(--warn)}
+.verdict.critique{background:var(--bad-soft);color:var(--bad)} .verdict.inconnu{background:var(--hover);color:var(--fg2)}
+.verdict p{margin:4px 0 0;color:var(--fg)}
+.cmd{font:12.5px/1.6 var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;word-break:break-all;margin-top:10px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:8px 14px;font-weight:600;color:var(--fg2)}
+.seg button.on{background:var(--brand);color:#fff}
+html[data-theme="dark"] .seg button.on{color:#04221C}
+.res{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.res .nm{flex:1;min-width:0} .res small{display:block;color:var(--fg2);word-break:break-all}
+.pill2{border:0;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700}
+.pill2.ok{background:var(--ok-soft);color:var(--ok)} .pill2.ko{background:var(--bad-soft);color:var(--bad)}
+.tkpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.about p{max-width:760px}
+.credits td:first-child{width:220px;color:var(--fg2)}
 
-/* recherche */
-.res{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
-.res:last-child{border-bottom:0}
-#tRes:not(:empty){border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);max-height:560px;overflow:auto}
-.res .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
-.res .nm small{color:var(--faint);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
-.pill{font:600 11px/1 var(--mono);border-radius:999px;padding:7px 11px;white-space:nowrap;border:1px solid;cursor:pointer;background:transparent;letter-spacing:.03em}
-.pill.ok{color:var(--sage);border-color:var(--sage-line);background:var(--sage-soft)}
-.pill.ok:hover{background:var(--sage);color:#0b1a10}
-.pill.ko{color:var(--err);border-color:color-mix(in srgb,var(--err) 40%,transparent);cursor:default}
+/* ── aperçu ── */
+.modal{position:fixed;inset:0;background:rgba(10,14,18,.66);display:none;align-items:center;justify-content:center;padding:28px;z-index:50}
+.modal.show{display:flex}
+.modal .box{background:var(--panel);border-radius:16px;box-shadow:var(--sh3);max-width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .bh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.modal .bh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal .bb{overflow:auto;display:grid;place-items:center;background:var(--panel2);min-height:200px}
+.modal .bb img,.modal .bb video{max-width:100%;max-height:72vh;display:block}
+.modal .bb iframe{width:min(900px,90vw);height:72vh;border:0;background:#fff}
+.modal .bf{padding:10px 16px;font-size:12px;color:var(--fg2);font-family:var(--mono);word-break:break-all}
 
-/* effacement : zone de danger */
-#sanit .step:first-child{border-color:color-mix(in srgb,var(--err) 35%,var(--line))}
-#sanit .step h2 .n{background:var(--err-soft);border-color:color-mix(in srgb,var(--err) 45%,transparent);color:var(--err)}
-#sConfirmBox{margin-top:16px;padding:16px;border:1px solid color-mix(in srgb,var(--err) 35%,var(--line));border-radius:var(--r-sm);background:var(--err-soft)}
-#sPhrase{background:var(--panel);padding:2px 7px;border-radius:6px;border:1px solid var(--line2)}
-#sMethod{margin-left:8px}
+/* ── info-bulle unique ── */
+#tipbox{position:fixed;z-index:100;max-width:320px;padding:9px 12px;border-radius:10px;background:#1E2328;color:#F2F5F4;font-size:12.5px;line-height:1.45;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity 120ms,transform 120ms;left:0;top:0}
+html[data-theme="dark"] #tipbox{background:#E7ECEF;color:#15191C}
+#tipbox.show{opacity:1;transform:none}
 
-#tip{position:fixed;pointer-events:none;background:var(--raise);border:1px solid var(--line2);padding:5px 9px;border-radius:7px;font:12px var(--mono);display:none;z-index:9;color:var(--text)}
-#run{display:none}
-.closed{display:grid;place-items:center;height:100vh;text-align:center;font-family:var(--sans)}
-.closed p{color:var(--muted)}
-
-/* ── écrans étroits : la barre latérale passe en haut ── */
-@media (max-width:980px){
-  .app{grid-template-columns:minmax(0,1fr)}
-  .app{background:var(--bg)}
-  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}
-  .brand small{display:none}
-  .modes{flex-direction:row;overflow-x:auto;flex:1 1 100%;order:3}
-  .modes button{grid-template-columns:24px auto;padding:8px 10px;white-space:nowrap;width:auto}
-  .modes button svg{width:24px;height:24px;padding:4px;grid-row:auto}
-  .modes button small{display:none}
-  .side-foot{margin:0 0 0 auto;flex-direction:row;align-items:center;padding:0}
-  .side-foot footer{display:none}
-  main{padding:22px 16px 48px}
-  .top{grid-template-columns:1fr}
-  .pagehead h1{font-size:24px}
+.closed{display:grid;place-items:center;min-height:100vh;text-align:center}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto}
+  .runwrap{grid-template-columns:1fr}
+  .tool.hero{grid-column:auto}
+  .tkpis{grid-template-columns:repeat(3,1fr)}
 }
-@media (max-width:560px){.side-foot .badges{display:none}.step,.card{padding:18px 16px}.big{font-size:32px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h.01M11 15h6"/></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3h6v6M10 5h1M13 5h1"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4H4a2 2 0 1 1 0-4h2V6h4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4"/></symbol>
+  <symbol id="i-pie" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="m7 21-4-4L14 6l6 6-9 9zM9 21h12"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M9 13h6M9 17h4M14 3v5h5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></symbol>
+</svg>
+
 <div class="app">
-<aside class="side">
-  <div class="brand"><img src="logo.svg" alt=""><div><b>Mosa<span>ïk</span></b><small>Récupérer · organiser · effacer</small></div></div>
-  <nav class="modes" id="modes">
-    <button class="on" data-m="recup"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><b>Récupérer</b><small>Fichiers effacés ou perdus</small></button>
-    <button data-m="turbo"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="17.5" cy="16.5" r="3"/><path d="m20 19 2 2"/></svg><b>Organiser &amp; rechercher</b><small>Trier, dédoublonner, indexer</small></button>
-    <button data-m="sanit" id="sanitBtn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h2M15 10l3 4M18 10l-3 4"/></svg><b>Effacer un SSD</b><small>Effacement sécurisé définitif</small></button>
+<aside class="side" aria-label="Navigation">
+  <div class="brand"><img src="logo.svg" alt="Logo Mosaïk"><div><b>Mosa<span>ï</span>k</b><small>Récupération de données</small></div></div>
+  <nav class="nav" id="nav">
+    <button data-p="home" class="on" data-tip="Accueil : choisissez un disque, puis un outil, puis lancez. Le parcours guidé en 3 étapes."><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
+    <button data-p="run" id="navRun" hidden data-tip="Suivre la tâche en cours ou revoir la dernière : progression, mosaïque du disque et fichiers retrouvés."><svg class="ic"><use href="#i-activity"/></svg>Tâche en cours<i class="live" id="navLive" hidden></i></button>
+    <div class="sep"></div>
+    <div class="lbl" id="navToolsLbl">Autres outils</div>
+    <button data-p="turbo" id="navTurbo" data-tip="Organiser & rechercher : trier des milliers de fichiers récupérés par leur vrai type, isoler les doublons et chercher instantanément."><svg class="ic"><use href="#i-sort"/></svg>Organiser &amp; rechercher</button>
+    <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée."><svg class="ic"><use href="#i-erase"/></svg>Effacement sécurisé</button>
+    <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés."><svg class="ic"><use href="#i-report"/></svg>Rapport client</button>
+    <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
-  <div class="side-foot">
-    <div class="badges"><span class="ro" title="Les sources sont toujours ouvertes en lecture seule">RO</span><span id="rootBadge" class="badge">…</span><span class="badge">v__VERSION__</span></div>
-    <button class="btn ghost" id="quit" title="Fermer Mosaïk">Quitter</button>
-    <footer>Mosaïk — logiciel libre de <a href="https://www.asblpixels.be" target="_blank" rel="noopener">Pixel's ASBL</a></footer>
+  <div class="foot">
+    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
+    <div class="row2">
+      <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
+      <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
+    </div>
   </div>
 </aside>
 
-<main>
-<div class="pagehead"><div><p class="eyebrow" id="pageEyebrow">Récupération</p><h1 id="pageTitle">Récupérez vos fichiers, même en morceaux</h1>
-  <p class="lead" id="pageLead">Mosaïk lit le disque sans jamais rien y écrire, retrouve les fichiers par leur signature et recolle ceux qui sont fragmentés.</p></div></div>
-<!-- ═══════════ PRÉPARATION ═══════════ -->
-<section id="setup">
-  <div class="step">
-    <h2><span class="n">1</span> Quel disque voulez-vous sauver ?</h2>
-    <p class="hint">Mosaïk lit le disque <b>sans jamais rien y écrire</b>. Choisissez le disque entier si la partition a été effacée ou reformatée.</p>
-    <div id="webPick" style="display:none">
-      <label class="drop" id="drop">
-        <input type="file" id="imgFile" hidden>
-        <span class="big-ico">💽</span>
-        <b>Déposez ici une image disque</b>, ou cliquez pour la choisir<br>
-        <span class="hint">.img, .dd, .raw, .bin, .iso… L'analyse se fait <b>dans votre navigateur</b> : rien n'est envoyé sur internet.</span>
+<main class="main" id="main">
+
+<!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
+<section id="p-home">
+  <div class="head"><h1>Bonjour</h1><p>Que voulez-vous faire aujourd'hui ? Mosaïk lit vos disques sans jamais rien y écrire.</p></div>
+  <div class="stepper" role="tablist" aria-label="Étapes">
+    <button class="on" id="st1" data-s="1" role="tab" data-tip="Étape 1 : choisir le disque, la clé USB, la carte mémoire ou l'image disque à analyser."><span class="n">1</span><span><b>Choisir le disque</b><small id="st1s">Aucun disque choisi</small></span></button>
+    <button id="st2" data-s="2" role="tab" disabled data-tip="Étape 2 : choisir l'outil adapté à votre situation (fichiers supprimés, disque formaté, disque qui faiblit…)."><span class="n">2</span><span><b>Choisir l'outil</b><small id="st2s">—</small></span></button>
+    <button id="st3" data-s="3" role="tab" disabled data-tip="Étape 3 : vérifier les réglages et lancer. Vous suivez ensuite la progression en direct."><span class="n">3</span><span><b>Lancer</b><small id="st3s">—</small></span></button>
+  </div>
+
+  <!-- Étape 1 -->
+  <div id="s1" class="panel">
+    <h3 id="s1title">Quel disque voulez-vous analyser ?</h3>
+    <p class="muted" id="s1lead" style="margin:2px 0 16px">Choisissez le <b>disque entier</b> si la partition a été supprimée ou reformatée. Les disques utilisés par le système sont signalés.</p>
+    <div id="webPick" hidden>
+      <label class="drop" id="drop" data-tip="Déposez ici une image disque (.img, .dd, .raw, .iso…) ou cliquez pour la choisir. Elle est lue sur votre ordinateur : rien n'est envoyé sur internet.">
+        <input type="file" id="imgFile" hidden data-tip="Choisir une image disque sur votre ordinateur.">
+        <svg class="ic" style="width:34px;height:34px"><use href="#i-file"/></svg>
+        <b>Déposez une image disque ici</b><span class="muted small">ou cliquez pour la choisir · .img .dd .raw .iso .bin</span>
       </label>
-      <p class="hint" style="margin-top:12px">ℹ️ Pour des raisons de sécurité, un site web ne peut pas lire directement un disque, une clé USB ou une carte SD.
-      Pour analyser un support branché, <a href="https://github.com/asblPixels/Mosaik#-installation" target="_blank" rel="noopener">installez Mosaïk</a> (Windows ou Linux, gratuit),
-      ou créez d'abord une image du support (par exemple <code>sudo dd if=/dev/sdX of=carte.img bs=4M status=progress</code> sous Linux).</p>
     </div>
     <div class="devs" id="devs"><div class="empty">Recherche des disques…</div></div>
-    <div class="hint" id="smart" style="margin:10px 0 0;display:none"></div>
-    <div class="row" id="imgRow" style="margin-top:12px">
-      <input type="text" id="imgPath" placeholder="… ou le chemin d'une image disque (.img, .dd, .E01, .vhd, .vmdk, .aff)">
-      <button class="btn ghost" id="refresh">↻ Actualiser</button>
+    <div class="row" id="imgRow" style="margin-top:14px">
+      <input type="text" class="grow" id="imgPath" placeholder="… ou le chemin d'une image disque : .img, .dd, .img.gz, .E01, .vhd, .vmdk" data-tip="Analyser une image disque plutôt qu'un disque branché : tapez son chemin complet. Recommandé pour un disque abîmé : faites d'abord une image avec l'outil « Image disque ».">
+      <button class="btn" id="refresh" data-tip="Relire la liste des disques, par exemple après avoir branché une clé USB ou un disque externe."><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button>
     </div>
+    <div id="healthMini" class="alert" style="display:none"></div>
   </div>
 
-  <div class="step">
-    <h2><span class="n">2</span> Que cherchez-vous ?</h2>
-    <div class="presets"><button data-p="photos">Photos seulement</button><button data-p="docs">Documents</button><button data-p="all">Tout</button></div>
-    <div class="chips" id="types"></div>
-    <label class="check" id="tskRow" style="margin-top:14px"><input type="checkbox" id="tsk" checked>
-      <span><b>Retrouver les fichiers supprimés avec leur nom et leur dossier d'origine</b> <span class="badge" id="tskBadge">…</span><br>
-      <span class="hint" id="tskHint">Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS, ISO 9660, UFS, YAFFS2. Crée aussi une chronologie (CSV).</span></span></label>
-    <label class="check"><input type="checkbox" id="carve" checked>
-      <span><b>Recherche par signature et recollage des fragments</b><br>
-      <span class="hint">Retrouve les fichiers même sans système de fichiers (disque formaté, partition effacée).</span></span></label>
+  <!-- Étape 2 -->
+  <div id="s2" hidden>
+    <div class="tools" id="tools"></div>
+    <div id="soonBox" style="margin-top:14px;display:grid;gap:8px"></div>
   </div>
 
-  <div class="step">
-    <h2><span class="n">3</span> Où ranger les fichiers retrouvés ?</h2>
-    <p class="hint">Sur un <b>autre disque</b> que celui à récupérer (clé USB, disque externe, disque de l'ordinateur…).</p>
-    <div class="row" id="outRow"><input type="text" id="out"></div>
-    <label class="check" id="cloneRow"><input type="checkbox" id="clone">
-      <span><b>Le disque est abîmé</b> (bruits, lenteurs, erreurs) : le copier d'abord vers une image.<br>
-      <span class="hint">Une seule lecture du disque, les zones illisibles sont sautées puis retentées. Il faut autant d'espace libre que la taille du disque. <span class="badge" id="ddrBadge" style="display:none">GNU ddrescue ✓</span></span></span></label>
-    <details>
-      <summary>Réglages avancés</summary>
-      <div class="grid">
-        <label><span><input type="checkbox" id="deep"> Recherche profonde</span><span>Cherche aussi entre les secteurs (plus lent, utile pour cartes mémoire anciennes).</span></label>
-        <label>Taille de cluster (octets)<input type="number" id="cluster" value="4096" step="512" min="512"></label>
-        <label>Distance max. entre fragments (clusters)<input type="number" id="gap" value="1024" min="1" max="65536"></label>
-        <label>Ignorer les fichiers plus petits que (octets)<input type="number" id="minsize" value="2048" min="0"></label>
-        <label id="hashRow">Base de hachages (NSRL, md5sum…) — facultatif<input type="text" id="hashdb" placeholder="/chemin/vers/NSRLFile.txt"></label>
+  <!-- Étape 3 -->
+  <div id="s3" hidden>
+    <!-- Récupération (complète / supprimés / profonde) -->
+    <div id="o-recup" class="panel" hidden>
+      <h3 id="oRecupTitle">Récupération</h3>
+      <p class="muted small" id="oRecupLead" style="margin:2px 0 14px"></p>
+      <div class="checks" id="methodBox">
+        <label class="chk" id="namesRow" data-tip="Lit le système de fichiers (NTFS, FAT, exFAT ; ext2/3/4 et autres avec The Sleuth Kit) pour retrouver les fichiers supprimés avec leur nom, leur dossier et leur date d'origine. Rapide : quelques minutes."><input type="checkbox" id="optNames" checked data-tip="Activer la récupération par le système de fichiers (noms et dossiers d'origine)."><span><b>Fichiers supprimés avec leur nom</b><span id="namesHint">Noms, dossiers et dates d'origine.</span></span></label>
+        <label class="chk" data-tip="Parcourt tout le disque à la recherche des signatures de fichiers (début de photo, de PDF…). Retrouve les fichiers même après un formatage, et recolle ceux qui sont fragmentés. Plus long : lit tout le disque."><input type="checkbox" id="optCarve" checked data-tip="Activer la recherche par signature sur tout le disque (carving profond)."><span><b>Recherche profonde par signature</b><span>Après un formatage ou une partition perdue ; recolle les fichiers fragmentés.</span></span></label>
+        <label class="chk" id="cloneRow" data-tip="Pour un disque qui claque, ralentit ou affiche des erreurs : Mosaïk en fait d'abord une image (zones saines d'abord, carte des secteurs) puis récupère depuis l'image. Le disque n'est lu qu'une fois. Il faut autant de place libre que la taille du disque."><input type="checkbox" id="optClone" data-tip="Copier d'abord le disque abîmé vers une image, puis récupérer depuis l'image."><span><b>Le disque est abîmé</b><span>Le copier d'abord, une seule lecture. <span class="badge ok" id="ddrBadge" hidden>GNU ddrescue ✓</span></span></span></label>
+        <label class="chk" data-tip="Ne garde qu'un exemplaire des fichiers identiques octet pour octet (empreinte SHA-256). Les doublons sont comptés mais pas enregistrés : gain de place et de temps de tri."><input type="checkbox" id="optDedup" checked data-tip="Écarter les fichiers identiques (déduplication par empreinte SHA-256)."><span><b>Écarter les doublons</b><span>Un seul exemplaire de chaque fichier identique.</span></span></label>
+        <label class="chk" id="liveRow" data-tip="Récupère aussi les fichiers encore présents (non supprimés). Utile quand Windows ou Linux n'arrive plus à ouvrir la partition mais que sa structure est lisible. Ne concerne que le moteur intégré (NTFS, FAT, exFAT)."><input type="checkbox" id="optLive" data-tip="Inclure les fichiers existants, pas seulement les supprimés."><span><b>Copier aussi les fichiers existants</b><span>Partition illisible par le système mais structure intacte.</span></span></label>
       </div>
-    </details>
-  </div>
+      <div id="typesWrap">
+        <h2 class="sec">Types de fichiers recherchés par signature</h2>
+        <div class="row" style="margin-bottom:10px">
+          <button class="link" data-preset="photos" data-tip="Ne chercher que les photos et images, y compris les photos RAW des appareils photo (CR2, NEF, ARW, DNG…). Plus rapide.">Photos seulement</button>
+          <button class="link" data-preset="docs" data-tip="Ne chercher que les documents : PDF, Word, Excel, PowerPoint (récents et 97-2003), LibreOffice, RTF, bases SQLite, mails Outlook.">Documents et mails</button>
+          <button class="link" data-preset="media" data-tip="Ne chercher que la musique et les vidéos.">Musique et vidéos</button>
+          <button class="link" data-preset="all" data-tip="Tout rechercher : tous les formats connus de Mosaïk.">Tout</button>
+        </div>
+        <div class="groups" id="types"></div>
+      </div>
+      <details class="adv" id="advBox">
+        <summary data-tip="Réglages pour techniciens. Les valeurs par défaut conviennent dans la plupart des cas." tabindex="0">Réglages avancés</summary>
+        <div class="in">
+          <label class="chk" data-tip="Cherche aussi les débuts de fichiers entre les secteurs. Utile pour les anciennes cartes mémoire et les images de disquettes. Environ deux fois plus lent."><input type="checkbox" id="deep" data-tip="Activer la recherche hors des limites de secteur."><span><b>Recherche entre les secteurs</b><span>Plus lent.</span></span></label>
+          <label class="f">Taille de cluster (octets)<input type="number" id="cluster" value="4096" step="512" min="512" data-tip="Granularité utilisée pour recoller les fichiers fragmentés. 4096 convient à NTFS, ext4 et la plupart des cartes ; 32768 pour certaines cartes SD en FAT32."></label>
+          <label class="f">Distance max. entre fragments (clusters)<input type="number" id="gap" value="1024" min="1" max="65536" data-tip="Jusqu'où chercher la suite d'un fichier coupé. Plus grand = davantage de fichiers recollés, mais analyse plus lente."></label>
+          <label class="f">Ignorer les fichiers plus petits que (octets)<input type="number" id="minsize" value="2048" min="0" data-tip="Écarte les vignettes et les miettes. Mettez 0 pour tout garder."></label>
+          <label class="f" id="hashRow">Base de hachages (NSRL, md5sum…)<input type="text" id="hashdb" placeholder="facultatif : /chemin/NSRLFile.txt" data-tip="Facultatif : liste d'empreintes de fichiers connus (logiciels, système). Ces fichiers sont signalés « connus » pour être écartés facilement."></label>
+        </div>
+      </details>
+      <div id="outBox">
+        <h2 class="sec">Où ranger les fichiers retrouvés ?</h2>
+        <input type="text" id="out" data-tip="Dossier de destination. Il doit être sur un AUTRE disque que celui analysé (clé USB, disque externe) : Mosaïk refuse d'écrire sur le disque à récupérer.">
+      </div>
+    </div>
 
-  <div class="actions">
-    <button class="btn" id="go" disabled>Lancer la récupération</button>
-    <span class="hint" id="goHint" style="margin:0">Choisissez d'abord un disque.</span>
+    <!-- Image disque -->
+    <div id="o-image" class="panel" hidden>
+      <h3>Image disque secteur par secteur</h3>
+      <p class="muted small" style="margin:2px 0 14px">Les zones saines sont lues d'abord, les zones abîmées ensuite, jamais deux fois. La carte des secteurs (.map, format ddrescue) permet de <b>reprendre après une interruption</b> : relancez avec la même source et la même destination.</p>
+      <label class="f">Dossier de destination (sur un autre disque)<input type="text" id="imgDest" data-tip="Où enregistrer l'image. Il faut autant d'espace libre que la taille du disque. Jamais sur le disque copié."></label>
+      <div class="checks" style="margin-top:12px">
+        <label class="chk" data-tip="Compresse l'image en .img.gz (gzip standard, lisible par tous les outils). Mosaïk peut ensuite récupérer directement depuis l'image compressée. Un disque à moitié vide prend beaucoup moins de place. Plus lent."><input type="checkbox" id="imgGz" data-tip="Compresser l'image en .img.gz avec index d'accès direct."><span><b>Compresser l'image (.img.gz)</b><span>Gain de place ; lisible par gunzip et par Mosaïk.</span></span></label>
+        <label class="chk" data-tip="Relit l'image terminée et compare son empreinte SHA-256 à celle calculée pendant la copie. Garantit que l'image est fidèle à ce qui a été lu."><input type="checkbox" id="imgVerify" checked data-tip="Vérifier l'image par son empreinte SHA-256."><span><b>Vérifier l'image</b><span>Empreinte SHA-256 relue et comparée.</span></span></label>
+      </div>
+    </div>
+
+    <!-- Partitions -->
+    <div id="o-parts" class="panel" hidden>
+      <h3>Partitions : analyse et réparation</h3>
+      <p class="muted small" style="margin:2px 0 14px">Lit la table (MBR ou GPT), contrôle sa cohérence et retrouve les partitions perdues. Une réparation n'est <b>jamais</b> écrite sur le disque : elle s'applique à une copie (image) ou s'exporte en fichiers.</p>
+      <div class="row">
+        <button class="btn primary" id="pAnalyze" data-tip="Lit la table de partitions actuelle et signale les anomalies (CRC, copie de secours GPT, chevauchements, dépassements). Lecture seule, quelques secondes."><svg class="ic"><use href="#i-pie"/></svg>Analyser la table</button>
+        <div class="seg" id="pDepth" role="group" aria-label="Profondeur de recherche">
+          <button class="on" data-d="0" data-tip="Recherche rapide : examine les positions habituelles des partitions (alignement 1 Mio et 63 secteurs) et les copies de secours. Quelques secondes à quelques minutes.">Rapide</button>
+          <button data-d="1" data-tip="Recherche profonde : examine chaque secteur du disque. Retrouve les partitions créées par d'anciens outils. Lit tout le disque.">Profonde</button>
+        </div>
+        <button class="btn" id="pScan" data-tip="Recherche les partitions perdues (NTFS, FAT, exFAT, ext2/3/4) par leurs secteurs de démarrage et leurs copies de secours, avec suivi de la progression."><svg class="ic"><use href="#i-search"/></svg>Rechercher les partitions perdues</button>
+      </div>
+      <div id="pOut" style="margin-top:16px"></div>
+      <div class="alert" id="pErr"></div>
+    </div>
+
+    <!-- Santé -->
+    <div id="o-health" class="panel" hidden>
+      <h3>Santé du disque</h3>
+      <p class="muted small" style="margin:2px 0 14px">Mosaïk lit les compteurs internes du disque (SMART) et vous explique simplement ce qu'ils signifient. Rien n'est écrit.</p>
+      <button class="btn primary" id="hRead" data-tip="Lire la santé du disque choisi. Avec smartmontools (smartctl) le diagnostic est complet ; sous Windows, Mosaïk utilise aussi les compteurs du système."><svg class="ic"><use href="#i-heart"/></svg>Lire la santé du disque</button>
+      <div id="hOut" style="margin-top:16px"></div>
+    </div>
+
+    <div class="launch" id="launchBar">
+      <button class="btn ghost" id="back3" data-tip="Revenir au choix de l'outil.">← Changer d'outil</button>
+      <button class="btn primary big" id="go" disabled data-tip="Lancer l'outil choisi sur ce disque. Le disque source est ouvert en lecture seule : rien n'y est écrit."><svg class="ic"><use href="#i-play"/></svg><span id="goLbl">Lancer</span></button>
+      <span class="muted small" id="goHint"></span>
+    </div>
+    <div class="alert" id="err"></div>
   </div>
-  <div class="err" id="err"></div>
 </section>
 
-<!-- ═══════════ ANALYSE ═══════════ -->
-<section id="run">
-  <div class="top">
-    <div class="card">
-      <h3>La mosaïque du disque</h3>
-      <canvas id="map" width="960" height="400"></canvas>
-      <div class="legend">
-        <span><i style="background:var(--m0)"></i>Pas encore lu</span>
-        <span><i style="background:var(--m1)"></i>Vide</span>
-        <span><i style="background:var(--m2)"></i>Données</span>
-        <span><i style="background:var(--m4)"></i>Images</span>
-        <span><i style="background:var(--m5)"></i>Documents</span>
-        <span><i style="background:var(--m6)"></i>Audio</span>
-        <span><i style="background:var(--m7)"></i>Vidéos</span>
-        <span><i style="background:var(--m8)"></i>Archives</span>
-        <span><i style="background:var(--m9)"></i>Fichier recollé</span>
-        <span><i style="background:var(--m3)"></i>Zone illisible</span>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Progression</h3>
+<!-- ═══════════ PROGRESSION ═══════════ -->
+<section id="p-run" hidden>
+  <div class="head"><h1 id="runTitle">Récupération en cours</h1><p id="runSrc" class="mono small"></p></div>
+  <div class="panel" style="margin-bottom:16px">
+    <div class="row" style="justify-content:space-between">
       <span class="phase" id="phase">…</span>
-      <div class="big" id="pct" style="margin-top:8px">0 %</div>
-      <div class="bar"><div id="barIn"></div></div>
-      <div class="kv"><span>Lu</span><b id="done">–</b></div>
-      <div class="kv"><span>Vitesse</span><b id="speed">–</b></div>
-      <div class="kv"><span>Temps restant</span><b id="eta">–</b></div>
-      <div class="kv"><span>Fichiers retrouvés</span><b id="nfiles">0</b></div>
-      <div class="kv"><span>Secteurs illisibles</span><b id="nbad">0</b></div>
-      <div class="cats" id="cats"></div>
-      <div class="row" style="margin-top:14px">
-        <button class="btn stop" id="stop">■ Arrêter</button>
-        <button class="btn ghost" id="again" style="display:none">Nouvelle récupération</button>
+      <div class="row">
+        <button class="btn danger" id="stop" data-tip="Arrêter proprement. Les fichiers déjà récupérés sont gardés ; une image disque interrompue pourra reprendre où elle s'est arrêtée."><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
+        <button class="btn" id="again" hidden data-tip="Revenir à l'accueil pour lancer une autre tâche.">Nouvelle tâche</button>
+        <button class="btn" id="toReport" hidden data-tip="Préparer le rapport client de cette session (HTML imprimable en PDF).">Rapport client</button>
       </div>
     </div>
+    <div class="bar"><div id="barIn"></div></div>
+    <div class="row muted small" style="justify-content:space-between"><span id="done">–</span><span id="pct">0 %</span></div>
   </div>
-
-  <div class="card" style="margin-top:18px">
-    <h3>Fichiers retrouvés</h3>
-    <div class="row"><div class="path" id="outPath" style="flex:1"></div><button class="btn ghost" id="zipAll" style="display:none">⬇ Tout télécharger (.zip)</button></div>
-    <div class="tabs" id="tabs" style="margin-top:12px"></div>
-    <div class="gallery" id="gallery"><div class="empty">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
+  <div class="kpis">
+    <div class="kpi main"><span>Vitesse</span><b id="speed">–</b></div>
+    <div class="kpi"><span>Temps restant</span><b id="eta">–</b></div>
+    <div class="kpi"><span>Fichiers trouvés</span><b id="nfiles">0</b></div>
+    <div class="kpi"><span>Doublons écartés</span><b id="ndups">0</b></div>
+    <div class="kpi"><span>Secteurs illisibles</span><b id="nbad">0</b></div>
   </div>
-
-  <div class="card" style="margin-top:18px">
-    <h3>Journal</h3>
-    <div class="log" id="log"></div>
-  </div>
-</section>
-
-<!-- ═══════════ EFFACEMENT SÉCURISÉ ═══════════ -->
-<section id="sanit" style="display:none">
-  <div class="step">
-    <h2><span class="n">1</span> Choisissez le disque à effacer</h2>
-    <p class="hint">Pour donner, vendre ou recycler un disque : Mosaïk utilise les commandes d'effacement <b>intégrées au contrôleur</b>
-      (NVMe sanitize, ATA sanitize / Secure Erase), seules capables d'atteindre toutes les cellules d'un SSD. Un simple formatage
-      ou écrasement ne suffit pas. <b>Les données effacées ne pourront plus jamais être récupérées, ni par Mosaïk ni par personne.</b></p>
-    <p class="hint">Garde-fous : disque entier uniquement, jamais le disque système, aucun volume monté, plan préalable, phrase de
-      confirmation avec le numéro de série, vérification par échantillons et <b>certificat d'effacement</b>.</p>
-    <div class="devs" id="sDevs"><div class="empty">Recherche des disques…</div></div>
-    <div class="row" style="margin-top:12px"><button class="btn ghost" id="sRefresh">↻ Actualiser</button></div>
-    <div class="err" id="sErr"></div>
-  </div>
-  <div class="step" id="sPlanBox" style="display:none">
-    <h2><span class="n">2</span> Plan d'effacement</h2>
-    <div class="kv"><span>Disque</span><b id="sDev"></b></div>
-    <div class="kv"><span>Modèle</span><b id="sModel"></b></div>
-    <div class="kv"><span>N° de série</span><b class="mono" id="sSerial"></b></div>
-    <div class="kv"><span>Capacité</span><b id="sSize"></b></div>
-    <label style="display:block;margin-top:10px">Méthode<select id="sMethod"></select></label>
-    <div class="hint" id="sGuar" style="margin-top:6px"></div>
-    <div class="cmd" id="sCmds"></div>
-    <div class="hint" id="sNotes" style="margin-top:8px"></div>
-    <div class="err" id="sProblems"></div>
-    <div id="sConfirmBox">
-      <label class="check"><input type="checkbox" id="sAck"><span><b>Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
-      <p class="hint" style="margin:6px 0">Pour confirmer, tapez exactement : <b class="mono" id="sPhrase"></b></p>
-      <div class="row"><input type="text" id="sConfirm" class="mono" autocomplete="off" spellcheck="false">
-        <button class="btn stop" id="sGo" disabled>Effacer définitivement</button></div>
-      <p class="hint" style="margin-top:6px">Une erreur de saisie annule le plan : il faudra relancer l'analyse.</p>
+  <div id="resultBox"></div>
+  <div class="runwrap">
+    <div class="panel">
+      <h3>Mosaïque du disque</h3>
+      <p class="muted small" style="margin:2px 0 10px">Chaque case est une portion du disque ; survolez-la pour la détailler.</p>
+      <canvas id="map" width="960" height="640" tabindex="0" data-tip="Mosaïque du disque : chaque case représente une portion du disque et se colore selon ce qui y est trouvé. Survolez une case pour voir sa position et son contenu." aria-label="Mosaïque du disque"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="panel">
+      <h3>Journal</h3>
+      <p class="muted small" style="margin:2px 0 10px">Une ligne par événement : OK, FIX (recollé), DUP (doublon), WARN, ERR.</p>
+      <div class="log" id="log" tabindex="0" data-tip="Journal détaillé de la tâche, en direct. À joindre à un signalement de problème (il ne contient aucun fichier personnel)."></div>
+      <div id="cats" class="row small" style="margin-top:10px"></div>
     </div>
   </div>
-  <div class="step" id="sRunBox" style="display:none">
-    <h2><span class="n">3</span> Effacement et vérification</h2>
-    <span class="phase" id="sPhase">…</span>
-    <div class="hint mono" id="sResult" style="margin-top:10px;white-space:pre-wrap"></div>
+  <div class="panel" style="margin-top:16px" id="filesPanel">
+    <div class="row" style="justify-content:space-between">
+      <h3>Fichiers retrouvés</h3>
+      <div class="row">
+        <span class="muted small mono" id="outPath"></span>
+        <button class="btn" id="zipAll" hidden data-tip="Télécharger tous les fichiers retrouvés en une seule archive .zip, avec le rapport.">Tout télécharger (.zip)</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="gallery" id="gallery"><div class="empty">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
   </div>
 </section>
 
 <!-- ═══════════ ORGANISER & RECHERCHER ═══════════ -->
-<section id="turbo" style="display:none">
-  <div class="step">
-    <div class="row" style="justify-content:space-between">
-      <h2><span class="n">1</span> Source à remettre en ordre</h2>
-      <div class="row"><span class="ro" title="Toutes les sources sont ouvertes en lecture seule">LECTURE SEULE</span>
-      <div class="seg" id="tMode"><button class="on" data-x="0">Standard</button><button data-x="1">Bit-à-Bit</button></div></div>
-    </div>
-    <p class="hint">Un dossier de fichiers récupérés (f123456.doc, .bin, sans extension…), un disque, une partition, une image (.img, .dd, .iso), un volume chiffré ou un partage réseau (smb://, nfs://, sftp://).</p>
-    <div class="row"><input type="text" id="tSrc" placeholder="/chemin/du/dossier  ·  /dev/sdb1  ·  image.img  ·  smb://serveur/partage"></div>
-    <div class="row" style="margin-top:10px"><input type="text" id="tKey" placeholder="Phrase secrète si le volume est chiffré (LUKS, BitLocker, VeraCrypt) — facultatif" autocomplete="off"></div>
-    <div class="xp" id="tXp">
-      <div class="grid">
-        <label>Taille de secteur<select id="tSector"><option>512</option><option>4096</option><option>65536</option></select></label>
-        <label>Offset de début<input type="text" id="tOff0" class="mono" value="0"><span class="mono" id="tOff0v"></span></label>
-        <label>Offset de fin (vide = fin du support)<input type="text" id="tOff1" class="mono" placeholder="ex. 0x1F400000 ou 2G"><span class="mono" id="tOff1v"></span></label>
-        <label>Essais par secteur illisible<input type="number" id="tRetries" value="1" min="0" max="20"></label>
-        <label>Fichier .map de reprise (format ddrescue)<input type="text" id="tMap" class="mono" placeholder="laisser vide = automatique"></label>
-        <label>Tâches parallèles (vide = auto)<input type="number" id="tWorkers" min="1" max="64" placeholder="auto"></label>
+<section id="p-turbo" hidden>
+  <div class="head"><h1>Organiser &amp; rechercher</h1><p>Du chaos à une arborescence propre : type réel identifié par le contenu, extensions corrigées, doublons isolés, recherche instantanée.</p></div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h3>1. Source</h3>
+      <div class="seg" id="tMode" role="group" aria-label="Mode">
+        <button class="on" data-x="0" data-tip="Mode standard : réglages automatiques, convient dans la plupart des cas.">Standard</button>
+        <button data-x="1" data-tip="Mode Bit-à-Bit (expert) : taille de secteur, plages d'octets, essais, fichier .map de reprise, vérification du système de fichiers.">Bit-à-Bit</button>
+      </div></div>
+    <p class="muted small">Dossier de fichiers récupérés, disque, partition, image, volume chiffré ou partage réseau. Tout est ouvert en <b>lecture seule</b>.</p>
+    <input type="text" id="tSrc" placeholder="/chemin/du/dossier  ·  /dev/sdb1  ·  image.img  ·  smb://serveur/partage" data-tip="Ce qu'il faut trier : le plus souvent le dossier où Mosaïk (ou PhotoRec) a déposé des milliers de fichiers. Un disque, une image ou un partage réseau fonctionne aussi.">
+    <input type="text" id="tKey" style="margin-top:10px" placeholder="Phrase secrète si le volume est chiffré (LUKS, BitLocker, VeraCrypt) — facultatif" autocomplete="off" data-tip="Seulement pour un volume chiffré. La phrase n'est jamais enregistrée ni affichée ; le volume est ouvert en lecture seule.">
+    <div id="tXp" hidden style="margin-top:14px">
+      <div class="grid2">
+        <label class="f">Taille de secteur<select id="tSector" data-tip="Taille d'un secteur du support : 512 (classique), 4096 (disques récents « 4Kn ») ou 65536 (lecture par gros blocs)."><option>512</option><option>4096</option><option>65536</option></select></label>
+        <label class="f">Offset de début<input type="text" id="tOff0" class="mono" value="0" data-tip="Position de départ de la lecture, en octets : décimal (128000), hexadécimal (0x1F400) ou avec unité (4k, 1M, 2G)."><span class="mono small" id="tOff0v"></span></label>
+        <label class="f">Offset de fin (vide = fin du support)<input type="text" id="tOff1" class="mono" placeholder="ex. 0x1F400000 ou 2G" data-tip="Position de fin de la lecture. Laissez vide pour lire jusqu'au bout."><span class="mono small" id="tOff1v"></span></label>
+        <label class="f">Essais par secteur illisible<input type="number" id="tRetries" value="1" min="0" max="20" data-tip="Nombre de nouvelles tentatives sur un secteur illisible. Plus d'essais = plus de chances, mais plus d'usure pour un disque mourant."></label>
+        <label class="f">Fichier .map de reprise (format ddrescue)<input type="text" id="tMap" class="mono" placeholder="laisser vide = automatique" data-tip="Carte des secteurs déjà lus : permet de reprendre une lecture interrompue. Compatible GNU ddrescue."></label>
+        <label class="f">Tâches parallèles (vide = auto)<input type="number" id="tWorkers" min="1" max="64" placeholder="auto" data-tip="Nombre de fichiers traités en même temps. Automatique : selon le processeur et le support (moins sur disque mécanique et clé USB)."></label>
       </div>
-      <label class="check"><input type="checkbox" id="tSectors"><span><b>Forcer la lecture secteur par secteur</b> puis la recherche par signature (support illisible ou système de fichiers détruit)</span></label>
-      <label class="check"><input type="checkbox" id="tRetryBad"><span><b>Relancer uniquement les zones HS (-)</b> du fichier .map</span></label>
-      <label class="check"><input type="checkbox" id="tCarve" checked><span>Recherche par signature et recollage des fragments</span></label>
-      <label class="check"><input type="checkbox" id="tCheck"><span>Vérifier le système de fichiers (sans rien modifier)</span></label>
-      <label class="check"><input type="checkbox" id="tRepair"><span>Réparer — <b>uniquement sur une image</b>, jamais sur un disque</span></label>
-      <label class="check"><input type="checkbox" id="tDeleted" checked><span>Inclure les fichiers supprimés (extraction The Sleuth Kit)</span></label>
-      <div class="hint" style="margin:10px 0 0">Commande équivalente :</div>
+      <div class="checks" style="margin-top:12px">
+        <label class="chk" data-tip="Lit le support secteur par secteur puis cherche les fichiers par signature, sans passer par le système de fichiers. Pour un support illisible ou formaté."><input type="checkbox" id="tSectors" data-tip="Forcer la lecture secteur par secteur."><span><b>Forcer la lecture secteur par secteur</b><span>Support illisible ou système de fichiers détruit.</span></span></label>
+        <label class="chk" data-tip="Relit uniquement les zones marquées illisibles (-) dans le fichier .map, pour gratter les derniers secteurs."><input type="checkbox" id="tRetryBad" data-tip="Relancer uniquement les zones illisibles du .map."><span><b>Relancer uniquement les zones HS</b><span>D'après le fichier .map.</span></span></label>
+        <label class="chk" data-tip="Recherche par signature et recollage des fragments sur les zones lues secteur par secteur."><input type="checkbox" id="tCarve" checked data-tip="Activer la recherche par signature."><span><b>Recherche par signature</b><span>Et recollage des fragments.</span></span></label>
+        <label class="chk" data-tip="Vérifie le système de fichiers sans rien modifier (fsck en lecture seule)."><input type="checkbox" id="tCheck" data-tip="Vérifier le système de fichiers sans le modifier."><span><b>Vérifier le système de fichiers</b><span>Sans rien modifier.</span></span></label>
+        <label class="chk" data-tip="Répare le système de fichiers. Refusé sur un disque : uniquement sur une IMAGE (copie), jamais sur l'original."><input type="checkbox" id="tRepair" data-tip="Réparer le système de fichiers (sur une image uniquement)."><span><b>Réparer</b><span>Uniquement sur une image, jamais sur un disque.</span></span></label>
+        <label class="chk" data-tip="Extrait aussi les fichiers supprimés encore présents dans le système de fichiers (The Sleuth Kit)."><input type="checkbox" id="tDeleted" checked data-tip="Inclure les fichiers supprimés."><span><b>Inclure les fichiers supprimés</b><span>Extraction The Sleuth Kit.</span></span></label>
+      </div>
       <div class="cmd" id="tCmd"></div>
     </div>
   </div>
-  <div class="step">
-    <h2><span class="n">2</span> Tri &amp; indexation</h2>
-    <p class="hint">Chaque fichier est identifié par son contenu réel, renommé avec la bonne extension, rangé par catégorie ; les copies identiques vont dans <b>_Doublons</b>.</p>
-    <div class="row"><input type="text" id="tDest" placeholder="Dossier de destination (sur un autre disque)"></div>
-    <label class="check"><input type="checkbox" id="tMove"><span>Déplacer au lieu de copier (dossier source uniquement)</span></label>
-    <div class="row" style="margin-top:12px"><button class="btn" id="tGo">Lancer le tri</button><button class="btn stop" id="tStop" style="display:none">■ Arrêter</button>
-      <span class="phase" id="tPhase">En attente</span><span class="hint mono" id="tCount" style="margin:0"></span></div>
-    <div class="kpis" id="tKpis"></div>
-    <div class="err" id="tErr"></div>
-    <div class="log dense" id="tLog" style="margin-top:12px"></div>
+  <div class="panel">
+    <h3>2. Tri &amp; indexation</h3>
+    <input type="text" id="tDest" style="margin-top:10px" placeholder="Dossier de destination (sur un autre disque)" data-tip="Où créer l'arborescence triée (Catégorie/extension) et l'index de recherche. Sur un autre disque que la source.">
+    <label class="chk" style="margin-top:10px" data-tip="Déplace les fichiers au lieu de les copier (instantané sur le même disque). Possible seulement quand la source est un dossier."><input type="checkbox" id="tMove" data-tip="Déplacer au lieu de copier."><span><b>Déplacer au lieu de copier</b><span>Dossier source uniquement.</span></span></label>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="tGo" data-tip="Lancer le tri : identification du vrai type, correction des extensions, isolement des doublons, index SQLite et rapport.">Lancer le tri</button>
+      <button class="btn danger" id="tStop" hidden data-tip="Arrêter le tri. Ce qui est déjà rangé est conservé.">Arrêter</button>
+      <span class="phase idle" id="tPhase">En attente</span><span class="muted small mono" id="tCount"></span>
+    </div>
+    <div class="tkpis" id="tKpis"></div>
+    <div class="alert" id="tErr"></div>
+    <div class="log" id="tLog" style="margin-top:12px" tabindex="0" data-tip="Journal du tri : une ligne par fichier traité ou par événement."></div>
   </div>
-  <div class="step">
-    <h2><span class="n">3</span> Recherche &amp; rapport</h2>
-    <div class="row"><input type="text" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M"><a class="btn ghost" id="tReport" href="#" target="_blank" style="display:none">📄 Rapport</a></div>
+  <div class="panel">
+    <h3>3. Recherche &amp; rapport</h3>
+    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M" data-tip="Recherche instantanée dans l'index : plusieurs mots, ext:pdf, cat:Images, taille >10M ou <500K.">
+      <a class="btn" id="tReport" href="#" target="_blank" hidden data-tip="Ouvrir le rapport HTML du tri dans un nouvel onglet.">Rapport du tri</a></div>
     <div id="tRes" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ═══════════ EFFACEMENT SÉCURISÉ ═══════════ -->
+<section id="p-sanit" hidden>
+  <div class="head"><h1>Effacement sécurisé</h1><p>Avant de donner, vendre ou recycler un disque : les commandes du contrôleur effacent toutes les cellules, avec vérification et certificat.</p></div>
+  <div class="panel">
+    <h3>Quel disque effacer ?</h3>
+    <div class="alert warn show" style="margin:10px 0 16px">Opération <b>définitive et irréversible</b>. Le disque système, les volumes montés et les disques utilisés par Mosaïk sont refusés.</div>
+    <div class="devs" id="sDevs"><div class="empty">Recherche des disques…</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="sRefresh" data-tip="Relire la liste des disques."><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button></div>
+    <div class="alert" id="sErr"></div>
+  </div>
+  <div class="panel" id="sPlanBox" hidden>
+    <h3>Plan d'effacement</h3>
+    <table class="t" style="margin-top:10px">
+      <tr><th>Disque</th><td id="sDev"></td></tr><tr><th>Modèle</th><td id="sModel"></td></tr>
+      <tr><th>N° de série</th><td class="mono" id="sSerial"></td></tr><tr><th>Capacité</th><td id="sSize"></td></tr>
+    </table>
+    <label class="f" style="margin-top:12px">Méthode<select id="sMethod" data-tip="Méthode d'effacement proposée par le disque. La première est la plus sûre (effacement cryptographique ou par blocs du contrôleur)."></select></label>
+    <p class="muted small" id="sGuar"></p>
+    <div class="cmd" id="sCmds"></div>
+    <p class="muted small" id="sNotes"></p>
+    <div class="alert" id="sProblems"></div>
+    <div id="sConfirmBox" style="margin-top:12px">
+      <label class="chk" data-tip="Confirmation 1 sur 3 : cochez pour reconnaître que toutes les données du disque seront détruites."><input type="checkbox" id="sAck" data-tip="Je comprends que l'effacement est définitif."><span><b>Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
+      <p class="small" style="margin:10px 0 6px">Pour confirmer, tapez exactement : <b class="mono" id="sPhrase"></b></p>
+      <div class="row"><input type="text" id="sConfirm" class="mono grow" autocomplete="off" spellcheck="false" data-tip="Confirmation 2 sur 3 : recopiez la phrase avec le numéro de série du disque. Elle garantit que vous effacez le bon disque.">
+        <button class="btn danger" id="sGo" disabled data-tip="Confirmation 3 sur 3 : lance l'effacement définitif après une dernière question. Ne débranchez pas le disque pendant l'opération.">Effacer définitivement</button></div>
+    </div>
+  </div>
+  <div class="panel" id="sRunBox" hidden>
+    <h3>Effacement</h3>
+    <span class="phase" id="sPhase">…</span>
+    <div class="cmd" id="sResult"></div>
+  </div>
+</section>
+
+<!-- ═══════════ RAPPORT CLIENT ═══════════ -->
+<section id="p-report" hidden>
+  <div class="head"><h1>Rapport client</h1><p>Une page claire, imprimable en PDF, qui résume ce que Mosaïk a fait pendant cette session.</p></div>
+  <div class="panel">
+    <div class="grid2">
+      <label class="f">Client<input type="text" id="rClient" placeholder="Nom du client (facultatif)" data-tip="Nom affiché en tête du rapport. Facultatif ; n'est enregistré que dans le rapport."></label>
+      <label class="f">Réalisé par<input type="text" id="rTech" placeholder="Technicien ou atelier (facultatif)" data-tip="Votre nom ou celui de votre atelier, affiché dans le rapport."></label>
+    </div>
+    <label class="f" style="margin-top:12px">Remarques<textarea id="rNotes" placeholder="État du disque à la réception, conseils donnés…" data-tip="Texte libre ajouté à la fin du rapport : état du support, conseils, suites à donner."></textarea></label>
+    <div class="checks" style="margin-top:12px">
+      <label class="chk" data-tip="Inclure la dernière lecture de santé du disque (SMART), avec les explications."><input type="checkbox" id="rHealth" checked data-tip="Inclure la santé du disque."><span><b>Santé du disque</b><span id="rHealthS">non lue pendant cette session</span></span></label>
+      <label class="chk" data-tip="Inclure la dernière analyse de partitions."><input type="checkbox" id="rParts" checked data-tip="Inclure l'analyse des partitions."><span><b>Partitions</b><span id="rPartsS">non analysées</span></span></label>
+      <label class="chk" data-tip="Inclure la dernière image disque : tailles, zones illisibles, empreintes SHA-256 et MD5, vérification."><input type="checkbox" id="rImage" checked data-tip="Inclure l'image disque et ses empreintes."><span><b>Image disque</b><span id="rImageS">aucune image</span></span></label>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn primary" id="rGo" data-tip="Créer le rapport (HTML autonome) et l'ouvrir. Utilisez « Imprimer » dans la page pour l'enregistrer en PDF."><svg class="ic"><use href="#i-report"/></svg>Créer le rapport</button>
+      <span class="muted small mono" id="rPath"></span>
+    </div>
+    <div class="alert" id="rErr"></div>
+  </div>
+</section>
+
+<!-- ═══════════ À PROPOS ═══════════ -->
+<section id="p-about" hidden class="about">
+  <div class="head"><h1>À propos de Mosaïk</h1><p>Logiciel libre et gratuit de récupération de données, sous licence MIT.</p></div>
+  <div class="panel">
+    <p>Mosaïk retrouve les photos, documents, musiques et vidéos effacés ou perdus sur un disque dur, un SSD, une clé USB ou une carte mémoire, <b>même lorsqu'ils sont fragmentés</b>. Il réunit dans un seul outil ce que l'on fait d'habitude avec plusieurs logiciels : recherche par signature, fichiers supprimés avec leur nom, analyse et réparation des partitions, image disque des supports abîmés, santé SMART, effacement sécurisé et rapport client.</p>
+    <table class="t credits" style="margin-top:14px">
+      <tr><td>Idée originale</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td>Participation au projet</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td>Bêta-test</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td>Développement et maintenance</td><td>Pixel's ASBL (asblPixels)</td></tr>
+      <tr><td>Licence</td><td>MIT — libre d'utilisation, de modification et de diffusion</td></tr>
+    </table>
+  </div>
+  <div class="panel">
+    <h3>Pour maximiser les chances</h3>
+    <ul class="muted">
+      <li>N'utilisez plus le disque concerné : chaque écriture peut écraser vos fichiers.</li>
+      <li>Récupérez toujours vers un <b>autre disque</b> (Mosaïk le refuse de toute façon).</li>
+      <li>Disque qui claque, ralentit ou affiche des erreurs : commencez par l'<b>image disque</b>.</li>
+      <li>SSD : la commande TRIM efface souvent définitivement les fichiers supprimés ; agissez vite.</li>
+    </ul>
   </div>
 </section>
 </main>
 </div>
-<div id="tip"></div>
+
+<div class="modal" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName">
+  <div class="box">
+    <div class="bh"><b id="vName"></b>
+      <a class="btn" id="vOpen" target="_blank" rel="noopener" data-tip="Ouvrir le fichier dans un nouvel onglet ou le télécharger.">Ouvrir</a>
+      <button class="btn ghost" id="vClose" data-tip="Fermer l'aperçu (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="bb" id="vBody"></div>
+    <div class="bf" id="vMeta"></div>
+  </div>
+</div>
+<div id="tipbox" role="tooltip"></div>
 
 <script>
 const TOKEN = "__TOKEN__";
@@ -471,225 +638,524 @@ const $ = id => document.getElementById(id);
 const WEB = !!window.MosaikWeb;
 const api = (p, body) => WEB ? window.MosaikWeb.api(p, body) : fetch(p, body ? {method:"POST", headers:{"X-Mosaik-Token":TOKEN,"Content-Type":"application/json"}, body:JSON.stringify(body)}
                                       : {headers:{"X-Mosaik-Token":TOKEN}}).then(r => r.json().then(j => (r.ok ? j : Promise.reject(j))));
-const human = n => { const u=["o","Ko","Mo","Go","To"]; let i=0; while(n>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(1):n)+" "+u[i]; };
-const dur = s => { s=Math.round(s); if(!s) return "–"; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h? h+" h "+m+" min" : m? m+" min "+(s%60)+" s" : s+" s"; };
-const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const human = n => { n = +n || 0; const u=["o","Ko","Mo","Go","To"]; let i=0; while(Math.abs(n)>=1024&&i<4){n/=1024;i++} return (i?n.toFixed(1).replace(".",","):n)+" "+u[i]; };
+const dur = s => { s=Math.round(s); if(!s || s < 0) return "–"; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h? h+" h "+m+" min" : m? m+" min "+(s%60)+" s" : s+" s"; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const show = (el, on) => { (typeof el === "string" ? $(el) : el).hidden = !on; };
+function alertBox(id, msg, kind){ const e = $(id); e.className = "alert" + (msg ? " show" : "") + (kind ? " " + kind : ""); e.textContent = msg || ""; e.style.display = ""; }
 
-let source = "", families = {}, info = {};
-const PRESETS = {photos:["jpg","png","gif","bmp","mp4"], docs:["pdf","zip","sqlite"], all:null};
+/* ═══════════ Info-bulle unique, accessible (survol et focus clavier, ~400 ms, jamais hors écran) ═══════════ */
+const Tip = (() => {
+  const box = $("tipbox"); let timer = null, owner = null;
+  function place(x, y, r){
+    const m = 10, bw = box.offsetWidth, bh = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let left, top;
+    if(r){ left = r.left + r.width / 2 - bw / 2; top = r.bottom + 8; if(top + bh > vh - m) top = r.top - bh - 8; }
+    else { left = x + 14; top = y + 16; if(left + bw > vw - m) left = x - bw - 14; if(top + bh > vh - m) top = y - bh - 14; }
+    box.style.left = Math.max(m, Math.min(left, vw - bw - m)) + "px";
+    box.style.top = Math.max(m, Math.min(top, vh - bh - m)) + "px";
+  }
+  function open(el, text, pos){
+    owner = el; box.textContent = text; box.classList.add("show");
+    if(el){ el.setAttribute("aria-describedby", "tipbox"); }
+    place(pos && pos.x, pos && pos.y, pos ? null : el.getBoundingClientRect());
+  }
+  function hide(){ clearTimeout(timer); timer = null; box.classList.remove("show"); if(owner) owner.removeAttribute("aria-describedby"); owner = null; }
+  function arm(el){ clearTimeout(timer); const t = el.getAttribute("data-tip"); if(!t) return; timer = setTimeout(() => open(el, t), 400); }
+  document.addEventListener("mouseover", e => { const el = e.target.closest("[data-tip]"); if(el === owner) return; hide(); if(el) arm(el); });
+  document.addEventListener("focusin", e => { const el = e.target.closest("[data-tip]"); hide();
+    let kb = true; try{ kb = e.target.matches(":focus-visible"); }catch(_){}
+    if(el && kb) arm(el); });                       // au clavier seulement (pas après un clic)
+  document.addEventListener("mousedown", hide);
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", e => { if(e.key === "Escape") hide(); });
+  addEventListener("scroll", hide, true);
+  return { hide, at: (text, x, y) => { clearTimeout(timer); open(null, text, {x, y}); } };
+})();
 
+/* ═══════════ Thème clair / sombre ═══════════ */
+const THEMES = ["auto", "light", "dark"], TLBL = {auto:"Auto", light:"Clair", dark:"Sombre"};
+function applyTheme(t){
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("themeLbl").textContent = TLBL[t]; mapColors(); if(lastMap) drawMap(lastMap);
+}
+let theme = "auto"; try{ theme = localStorage.getItem("mosaik-theme") || "auto"; }catch(e){}
+$("themeBtn").onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try{ localStorage.setItem("mosaik-theme", theme); }catch(e){} applyTheme(theme); };
+try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme)); }catch(e){}
+
+/* ═══════════ Navigation ═══════════ */
+const PAGES = ["home","run","turbo","sanit","report","about"];
+function go(p){
+  PAGES.forEach(x => show("p-" + x, x === p));
+  document.querySelectorAll("#nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  if(p === "turbo") tPoll(); if(p === "sanit") sLoad(); if(p === "report") rPrep();
+  Tip.hide(); scrollTo(0, 0);
+}
+$("nav").onclick = e => { const b = e.target.closest("button[data-p]"); if(b) go(b.dataset.p); };
+
+/* ═══════════ État ═══════════ */
+let info = {}, source = "", sourceLabel = "", sourceIsDevice = false, devices = [], tool = null, step = 1, lastHealth = null;
+
+const TOOLS = [
+  {k:"recup", icon:"puzzle", hero:true, name:"Récupérer mes fichiers", badge:"Recommandé",
+   desc:"Tout en un : les fichiers supprimés avec leur nom, puis une recherche profonde sur tout le disque qui retrouve aussi les fichiers après un formatage et recolle ceux qui sont fragmentés.",
+   caps:["Noms et dossiers d'origine","Plus de 40 formats","Fichiers fragmentés recollés","Doublons écartés"],
+   tip:"Le choix le plus complet : combine la récupération par le système de fichiers et la recherche par signature. Idéal si vous ne savez pas quoi choisir."},
+  {k:"undelete", icon:"trash", name:"Fichiers supprimés", desc:"Corbeille vidée, fichier effacé par erreur : retrouvés avec leur nom, leur dossier et leur date. Rapide.",
+   tip:"Lit directement le système de fichiers (NTFS, FAT, exFAT ; autres avec The Sleuth Kit). Quelques minutes. Ne marche pas après un formatage complet : utilisez alors la recherche profonde."},
+  {k:"deep", icon:"search", name:"Recherche profonde", desc:"Disque formaté, partition perdue, carte illisible : chaque secteur est examiné, les fichiers sont retrouvés par leur signature.",
+   tip:"Parcourt tout le disque (carving) : photos dont RAW, vidéos, musique, Office, PDF, archives, mails Outlook… Long sur un gros disque, mais retrouve ce que les autres méthodes ne voient plus."},
+  {k:"image", icon:"copy", name:"Image disque", desc:"Disque qui faiblit : copie secteur par secteur, zones saines d'abord, reprise après coupure, empreintes et vérification.",
+   tip:"Comme ddrescue / Clonezilla : lit le disque une seule fois, sans s'acharner sur les zones abîmées. Vous récupérez ensuite depuis l'image, le disque malade n'est plus sollicité. Il faut autant de place que la taille du disque.", device:true},
+  {k:"parts", icon:"pie", name:"Partitions", desc:"Disque « non formaté » ou vide : analyse de la table MBR / GPT, recherche des partitions perdues, réparation sûre.",
+   tip:"Comme TestDisk : contrôle la table de partitions et retrouve les partitions perdues. La réparation n'est jamais écrite sur le disque : sur une copie (image) ou exportée en fichiers."},
+  {k:"health", icon:"heart", name:"Santé du disque", desc:"Le disque va-t-il bien ? Lecture SMART expliquée simplement, avec un conseil clair.",
+   tip:"Lit les compteurs internes du disque (secteurs réalloués, en attente, usure SSD, température…) et vous dit s'il faut faire une image avant tout. Rien n'est écrit.", device:true},
+];
+
+const ICONS = {disk:"disk", usb:"usb", file:"file"};
+function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
+
+/* ═══════════ Initialisation ═══════════ */
 async function init(){
+  applyTheme(theme);
   info = await api("/api/info");
-  if(WEB) setupWeb();
-  families = info.families;
-  $("out").value = info.out;
-  if($("tDest")) $("tDest").placeholder = "Dossier de destination — par défaut : " + info.out + "/Tri";
-  if(WEB) $("modes").style.display = "none";
-  setTimeout(tCmd, 0);
   const rb = $("rootBadge");
-  if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "badge ok"; }
-  else if(info.root){ rb.textContent = "Droits administrateur ✓"; rb.className = "badge ok"; }
-  else { rb.textContent = "Sans droits admin : images disque uniquement"; rb.className = "badge warn"; }
-  if(info.tools && info.tools.ddrescue) $("ddrBadge").style.display = "";
-  const tb = $("tskBadge");
-  if(info.tsk){ tb.textContent = "Sleuth Kit ✓"; tb.className = "badge ok"; }
-  else { tb.textContent = "Sleuth Kit absent"; tb.className = "badge warn"; $("tsk").checked = false; $("tsk").disabled = true;
-         $("tskHint").innerHTML = "Pour l'activer, installez The Sleuth Kit : <code>" + esc(info.tsk_hint) + "</code> puis relancez Mosaïk."; }
-  $("types").innerHTML = Object.entries(families).map(([k,v]) => `<span class="chip on" data-k="${k}">${esc(v)}</span>`).join("");
-  $("types").onclick = e => { if(e.target.dataset.k) e.target.classList.toggle("on"); };
-  document.querySelectorAll(".presets button").forEach(b => b.onclick = () => {
-    const p = PRESETS[b.dataset.p];
-    document.querySelectorAll("#types .chip").forEach(c => c.classList.toggle("on", !p || p.includes(c.dataset.k)));
-  });
-  loadDevices();
+  if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "pill ok"; }
+  else if(info.root){ rb.textContent = "Administrateur ✓"; rb.className = "pill ok"; }
+  else { rb.textContent = "Sans droits admin : images seulement"; rb.className = "pill warn"; }
+  rb.setAttribute("data-tip", WEB ? "Version en ligne : l'image disque est lue dans votre navigateur, rien n'est envoyé sur internet."
+    : info.root ? "Mosaïk a les droits nécessaires pour lire les disques (toujours en lecture seule)."
+    : "Sans droits administrateur, Mosaïk ne peut analyser que des images disque. Relancez-le pour lire un disque.");
+  $("out").value = info.out || ""; $("imgDest").value = (info.out || "") + (info.out ? (info.windows ? "\\" : "/") + "Images" : "");
+  $("tDest").placeholder = "Dossier de destination — par défaut : " + (info.out || "") + "/Tri";
+  if(info.tools && info.tools.ddrescue) show("ddrBadge", true);
+  buildTypes();
+  if(WEB) setupWeb();
+  else{
+    if(info.windows) show("navSanit", false);
+    loadDevices();
+  }
+  renderTools();
+  setTimeout(tCmd, 0);
   const st = await api("/api/status");
-  if(st.running || st.phase !== "attente") showRun();
+  if(st.running || st.phase !== "attente"){ show("navRun", true); if(st.running){ startPolling(); go("run"); } }
 }
 
+/* ═══════════ Étape 1 : disque ═══════════ */
 async function loadDevices(){
   if(WEB) return;
-  const devs = await api("/api/devices");
-  if(!devs.length){ $("devs").innerHTML = '<div class="empty">Aucun disque détecté.</div>'; return; }
-  $("devs").innerHTML = devs.map(d => {
+  $("devs").innerHTML = '<div class="empty">Recherche des disques…</div>';
+  try{ devices = await api("/api/devices"); }catch(e){ devices = []; }
+  if(!devices.length){ $("devs").innerHTML = '<div class="empty">Aucun disque détecté.' + (info.root ? "" : " Sans droits administrateur, indiquez une image disque ci-dessous.") + '</div>'; return; }
+  $("devs").innerHTML = devices.map(d => {
     const isPart = d.type !== "disk";
-    const icon = d.tran === "usb" || d.removable ? "🔌" : d.name.startsWith("mmcblk") ? "💾" : d.name.startsWith("nvme") ? "⚡" : "🖴";
+    const ic = d.tran === "usb" || d.removable ? "usb" : "disk";
     const title = isPart ? (d.label || d.name) : (d.model || d.name);
     const sub = [d.path, human(d.size), d.fs, isPart ? "partition" : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
-    const warn = d.mount ? `<div class="warn">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount==="/"?" — c'est le système !":""}</div>` : "";
-    return `<div class="dev ${isPart?"part":""}" data-p="${esc(d.path)}"><div class="t">${icon} ${esc(title)}</div><div class="s">${esc(sub)}</div>${warn}</div>`;
+    const warn = d.mount ? `<div class="w">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount === "/" ? " — c'est le système !" : ""}</div>` : "";
+    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
+    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${warn}</span></button>`;
   }).join("");
-  document.querySelectorAll("#devs .dev").forEach(el => el.onclick = () => {
-    document.querySelectorAll("#devs .dev").forEach(x => x.classList.remove("sel"));
-    el.classList.add("sel"); source = el.dataset.p; $("imgPath").value = ""; check(); showSmart(source);
-  });
 }
+$("devs").onclick = e => {
+  const el = e.target.closest(".dev"); if(!el) return;
+  document.querySelectorAll("#devs .dev").forEach(x => x.classList.toggle("sel", x === el));
+  $("imgPath").value = ""; setSource(el.dataset.p, el.dataset.l, true);
+};
+$("refresh").onclick = loadDevices;
+$("imgPath").onchange = $("imgPath").onkeydown = e => {
+  if(e.type === "keydown" && e.key !== "Enter") return;
+  const v = $("imgPath").value.trim(); if(!v) return;
+  document.querySelectorAll("#devs .dev").forEach(x => x.classList.remove("sel"));
+  setSource(v, v.split(/[\\/]/).pop(), false);
+};
+function setSource(p, label, isDev){
+  source = p; sourceLabel = label; sourceIsDevice = isDev;
+  $("st1s").textContent = label + (isDev ? "" : " (image)");
+  $("st2").disabled = false; $("st1").classList.add("done");
+  if(tool) $("st3").disabled = false;
+  miniHealth();
+  renderTools(); setStep(2);
+}
+async function miniHealth(){
+  const el = $("healthMini"); el.style.display = "none"; lastHealth = null;
+  if(WEB || !sourceIsDevice) return;
+  const dev = source;
+  let h; try{ h = await api("/api/health?dev=" + encodeURIComponent(dev)); }catch(e){ return; }
+  if(source !== dev || !h || !h.available) return;
+  lastHealth = h;
+  if(h.verdict === "critique" || h.verdict === "surveiller"){ $("optClone").checked = true; }
+  renderTools();
+}
+
+/* ═══════════ Étape 2 : outil ═══════════ */
+function renderTools(){
+  const avail = t => !WEB || t.k === "deep";
+  const bad = lastHealth && (lastHealth.verdict === "critique" || lastHealth.verdict === "surveiller");
+  $("tools").innerHTML = TOOLS.filter(avail).map(t => {
+    let badge = t.badge || "";
+    if(bad && t.k === "image") badge = "Conseillé : disque fragile";
+    if(bad && t.k === "recup") badge = "";
+    if(t.k === "health" && lastHealth) badge = lastHealth.title;
+    const caps = t.caps ? `<span class="caps">${t.caps.map(c => `<i>${esc(c)}</i>`).join("")}</span>` : "";
+    const cls = (t.hero ? "tool hero" : "tool") + (tool === t.k ? " sel" : "");
+    const b = badge ? `<span class="badge ${t.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && t.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
+    return `<button class="${cls}" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${caps}${b}</button>`;
+  }).join("");
+  const soon = [];
+  if(WEB) soon.push("Image disque, partitions, santé du disque, effacement et rapport client : disponibles dans la version installée (Windows ou Linux).");
+  else if(info.windows) soon.push("Effacement sécurisé sous Windows : bientôt. Il est disponible dans la version Linux.");
+  $("soonBox").innerHTML = soon.map(s => `<div class="soon">${svg("info")}<span>${esc(s)}</span></div>`).join("");
+}
+$("tools").onclick = e => { const b = e.target.closest(".tool"); if(!b) return; tool = b.dataset.k; renderTools(); prepareTool(); setStep(3); };
+
+/* ═══════════ Étape 3 : réglages et lancement ═══════════ */
+const TOOLTXT = {
+  recup:["Récupérer mes fichiers","Fichiers supprimés avec leur nom, puis recherche profonde par signature sur tout le disque.","Lancer la récupération"],
+  undelete:["Fichiers supprimés","Lecture directe du système de fichiers : noms, dossiers et dates d'origine.","Lancer la récupération"],
+  deep:["Recherche profonde","Tout le disque est examiné ; les fichiers sont reconnus par leur signature, même après un formatage.","Lancer la recherche"],
+  image:["Image disque","","Créer l'image"], parts:["Partitions","","Analyser la table"], health:["Santé du disque","","Lire la santé"]};
+function prepareTool(){
+  ["recup","image","parts","health"].forEach(k => show("o-" + k, false));
+  const rec = ["recup","undelete","deep"].includes(tool);
+  show(rec ? "o-recup" : "o-" + tool, true);
+  const T = TOOLTXT[tool];
+  $("st2s").textContent = T[0]; $("st3").disabled = false;
+  $("goLbl").textContent = T[2];
+  show("go", tool !== "parts" && tool !== "health");
+  if(rec){
+    $("oRecupTitle").textContent = T[0]; $("oRecupLead").textContent = T[1];
+    $("optNames").checked = tool !== "deep" && !WEB; $("optCarve").checked = tool !== "undelete";
+    show("namesRow", !WEB); show("cloneRow", !WEB && sourceIsDevice); show("liveRow", !WEB); show("hashRow", !WEB); show("outBox", !WEB);
+    syncTypes();
+    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
+  }
+  if(tool === "parts"){ $("pOut").innerHTML = ""; alertBox("pErr", ""); }
+  if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">La santé se lit sur un disque branché, pas sur une image. Revenez à l\'étape 1 et choisissez un disque.</div>'; else if(lastHealth) renderHealth(lastHealth); }
+  if(tool === "image" && !sourceIsDevice) alertBox("err", "Astuce : vous avez choisi une image. L'outil « Image disque » sert surtout à copier un disque branché.", "info");
+  else alertBox("err", "");
+  $("st3s").textContent = sourceLabel;
+  checkGo();
+}
+function checkGo(){
+  let ok = !!source;
+  if(["recup","undelete","deep"].includes(tool)) ok = ok && ($("optNames").checked || $("optCarve").checked);
+  $("go").disabled = !ok;
+  $("goHint").textContent = !source ? "Choisissez d'abord un disque." : ok ? "Source : " + source + " — lecture seule." : "Cochez au moins une méthode.";
+}
+["optNames","optCarve"].forEach(id => $(id).addEventListener("change", () => { syncTypes(); checkGo(); }));
+function syncTypes(){ show("typesWrap", $("optCarve").checked); show("liveRow", !WEB && $("optNames").checked); }
+function setStep(n){
+  step = n; show("s1", n === 1); show("s2", n === 2); show("s3", n === 3);
+  ["st1","st2","st3"].forEach((id, i) => { $(id).classList.toggle("on", i + 1 === n); $(id).setAttribute("aria-selected", i + 1 === n); });
+}
+document.querySelector(".stepper").onclick = e => { const b = e.target.closest("button[data-s]"); if(b && !b.disabled) setStep(+b.dataset.s); };
+$("back3").onclick = () => setStep(2);
+
+/* types de fichiers (groupes) */
+const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","psd","mp4"], docs:["pdf","zip","ole","rtf","sqlite","pst"],
+                 media:["mp3","flac","ogg","aiff","mp4","riff","mkv","asf","flv"], all:null};
+function buildTypes(){
+  const fam = info.families || {};
+  let groups = info.groups && info.groups.length ? info.groups : [["Formats", Object.keys(fam)]];
+  const known = new Set(groups.flatMap(g => g[1]));
+  const rest = Object.keys(fam).filter(k => !known.has(k));
+  if(rest.length) groups = groups.concat([["Autres", rest]]);
+  $("types").innerHTML = groups.map(([g, keys]) => `<div class="grp"><div class="gh">${esc(g)}<button class="link" data-g="${esc(g)}" data-tip="Tout cocher ou tout décocher dans le groupe « ${esc(g)} ».">Tout / rien</button></div>
+    <div class="chips">${keys.filter(k => fam[k]).map(k => `<button class="chip on" data-k="${k}" aria-pressed="true" data-tip="${esc(fam[k])} : cliquez pour inclure ou exclure ce format de la recherche.">${esc(fam[k])}</button>`).join("")}</div></div>`).join("");
+}
+$("types").onclick = e => {
+  const c = e.target.closest(".chip"); if(c){ c.classList.toggle("on"); c.setAttribute("aria-pressed", c.classList.contains("on")); return; }
+  const g = e.target.closest("button[data-g]"); if(!g) return;
+  const chips = [...g.closest(".grp").querySelectorAll(".chip")], on = !chips.every(x => x.classList.contains("on"));
+  chips.forEach(x => { x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+};
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
+  const p = PRESETS[b.dataset.preset];
+  document.querySelectorAll("#types .chip").forEach(c => { const on = !p || p.includes(c.dataset.k); c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); });
+});
+
+/* lancement */
+$("go").onclick = async () => {
+  alertBox("err", "");
+  try{
+    if(["recup","undelete","deep"].includes(tool)){
+      const types = [...document.querySelectorAll("#types .chip.on")].map(c => c.dataset.k);
+      if($("optCarve").checked && !types.length) return alertBox("err", "Choisissez au moins un type de fichier.");
+      await api("/api/start", {source, types, out:$("out").value, clone:$("optClone").checked && sourceIsDevice, aligned:!$("deep").checked,
+        cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024, min_size:+$("minsize").value||0,
+        tsk:$("optNames").checked, carve:$("optCarve").checked, dedup:$("optDedup").checked, include_live:$("optLive").checked,
+        hashdb:$("hashdb").value.trim()});
+    } else if(tool === "image"){
+      const r = await api("/api/image/start", {source, dest:$("imgDest").value.trim(), compress:$("imgGz").checked, verify:$("imgVerify").checked});
+      lastImage = r.image;
+    } else return;
+    startRun();
+  }catch(e){ alertBox("err", e.erreur || "Erreur inconnue"); }
+};
+
+/* ═══════════ Partitions ═══════════ */
+let pDeep = false, pLast = null;
+$("pDepth").onclick = e => { const b = e.target.closest("button[data-d]"); if(!b) return; pDeep = b.dataset.d === "1";
+  document.querySelectorAll("#pDepth button").forEach(x => x.classList.toggle("on", x === b)); };
+$("pAnalyze").onclick = async () => {
+  alertBox("pErr", "");
+  try{ const a = await api("/api/partitions/analyze", {source}); pLast = {analysis:a, candidates:[]}; $("pOut").innerHTML = partsHTML(a, []); }
+  catch(e){ alertBox("pErr", e.erreur || "Erreur"); }
+};
+$("pScan").onclick = async () => {
+  alertBox("pErr", "");
+  try{ await api("/api/partitions/scan", {source, deep:pDeep}); startRun(); }catch(e){ alertBox("pErr", e.erreur || "Erreur"); }
+};
+function partsHTML(a, cands){
+  const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");
+  let h = `<div class="row" style="margin-bottom:10px"><b>Table : ${esc(a.scheme)}</b><span class="badge ${a.problems.length ? "bad" : "ok"}">${a.problems.length ? a.problems.length + " anomalie(s)" : "aucune anomalie"}</span>${a.gpt_backup ? '<span class="badge info">GPT de secours trouvée</span>' : ""}</div>`;
+  if(rows) h += `<table class="t"><tr><th>#</th><th>Type</th><th>Système de fichiers</th><th class="n">Début</th><th class="n">Taille</th></tr>${rows}</table>`;
+  h += a.problems.map(x => `<div class="alert warn show">${esc(x)}</div>`).join("") + a.notes.map(x => `<div class="alert info show">${esc(x)}</div>`).join("");
+  const canBackup = a.scheme === "GPT" && a.gpt_backup && a.gpt_backup.header_ok && a.gpt_backup.entries_ok && a.problems.length;
+  if(cands.length){
+    h += `<h2 class="sec">Partitions retrouvées</h2><table class="t"><tr><th></th><th>Système de fichiers</th><th class="n">Début</th><th class="n">Taille</th><th>Trouvée par</th></tr>` +
+      cands.map((c, i) => `<tr><td><input type="checkbox" class="pc" data-i="${i}" ${c.overlaps ? "" : "checked"} data-tip="Inclure cette partition dans la nouvelle table. Décochez les doublons ou les anciennes partitions qui se chevauchent."></td><td>${esc(c.fs)} ${esc(c.label)}${c.overlaps ? ' <span class="badge warn">chevauchement</span>' : ""}</td><td class="n">${human(c.start)}</td><td class="n">${human(c.size)}</td><td class="small muted">${esc(c.found_by)}</td></tr>`).join("") + `</table>`;
+  }
+  if(cands.length || canBackup){
+    const img = !sourceIsDevice;
+    h += `<h2 class="sec">Réparer (sans jamais écrire sur le disque)</h2><div class="grid2">
+      <label class="f">Méthode<select id="rpMode" data-tip="GPT depuis la copie de secours : restaure la table principale à l'identique. Nouveau MBR / nouvelle GPT : reconstruit une table avec les partitions cochées.">
+        ${canBackup ? '<option value="gpt-backup">Restaurer la GPT depuis sa copie de secours</option>' : ""}
+        ${cands.length ? '<option value="mbr">Nouveau MBR avec les partitions cochées (max. 4, &lt; 2 Tio)</option><option value="gpt">Nouvelle GPT avec les partitions cochées</option>' : ""}</select></label>
+      <label class="f">Où écrire la table réparée<select id="rpTarget" data-tip="Exporter : fichiers .bin et mode d'emploi, rien n'est modifié. Copie : Mosaïk duplique l'image puis répare la copie. Autre image : un clone que vous avez déjà fait.">
+        <option value="export">Exporter en fichiers (.bin + mode d'emploi)</option>${img ? '<option value="copy">Réparer une copie de cette image</option>' : ""}<option value="image">Écrire dans une image (clone) existante</option></select></label></div>
+      <input type="text" id="rpImage" style="margin-top:10px" hidden placeholder="Chemin du clone (.img) à réparer" data-tip="Fichier image (clone du disque) dans lequel écrire la table réparée. Jamais le disque lui-même.">
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="rpGo" data-tip="Préparer et appliquer la réparation sur la cible choisie. Le disque analysé n'est jamais modifié.">Appliquer la réparation</button></div>
+      <div class="alert" id="rpMsg"></div>`;
+  }
+  return h;
+}
+document.addEventListener("change", e => { if(e.target.id === "rpTarget") show("rpImage", e.target.value === "image"); });
+document.addEventListener("click", async e => {
+  if(!e.target.closest("#rpGo") || !pLast) return;
+  const chosen = [...document.querySelectorAll(".pc:checked")].map(x => pLast.candidates[+x.dataset.i]);
+  try{
+    const r = await api("/api/partitions/repair", {source, mode:$("rpMode").value, target:$("rpTarget").value, image:($("rpImage")||{}).value || "", chosen});
+    alertBox("rpMsg", r.summary + " " + r.message, "ok");
+  }catch(err){ alertBox("rpMsg", err.erreur || "Erreur"); }
+});
+
+/* ═══════════ Santé ═══════════ */
+$("hRead").onclick = async () => {
+  $("hOut").innerHTML = '<div class="empty">Lecture des compteurs du disque…</div>';
+  try{ lastHealth = await api("/api/health?dev=" + encodeURIComponent(source)); renderHealth(lastHealth); renderTools(); }
+  catch(e){ $("hOut").innerHTML = '<div class="alert show">' + esc(e.erreur || "Erreur") + "</div>"; }
+};
+function renderHealth(h){
+  const lvl = {ok:"ok", warn:"warn", bad:"bad", info:"info"};
+  let html = `<div class="verdict ${esc(h.verdict)}"><svg class="ic" style="width:34px;height:34px"><use href="#i-heart"/></svg><div><div class="big">${esc(h.title)}</div><p>${esc(h.advice)}</p></div></div>`;
+  if(h.model) html += `<p class="muted small">${esc(h.model)}${h.serial ? " · n° " + esc(h.serial) : ""} · source : ${esc(h.source)}</p>`;
+  if(h.items && h.items.length) html += `<table class="t"><tr><th>Indicateur</th><th>Valeur</th><th>Ce que ça veut dire</th></tr>` +
+    h.items.map(i => `<tr><td><b>${esc(i.label)}</b></td><td><span class="badge ${lvl[i.level]}">${esc(i.value)}</span></td><td class="muted">${esc(i.explain)}</td></tr>`).join("") + "</table>";
+  if(h.verdict === "critique" || h.verdict === "surveiller")
+    html += `<div class="row" style="margin-top:14px"><button class="btn primary" id="hToImage" data-tip="Passer directement à l'outil « Image disque » pour copier ce disque fragile avant toute récupération.">Faire une image disque maintenant</button></div>`;
+  $("hOut").innerHTML = html;
+}
+document.addEventListener("click", e => { if(e.target.closest("#hToImage")){ tool = "image"; renderTools(); prepareTool(); } });
+
+/* ═══════════ Progression commune ═══════════ */
+let files = [], filter = "Tous", lastMap = "", hl = -1, timer = null, cur = null, lastImage = "";
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let COLORS = {};
+function mapColors(){ COLORS = {}; for(let i = 0; i < 10; i++) COLORS[String(i)] = cssVar("--m" + i); }
+const COLS = 60, ROWS = 40;
+const LEG = [["0","pas encore lu"],["1","vide"],["2","données"],["4","images"],["5","documents"],["6","audio"],["7","vidéos"],["8","archives"],["9","fichier recollé"],["3","zone illisible"]];
+function legend(){ $("legend").innerHTML = LEG.map(([k, l]) => `<span><i style="background:${COLORS[k]}"></i>${l}</span>`).join(""); }
+function startRun(){
+  files = []; filter = "Tous"; lastMap = ""; $("gallery").innerHTML = '<div class="empty">Les fichiers apparaîtront ici au fur et à mesure.</div>';
+  $("resultBox").innerHTML = ""; show("navRun", true); go("run"); startPolling();
+}
+function startPolling(){ show("stop", true); show("again", false); show("toReport", false); show("navLive", true); clearInterval(timer); timer = setInterval(poll, 800); poll(); }
+function drawMap(m){
+  const cv = $("map"), cx = cv.getContext("2d");
+  const w = cv.width / COLS, h = cv.height / ROWS;
+  cx.fillStyle = cssVar("--mapbg"); cx.fillRect(0, 0, cv.width, cv.height);
+  for(let i = 0; i < m.length; i++){
+    const x = (i % COLS) * w, y = Math.floor(i / COLS) * h;
+    cx.fillStyle = COLORS[m[i]] || "#888";
+    cx.beginPath(); (cx.roundRect ? cx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, 3) : cx.rect(x + 1.5, y + 1.5, w - 3, h - 3)); cx.fill();
+  }
+  if(hl >= 0){ cx.strokeStyle = cssVar("--fg"); cx.lineWidth = 2.5; cx.strokeRect((hl % COLS) * w + 1, Math.floor(hl / COLS) * h + 1, w - 2, h - 2); }
+  legend();
+}
+const KIND = {recup:"Récupération", image:"Image disque", partitions:"Recherche de partitions"};
+const STEP = {lecture:"lecture du disque", empreinte:"calcul de l'empreinte SHA-256", compression:"compression", "vérification":"vérification de l'image"};
+async function poll(){
+  let s; try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
+  cur = s;
+  const pct = s.size ? 100 * s.pos / s.size : 0;
+  const names = {attente:"En attente", chargement:"Chargement du moteur…", clonage:"Copie du disque", noms:"Fichiers supprimés (noms d'origine)", analyse:"Analyse du disque", termine:"Terminé", arrete:"Arrêté", erreur:"Erreur"};
+  $("runTitle").textContent = (KIND[s.kind] || "Tâche") + (s.running ? " en cours" : "");
+  $("runSrc").textContent = s.source ? "Source : " + s.source + " · lecture seule" : "";
+  $("phase").textContent = (names[s.phase] || s.phase) + (s.step && s.running ? " — " + (STEP[s.step] || s.step) : "");
+  $("phase").className = "phase" + (s.phase === "erreur" ? " bad" : s.phase === "termine" ? " done" : !s.running ? " idle" : "");
+  $("pct").textContent = pct.toFixed(1).replace(".0", "").replace(".", ",") + " %";
+  $("barIn").style.width = pct + "%";
+  $("done").textContent = human(s.pos) + " / " + human(s.size);
+  $("speed").textContent = s.speed && s.running ? human(s.speed) + "/s" : "–";
+  $("eta").textContent = s.running ? dur(s.eta) : "–";
+  $("nfiles").textContent = (s.total_files || 0).toLocaleString("fr-BE");
+  $("ndups").textContent = (s.dups || 0).toLocaleString("fr-BE");
+  $("nbad").textContent = (s.bad || 0).toLocaleString("fr-BE");
+  $("outPath").textContent = WEB ? "Cliquez sur un fichier pour le télécharger" : (s.out ? s.out : "");
+  if(WEB) show("zipAll", !!s.total_files);
+  show("filesPanel", s.kind !== "image" && s.kind !== "partitions");
+  $("cats").innerHTML = Object.entries(s.counts || {}).map(([k, v]) => `<span class="badge">${esc(k)} : ${v}</span>`).join("");
+  $("log").innerHTML = colorLog((s.log || []).concat(s.message && s.phase === "erreur" ? ["[ERR ] " + s.message] : []));
+  $("log").scrollTop = 1e9;
+  if(s.map !== lastMap){ lastMap = s.map; drawMap(s.map); }
+  if(s.files && s.files.length){ files = files.concat(s.files); renderFiles(); }
+  if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
+    clearInterval(timer); timer = null; show("stop", false); show("again", true); show("toReport", !WEB); show("navLive", false);
+    renderResult(s);
+  }
+}
+function renderResult(s){
+  const r = s.result;
+  if(s.kind === "image" && r){
+    const hs = r.hashes || {};
+    lastImage = r.final || r.image;
+    $("resultBox").innerHTML = `<div class="panel" style="margin-bottom:16px"><h3>Image disque ${r.interrupted ? "interrompue" : "terminée"}</h3>
+      <table class="t" style="margin-top:10px"><tr><th>Fichier</th><td class="mono">${esc(r.final || r.image)}</td></tr>
+      <tr><th>Lu correctement</th><td>${human(r.read)} sur ${human(r.size)}</td></tr><tr><th>Illisible</th><td>${human(r.bad_bytes)} (${(r.bad_zones || []).length} zone(s))</td></tr>
+      ${hs.sha256 ? `<tr><th>SHA-256</th><td class="mono">${esc(hs.sha256)}</td></tr><tr><th>MD5</th><td class="mono">${esc(hs.md5)}</td></tr>` : ""}
+      <tr><th>Vérification</th><td>${r.verified === true ? '<span class="badge ok">conforme</span>' : r.verified === false ? '<span class="badge bad">échec</span>' : '<span class="badge">non faite</span>'}</td></tr>
+      <tr><th>Carte des secteurs</th><td class="mono">${esc(r.map)}</td></tr></table>
+      ${r.interrupted ? '<div class="alert info show">Relancez « Image disque » avec la même source et la même destination : la copie reprendra où elle s\'est arrêtée.</div>'
+        : `<div class="row" style="margin-top:14px"><button class="btn primary" id="fromImage" data-path="${esc(r.final || r.image)}" data-tip="Récupérer les fichiers depuis cette image plutôt que depuis le disque malade : choisissez ensuite l'outil.">Récupérer depuis cette image</button></div>`}</div>`;
+  } else if(s.kind === "partitions" && r){
+    pLast = r;
+    $("resultBox").innerHTML = `<div class="panel" style="margin-bottom:16px"><h3>Résultat de la recherche</h3><div style="margin-top:10px">${partsHTML(r.analysis, r.candidates)}</div></div>`;
+  }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#fromImage"); if(!b) return;
+  $("imgPath").value = b.dataset.path; setSource(b.dataset.path, b.dataset.path.split(/[\\/]/).pop(), false); go("home");
+});
+const PREVIEW = ["jpg","png","gif","bmp","webp","avif"], MEDIA = {mp3:"audio",wav:"audio",ogg:"audio",opus:"audio",flac:"audio",m4a:"audio",mp4:"video",m4v:"video",webm:"video",mov:"video",pdf:"pdf"};
+const STATUS = {complet:"complet", reconstruit:"reconstruit", partiel:"partiel", intact:"intact", probable:"probable", "écrasé ?":"écrasé ?"};
+function fileUrl(f){ return WEB ? f.url : "/api/file?id=" + f.id + "&t=" + TOKEN; }
+function renderFiles(){
+  const cats = ["Tous", ...new Set(files.map(f => f.cat)), "Recollés", "À vérifier"].concat(files.some(f => f.known) ? ["Connus (base)"] : []);
+  $("tabs").innerHTML = cats.map(c => `<button class="tab ${c === filter ? "on" : ""}" data-c="${esc(c)}" data-tip="Afficher : ${esc(c)}.">${esc(c)}</button>`).join("");
+  const list = files.filter(f => filter === "Tous" || f.cat === filter || (filter === "Recollés" && f.status === "reconstruit")
+    || (filter === "À vérifier" && ["partiel","probable","écrasé ?"].includes(f.status)) || (filter === "Connus (base)" && f.known));
+  const shown = list.slice(-400).reverse();
+  $("gallery").innerHTML = shown.length ? shown.map(f => {
+    const th = PREVIEW.includes(f.ext) ? `<img loading="lazy" src="${fileUrl(f)}" alt="">` : esc(f.ext.toUpperCase());
+    const fr = f.frags > 1 ? ` · ${f.frags} fragments` : "";
+    const stc = f.status === "écrasé ?" ? "ecrase" : esc(f.status);
+    const tip = (f.origin || f.name) + " — " + human(f.size) + fr + ". État : " + (STATUS[f.status] || f.status) + (f.note ? " (" + f.note + ")" : "") + ". Cliquez pour l'aperçu.";
+    return `<button class="file" data-id="${f.id}" data-cell="${f.cell}" data-tip="${esc(tip)}"><span class="th">${th}</span>
+      <span class="m"><span class="nm" style="display:block">${esc(f.origin ? f.origin.split("/").pop() : f.name)}</span>${human(f.size)}${fr}<br><span class="st ${stc}">${esc(f.status)}</span>${f.known ? ' <span class="st">connu</span>' : ""}</span></button>`;
+  }).join("") : '<div class="empty">Aucun fichier dans cette catégorie.</div>';
+  $("gallery").querySelectorAll("img").forEach(i => i.onerror = () => { i.replaceWith(document.createTextNode(i.closest(".file") ? "IMG" : "")); });
+}
+$("tabs").onclick = e => { const t = e.target.closest(".tab"); if(t){ filter = t.dataset.c; renderFiles(); } };
+$("gallery").onmouseover = e => { const f = e.target.closest(".file"); const c = f ? +f.dataset.cell : -1; if(c !== hl){ hl = c; drawMap(lastMap); } };
+$("gallery").onmouseleave = () => { hl = -1; drawMap(lastMap); };
+$("gallery").onclick = e => { const f = e.target.closest(".file"); if(f) openViewer(files.find(x => x.id === +f.dataset.id)); };
+function openViewer(f){
+  if(!f) return;
+  const url = fileUrl(f), kind = PREVIEW.includes(f.ext) ? "img" : MEDIA[f.ext];
+  $("vName").textContent = f.origin || f.name;
+  $("vOpen").href = url; $("vOpen").textContent = WEB ? "Télécharger" : "Ouvrir";
+  if(WEB){ $("vOpen").onclick = ev => { ev.preventDefault(); window.MosaikWeb.download(f.id); }; } else $("vOpen").onclick = null;
+  $("vBody").innerHTML = kind === "img" ? `<img src="${url}" alt="">` : kind === "audio" ? `<audio controls src="${url}" style="margin:40px" data-tip="Écouter le fichier retrouvé pour vérifier qu'il est complet."></audio>`
+    : kind === "video" ? `<video controls src="${url}" data-tip="Lire la vidéo retrouvée pour vérifier qu'elle est complète."></video>` : kind === "pdf" && !WEB ? `<iframe src="${url}" title="Aperçu PDF"></iframe>`
+    : `<div class="empty">Pas d'aperçu pour ce format (${esc(f.ext.toUpperCase())}). Utilisez « ${WEB ? "Télécharger" : "Ouvrir"} ».</div>`;
+  $("vMeta").textContent = [human(f.size), f.status + (f.note ? " — " + f.note : ""), f.frags > 1 ? f.frags + " fragments" : "", f.path || "", f.sha256 ? "SHA-256 " + f.sha256 : ""].filter(Boolean).join(" · ");
+  $("viewer").classList.add("show"); $("vClose").focus();
+}
+function closeViewer(){ $("viewer").classList.remove("show"); $("vBody").innerHTML = ""; }
+$("vClose").onclick = closeViewer;
+$("viewer").onclick = e => { if(e.target.id === "viewer") closeViewer(); };
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("viewer").classList.contains("show")) closeViewer(); });
+$("map").onmousemove = e => {
+  if(!cur || !cur.size || !lastMap) return;
+  const r = e.target.getBoundingClientRect();
+  const c = Math.floor((e.clientX - r.left) / r.width * COLS), rr = Math.floor((e.clientY - r.top) / r.height * ROWS);
+  const i = rr * COLS + c, total = cur.size, per = total / (COLS * ROWS);
+  const lbl = (LEG.find(x => x[0] === lastMap[i]) || ["", ""])[1];
+  Tip.at(`Zone ${human(i * per)} → ${human((i + 1) * per)} : ${lbl}`, e.clientX, e.clientY);
+};
+$("map").onmouseleave = () => Tip.hide();
+$("stop").onclick = () => api("/api/stop", {});
+$("again").onclick = () => { go("home"); setStep(source ? 2 : 1); loadDevices(); };
+$("toReport").onclick = () => go("report");
+function colorLog(lines){
+  return lines.map(l => { const m = String(l).match(/\[(OK|FIX|DUP|WARN|ERR|INFO)\s*\]/); return '<span class="' + (m ? m[1] : "") + '">' + esc(l) + "</span>"; }).join("\n");
+}
+
+/* ═══════════ Version en ligne ═══════════ */
 function setupWeb(){
   document.body.classList.add("web");
-  for(const id of ["devs","imgRow","outRow","cloneRow","tskRow","hashRow","quit","sanitBtn"]) $(id).style.display = "none";
-  $("webPick").style.display = "";
-  document.querySelector("#setup .step:nth-child(1) h2").lastChild.textContent = " Quelle image disque voulez-vous analyser ?";
-  document.querySelector("#setup .step:nth-child(3) h2").lastChild.textContent = " Où vont les fichiers retrouvés ?";
-  document.querySelector("#setup .step:nth-child(3) .hint").innerHTML = "Ils apparaissent au fur et à mesure : cliquez sur un fichier pour le <b>télécharger</b>, ou téléchargez tout en <b>.zip</b> à la fin.";
-  $("tsk").checked = false;
-  document.querySelector("#setup .step:nth-child(1) .hint").innerHTML = "Mosaïk lit l'image <b>sans jamais la modifier</b>, directement sur votre ordinateur.";
-  check();
-  const pick = f => { if(!f) return; window.MosaikWeb.file = f; source = f.name;
-    $("drop").querySelector("b").textContent = "✔ " + f.name + " (" + human(f.size) + ")"; check(); };
+  ["devs","imgRow","quit","navTurbo","navSanit","navReport","navToolsLbl"].forEach(id => show(id, false));
+  show("webPick", true);
+  $("s1title").textContent = "Quelle image disque voulez-vous analyser ?";
+  $("s1lead").innerHTML = "Mosaïk lit l'image <b>sans jamais la modifier</b>, directement sur votre ordinateur : rien n'est envoyé sur internet.";
+  const pick = f => { if(!f) return; window.MosaikWeb.file = f; $("drop").querySelector("b").textContent = "✔ " + f.name + " (" + human(f.size) + ")"; setSource(f.name, f.name, false); };
   $("imgFile").onchange = e => pick(e.target.files[0]);
   const d = $("drop");
   d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
   d.ondragleave = () => d.classList.remove("over");
   d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); pick(e.dataTransfer.files[0]); };
   $("zipAll").onclick = () => window.MosaikWeb.zipAll();
-  window.addEventListener("mosaik-demo", () => { source = window.MosaikWeb.file.name; check(); $("go").click(); });
-  $("gallery").addEventListener("click", e => { const f = e.target.closest(".f"); if(f) window.MosaikWeb.download(+f.dataset.id); });
+  window.addEventListener("mosaik-demo", () => { setSource(window.MosaikWeb.file.name, window.MosaikWeb.file.name, false); tool = "deep"; prepareTool(); setStep(3); $("go").click(); });
 }
-$("refresh").onclick = loadDevices;
-async function showSmart(dev){
-  const el = $("smart"); el.style.display = "none";
-  if(WEB || !(info.tools && info.tools.smartctl)) return;
-  let h; try{ h = await api("/api/smart?dev=" + encodeURIComponent(dev)); }catch(e){ return; }
-  if(source !== dev || !h || h.passed === undefined) return;
-  el.style.display = "";
-  if(h.warnings && h.warnings.length){
-    el.innerHTML = '<span class="badge warn">SMART</span> ' + esc(h.warnings.join(" ; ")) + " — <b>cochez « Le disque est abîmé »</b> ci-dessous pour ne le lire qu'une fois.";
-    $("clone").checked = true;
-  } else {
-    el.innerHTML = '<span class="badge ok">SMART</span> Disque en bonne santé' + (h.hours ? " (" + h.hours + " h de fonctionnement)" : "") + ".";
-  }
-}
-$("imgPath").oninput = () => { if($("imgPath").value.trim()){ source = $("imgPath").value.trim(); document.querySelectorAll("#devs .dev").forEach(x=>x.classList.remove("sel")); } check(); };
-function check(){ $("go").disabled = !source; $("goHint").textContent = source ? "Source : " + source : (WEB ? "Choisissez d'abord une image disque." : "Choisissez d'abord un disque."); }
-
-$("go").onclick = async () => {
-  $("err").style.display = "none";
-  const types = [...document.querySelectorAll("#types .chip.on")].map(c => c.dataset.k);
-  if(!$("tsk").checked && !$("carve").checked){ showErr("Cochez au moins une méthode de récupération."); return; }
-  if($("carve").checked && !types.length){ showErr("Choisissez au moins un type de fichier."); return; }
-  try{
-    await api("/api/start", {source, types, out:$("out").value, clone:$("clone").checked, aligned:!$("deep").checked,
-      cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024, min_size:+$("minsize").value||0,
-      tsk:$("tsk").checked, carve:$("carve").checked, hashdb:$("hashdb").value.trim()});
-    showRun();
-  }catch(e){ showErr(e.erreur || "Erreur inconnue"); }
-};
-function showErr(m){ $("err").textContent = m; $("err").style.display = "block"; }
-
-/* ─── écran d'analyse ─── */
-let files = [], filter = "Tous", lastMap = "", hl = -1, timer = null;
-// couleurs de la mosaïque : lues dans le thème (sombre ou clair)
-const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-let COLORS = {};
-function mapColors(){ COLORS = {}; for(let i = 0; i < 10; i++) COLORS[String(i)] = cssVar("--m" + i); }
-mapColors();
-try{ matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { mapColors(); if(lastMap) drawMap(lastMap); }); }catch(e){}
-const COLS = 60, ROWS = 40;
-
-function showRun(){
-  $("setup").style.display = "none"; $("run").style.display = "block";
-  files = []; $("gallery").innerHTML = '<div class="empty">Les fichiers apparaîtront ici au fur et à mesure.</div>';
-  $("stop").style.display = ""; $("again").style.display = "none";
-  clearInterval(timer); timer = setInterval(poll, 800); poll();
-}
-
-function drawMap(m){
-  const cv = $("map"), cx = cv.getContext("2d");
-  const w = cv.width / COLS, h = cv.height / ROWS;
-  cx.fillStyle = cssVar("--mapbg"); cx.fillRect(0,0,cv.width,cv.height);
-  for(let i=0;i<m.length;i++){
-    const x = (i % COLS) * w, y = Math.floor(i / COLS) * h;
-    cx.fillStyle = COLORS[m[i]] || "#333";
-    cx.fillRect(x+1.5, y+1.5, w-3, h-3);
-  }
-  if(hl >= 0){ cx.strokeStyle = cssVar("--text"); cx.lineWidth = 2; cx.strokeRect((hl%COLS)*w+.5, Math.floor(hl/COLS)*h+.5, w-1, h-1); }
-}
-
-let cur = null;
-async function poll(){
-  let s; try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
-  cur = s;
-  const pct = s.size ? 100 * s.pos / s.size : 0;
-  const names = {attente:"En attente", chargement:"Chargement du moteur…", clonage:"Copie du disque abîmé", noms:"Fichiers supprimés (noms d'origine)", analyse:"Recherche des fichiers", termine:"Terminé ✓", arrete:"Arrêté", erreur:"Erreur"};
-  $("phase").textContent = names[s.phase] || s.phase;
-  $("phase").classList.toggle("bad", s.phase === "erreur"); $("phase").classList.toggle("done", s.phase === "termine");
-  $("pct").textContent = pct.toFixed(1).replace(".0","") + " %";
-  $("barIn").style.width = pct + "%";
-  $("done").textContent = human(s.pos) + " / " + human(s.size);
-  $("speed").textContent = s.speed ? human(s.speed) + "/s" : "–";
-  $("eta").textContent = s.running ? dur(s.eta) : "–";
-  $("nfiles").textContent = s.total_files;
-  $("nbad").textContent = s.bad;
-  $("outPath").textContent = WEB ? "⬇ Cliquez sur un fichier pour le télécharger" : (s.out ? "📁 " + s.out : "");
-  if(WEB) $("zipAll").style.display = s.total_files ? "" : "none";
-  $("cats").innerHTML = Object.entries(s.counts).map(([k,v]) => `<span>${esc(k)} : <b>${v}</b></span>`).join("");
-  $("log").innerHTML = colorLog(s.log.concat(s.message ? ["[ERR] " + s.message] : []));
-  if(s.map !== lastMap){ lastMap = s.map; drawMap(s.map); }
-  if(s.files.length){ files = files.concat(s.files); renderFiles(); }
-  if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
-    clearInterval(timer); $("stop").style.display = "none"; $("again").style.display = "";
-  }
-}
-
-function renderFiles(){
-  const cats = ["Tous", ...new Set(files.map(f => f.cat)), "Recollés", "Partiels"].concat(files.some(f=>f.known)?["Connus (base)"]:[]);
-  $("tabs").innerHTML = cats.map(c => `<span class="tab ${c===filter?"on":""}" data-c="${esc(c)}">${esc(c)}</span>`).join("");
-  const list = files.filter(f => filter==="Tous" || f.cat===filter || (filter==="Recollés" && f.status==="reconstruit") || (filter==="Partiels" && f.status==="partiel") || (filter==="Connus (base)" && f.known));
-  const shown = list.slice(-400).reverse();
-  $("gallery").innerHTML = shown.length ? shown.map(f => {
-    const img = ["jpg","png","gif","bmp","webp"].includes(f.ext)
-      ? `<img loading="lazy" src="${WEB ? f.url : "/api/file?id=" + f.id + "&t=" + TOKEN}" alt="" onerror="this.replaceWith('${f.ext.toUpperCase()}')">`
-      : f.ext.toUpperCase();
-    const fr = f.frags > 1 ? ` · ${f.frags} morceaux` : "";
-    const kn = f.known ? ' <span class="st complet">connu</span>' : "";
-    const tip = (f.origin ? f.origin : f.name) + "\nMD5 : " + (f.md5||"") + "\nSHA-256 : " + (f.sha256||"");
-    return `<div class="f" data-id="${f.id}" data-cell="${f.cell}" title="${esc(tip)}"><div class="th">${img}</div>
-      <div class="m"><div class="nm">${esc(f.name)}</div>${human(f.size)}${fr}<br><span class="st ${f.status}">${f.status}</span>${kn}</div></div>`;
-  }).join("") : '<div class="empty">Aucun fichier dans cette catégorie.</div>';
-}
-$("tabs").onclick = e => { if(e.target.dataset.c){ filter = e.target.dataset.c; renderFiles(); } };
-$("gallery").onmouseover = e => { const f = e.target.closest(".f"); hl = f ? +f.dataset.cell : -1; drawMap(lastMap); };
-$("gallery").onmouseleave = () => { hl = -1; drawMap(lastMap); };
-$("map").onmousemove = e => {
-  if(!cur || !cur.size) return;
-  const r = e.target.getBoundingClientRect();
-  const c = Math.floor((e.clientX - r.left) / r.width * COLS), rr = Math.floor((e.clientY - r.top) / r.height * ROWS);
-  const i = rr * COLS + c, per = cur.size / (COLS*ROWS);
-  const lbl = {"0":"pas encore lu","1":"vide","2":"données","3":"zone illisible","4":"images","5":"documents","6":"audio","7":"vidéos","8":"archives","9":"fichier recollé"}[lastMap[i]];
-  const t = $("tip"); t.style.display = "block"; t.style.left = (e.clientX+14)+"px"; t.style.top = (e.clientY+14)+"px";
-  t.textContent = `Zone ${human(i*per)} → ${human((i+1)*per)} : ${lbl}`;
-};
-$("map").onmouseleave = () => $("tip").style.display = "none";
-$("stop").onclick = () => api("/api/stop", {});
-$("again").onclick = () => { $("run").style.display = "none"; $("setup").style.display = ""; lastMap = ""; loadDevices(); };
 
 $("quit").onclick = async () => {
-  if(cur && cur.running && !confirm("Une analyse est en cours. Quitter quand même ?")) return;
+  if(cur && cur.running && !confirm("Une tâche est en cours. Quitter quand même ?")) return;
   try{ await api("/api/quit", {}); }catch(e){}
   document.body.innerHTML = '<div class="closed"><div><h2>Mosaïk est fermé.</h2><p>Vous pouvez fermer cet onglet.</p></div></div>';
 };
 
-/* ═══════════ EFFACEMENT SÉCURISÉ ═══════════ */
+/* ═══════════ Rapport client ═══════════ */
+function rPrep(){
+  alertBox("rErr", "");
+  $("rHealthS").textContent = lastHealth && lastHealth.available ? lastHealth.title : "non lue pendant cette session";
+  $("rPartsS").textContent = pLast ? "table " + pLast.analysis.scheme + (pLast.candidates.length ? ", " + pLast.candidates.length + " partition(s) retrouvée(s)" : "") : "non analysées";
+  $("rImageS").textContent = lastImage || "aucune image";
+}
+$("rGo").onclick = async () => {
+  alertBox("rErr", "");
+  try{
+    const r = await api("/api/report/client", {client:$("rClient").value, technicien:$("rTech").value, notes:$("rNotes").value,
+      health:$("rHealth").checked, partitions:$("rParts").checked, image:$("rImage").checked});
+    $("rPath").textContent = r.path;
+    window.open("/api/report/client?t=" + TOKEN, "_blank");
+  }catch(e){ alertBox("rErr", e.erreur || "Erreur"); }
+};
+
+/* ═══════════ Effacement sécurisé ═══════════ */
 let sPlan = null, sTimer = null;
-function sShowErr(id, m){ $(id).textContent = m || ""; $(id).style.display = m ? "block" : "none"; }
+function sShowErr(id, m){ alertBox(id, m || ""); }
 async function sLoad(){
   sShowErr("sErr", "");
   let r; try{ r = await api("/api/sanitize/devices"); }catch(e){ return sShowErr("sErr", e.erreur || "Erreur"); }
-  if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Sous Windows, utilisez l\'outil du fabricant du SSD ou l\'effacement sécurisé du BIOS/UEFI.</div>'; return; }
+  if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Effacement sécurisé sous Windows : bientôt. En attendant, utilisez l\'outil du fabricant du SSD ou l\'effacement sécurisé du BIOS/UEFI.</div>'; return; }
   if(!r.devices.length){ $("sDevs").innerHTML = '<div class="empty">Aucun disque détecté.</div>'; return; }
-  $("sDevs").innerHTML = r.devices.map(d => `<div class="dev${d.problems.length ? " blocked" : ""}" data-p="${esc(d.path)}">
-    <div class="t">${d.ssd ? "SSD" : "HDD"} · ${esc(d.model || d.path)}</div>
-    <div class="s">${esc([d.path, human(d.size), d.serial, (d.tran||"").toUpperCase()].filter(Boolean).join(" · "))}</div>
-    ${d.problems.length ? `<div class="warn">Interdit : ${esc(d.problems.join(" ; "))}</div>` : ""}</div>`).join("");
-  document.querySelectorAll("#sDevs .dev").forEach(el => el.onclick = () => {
-    document.querySelectorAll("#sDevs .dev").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); sMakePlan(el.dataset.p);
-  });
+  $("sDevs").innerHTML = r.devices.map(d => `<button class="dev${d.problems.length ? " blocked" : ""}" data-p="${esc(d.path)}" data-tip="${esc(d.problems.length ? "Effacement interdit : " + d.problems.join(" ; ") : "Préparer le plan d'effacement de ce disque. Rien n'est effacé à cette étape.")}">
+    <span class="di">${svg("disk")}</span><span><b>${d.ssd ? "SSD" : "HDD"} · ${esc(d.model || d.path)}</b>
+    <small>${esc([d.path, human(d.size), d.serial, (d.tran||"").toUpperCase()].filter(Boolean).join(" · "))}</small>
+    ${d.problems.length ? `<span class="w" style="display:block">Interdit : ${esc(d.problems.join(" ; "))}</span>` : ""}</span></button>`).join("");
   if(r.status && ["effacement","verification"].includes(r.status.state)) sWatch();
 }
+$("sDevs").onclick = e => { const el = e.target.closest(".dev"); if(!el) return;
+  document.querySelectorAll("#sDevs .dev").forEach(x => x.classList.toggle("sel", x === el)); sMakePlan(el.dataset.p); };
 async function sMakePlan(dev, method){
   sShowErr("sErr", ""); $("sConfirm").value = ""; $("sAck").checked = false; $("sGo").disabled = true;
   try{ sPlan = await api("/api/sanitize/plan", {device: dev, method: method || null}); }
-  catch(e){ $("sPlanBox").style.display = "none"; return sShowErr("sErr", e.erreur || "Erreur"); }
-  $("sPlanBox").style.display = "";
+  catch(e){ show("sPlanBox", false); return sShowErr("sErr", e.erreur || "Erreur"); }
+  show("sPlanBox", true);
   $("sDev").textContent = sPlan.device; $("sModel").textContent = sPlan.model || "—"; $("sSerial").textContent = sPlan.serial;
   $("sSize").textContent = human(sPlan.size);
   $("sMethod").innerHTML = sPlan.methods.map(m => `<option value="${esc(m)}"${m === sPlan.method ? " selected" : ""}>${esc(m)}</option>`).join("");
@@ -697,7 +1163,7 @@ async function sMakePlan(dev, method){
   $("sCmds").textContent = sPlan.commands.map(c => c.join(" ")).join("\n");
   $("sNotes").textContent = (sPlan.notes || []).join(" · ");
   sShowErr("sProblems", sPlan.problems.length ? "Effacement interdit : " + sPlan.problems.join(" ; ") : "");
-  $("sConfirmBox").style.display = sPlan.problems.length ? "none" : "";
+  show("sConfirmBox", !sPlan.problems.length);
   $("sPhrase").textContent = sPlan.confirm_phrase;
 }
 $("sMethod").onchange = () => sPlan && sMakePlan(sPlan.device, $("sMethod").value);
@@ -708,41 +1174,24 @@ $("sGo").onclick = async () => {
   if(!confirm("Dernière confirmation : effacer DÉFINITIVEMENT " + sPlan.device + " (" + (sPlan.model || "") + ") ?")) return;
   try{ await api("/api/sanitize/start", {token: sPlan.token, confirm: $("sConfirm").value.trim()}); }
   catch(e){ sPlan = null; $("sGo").disabled = true; return sShowErr("sErr", (e.erreur || "Erreur") + " — sélectionnez à nouveau le disque."); }
-  $("sPlanBox").style.display = "none"; sPlan = null; sWatch();
+  show("sPlanBox", false); sPlan = null; sWatch();
 };
-function sWatch(){ $("sRunBox").style.display = ""; clearInterval(sTimer); sTimer = setInterval(sPoll, 1500); sPoll(); }
+function sWatch(){ show("sRunBox", true); clearInterval(sTimer); sTimer = setInterval(sPoll, 1500); sPoll(); }
 async function sPoll(){
   let s; try{ s = await api("/api/sanitize/status"); }catch(e){ return; }
   const names = {attente:"En attente", effacement:"Effacement en cours — ne débranchez pas le disque", verification:"Vérification par échantillons", termine:"Terminé — effacement vérifié", erreur:"Erreur"};
   $("sPhase").textContent = (names[s.state] || s.state) + (s.elapsed ? " · " + dur(s.elapsed) : "");
-  $("sPhase").classList.toggle("bad", s.state === "erreur"); $("sPhase").classList.toggle("done", s.state === "termine");
+  $("sPhase").className = "phase" + (s.state === "erreur" ? " bad" : s.state === "termine" ? " done" : "");
   const v = s.result && s.result.verification;
   $("sResult").textContent = (s.message ? s.message + "\n" : "") + (v ? `Échantillons modifiés : ${v.changed}/${v.comparable} · à zéro après : ${v.zeros_after}/${v.samples}` : "")
     + (s.result && s.result.certificate ? "\nCertificat : " + s.result.certificate : "");
   if(["termine","erreur"].includes(s.state)){ clearInterval(sTimer); sLoad(); }
 }
 
-/* ═══════════ ORGANISER & RECHERCHER ═══════════ */
+/* ═══════════ Organiser & rechercher ═══════════ */
 let tTimer = null, tExpert = false, tDestLast = "";
-function colorLog(lines){
-  return lines.map(l => { const m = String(l).match(/\[(OK|FIX|DUP|WARN|ERR|INFO)\s*\]/); return '<span class="' + (m ? m[1] : "") + '">' + esc(l) + "</span>"; }).join("\n");
-}
-const PAGES = {
-  recup: ["Récupération", "Récupérez vos fichiers, même en morceaux", "Mosaïk lit le disque sans jamais rien y écrire, retrouve les fichiers par leur signature et recolle ceux qui sont fragmentés."],
-  turbo: ["Organiser & rechercher", "Du chaos à une arborescence propre", "Type réel identifié par le contenu, extensions corrigées, doublons isolés, index de recherche instantané et rapport complet."],
-  sanit: ["Effacement sécurisé", "Effacer un SSD, définitivement", "Avant de donner, vendre ou recycler un disque : les commandes du contrôleur effacent toutes les cellules, avec vérification et certificat."]};
-function showMode(m){
-  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
-  const recup = m === "recup";
-  const H = PAGES[m]; $("pageEyebrow").textContent = H[0]; $("pageTitle").textContent = H[1]; $("pageLead").textContent = H[2];
-  $("turbo").style.display = m === "turbo" ? "" : "none";
-  $("sanit").style.display = m === "sanit" ? "" : "none";
-  if(recup){ $("setup").style.display = (cur && cur.phase !== "attente") ? "none" : ""; $("run").style.display = (cur && cur.phase !== "attente") ? "block" : "none"; }
-  else { $("setup").style.display = "none"; $("run").style.display = "none"; if(m === "turbo") tPoll(); else sLoad(); }
-}
-$("modes").onclick = e => { const b = e.target.closest("button[data-m]"); if(b) showMode(b.dataset.m); };
-$("tMode").onclick = e => { if(e.target.dataset.x === undefined) return; tExpert = e.target.dataset.x === "1";
-  document.querySelectorAll("#tMode button").forEach(b => b.classList.toggle("on", b === e.target)); $("tXp").classList.toggle("open", tExpert); tCmd(); };
+$("tMode").onclick = e => { const b = e.target.closest("button[data-x]"); if(!b) return; tExpert = b.dataset.x === "1";
+  document.querySelectorAll("#tMode button").forEach(x => x.classList.toggle("on", x === b)); show("tXp", tExpert); tCmd(); };
 function parseOff(t){ t = String(t||"").trim(); if(!t) return null; let m;
   if((m = t.match(/^0x([0-9a-f]+)$/i)) || (m = t.match(/^([0-9a-f]+)h$/i))) return parseInt(m[1],16);
   if((m = t.match(/^(\d+(?:\.\d+)?)\s*([kmgt])?$/i))) return Math.round(parseFloat(m[1]) * Math.pow(1024, " kmgt".indexOf((m[2]||" ").toLowerCase())));
@@ -764,26 +1213,28 @@ function tCmd(){
     if(c.offset_start && c.offset_start !== "0") a.push("--offset-debut",c.offset_start); if(c.offset_end) a.push("--offset-fin",c.offset_end);
     if(c.retries !== 1) a.push("--essais",c.retries); if(c.map_path) a.push("--map",q1(c.map_path)); if(c.retry_bad_only) a.push("--relancer-hs");
     if(!c.carve) a.push("--sans-signatures"); if(c.repair) a.push("--reparer"); else if(c.check) a.push("--verifier"); if(c.workers) a.push("--taches",c.workers); }
-  $("tCmd").textContent = (info.root && !WEB ? "sudo " : "") + a.join(" ");
+  $("tCmd").textContent = "Commande équivalente :\n" + (info.root && !WEB && !info.windows ? "sudo " : "") + a.join(" ");
 }
-document.querySelectorAll("#turbo input, #turbo select").forEach(el => { el.addEventListener("input", tCmd); el.addEventListener("change", tCmd); });
+document.querySelectorAll("#p-turbo input, #p-turbo select").forEach(el => { el.addEventListener("input", tCmd); el.addEventListener("change", tCmd); });
 $("tGo").onclick = async () => {
-  $("tErr").style.display = "none";
+  alertBox("tErr", "");
   try{ const r = await api("/api/turbo/start", tCfg()); tDestLast = r.dest; if(!$("tDest").value) $("tDest").value = r.dest; $("tKey").value = ""; tCmd();
        clearInterval(tTimer); tTimer = setInterval(tPoll, 800); tPoll(); }
-  catch(e){ $("tErr").textContent = e.erreur || "Erreur"; $("tErr").style.display = "block"; }
+  catch(e){ alertBox("tErr", e.erreur || "Erreur"); }
 };
 $("tStop").onclick = () => api("/api/turbo/stop", {});
 async function tPoll(){
+  if(WEB) return;
   let s; try{ s = await api("/api/turbo/status"); }catch(e){ return; }
   $("tPhase").textContent = s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
+  $("tPhase").className = "phase" + (s.running ? "" : s.error ? " bad" : s.phase === "termine" ? " done" : " idle");
   $("tCount").textContent = s.files_total ? s.files_done.toLocaleString("fr-BE") + " / " + s.files_total.toLocaleString("fr-BE") + " fichiers · " + human(s.bytes_done) : "";
-  const c = s.counters || {};
-  $("tKpis").innerHTML = ["OK","FIX","DUP","WARN","ERR"].map(k => `<div class="kpi k-${k}"><b>${(c[k]||0).toLocaleString("fr-BE")}</b><span>${k}</span></div>`).join("");
+  const c = s.counters || {}, lab = {OK:"rangés", FIX:"extension corrigée", DUP:"doublons", WARN:"avertissements", ERR:"erreurs"};
+  $("tKpis").innerHTML = ["OK","FIX","DUP","WARN","ERR"].map(k => `<div class="kpi"><span>${lab[k]}</span><b>${(c[k]||0).toLocaleString("fr-BE")}</b></div>`).join("");
   $("tLog").innerHTML = colorLog(s.log || []); $("tLog").scrollTop = 1e9;
-  $("tGo").style.display = s.running ? "none" : ""; $("tStop").style.display = s.running ? "" : "none";
-  if(s.error){ $("tErr").textContent = s.error; $("tErr").style.display = "block"; }
-  $("tReport").style.display = (s.reports && s.reports.html) ? "" : "none";
+  show("tGo", !s.running); show("tStop", s.running);
+  if(s.error) alertBox("tErr", s.error);
+  show("tReport", !!(s.reports && s.reports.html));
   $("tReport").href = "/api/turbo/report?t=" + TOKEN;
   if(!s.running){ clearInterval(tTimer); tTimer = null; if(s.db) tSearch(); }
 }
@@ -796,11 +1247,12 @@ async function tSearch(){
   const list = r.results || [];
   $("tRes").innerHTML = list.length ? list.map((f,i) => `<div class="res"><div class="nm"><div>${esc(f.filename)}</div>
       <small class="mono">${esc(f.category)} · ${human(f.size||0)} · ${esc(f.current_path)}</small></div>
-      ${f.exists ? `<button class="pill ok" data-i="${i}">EXISTE · OUVRIR</button>` : '<span class="pill ko">MANQUANT</span>'}</div>`).join("")
-    + `<div class="hint" style="margin-top:8px">${list.length} résultat(s)</div>` : '<div class="empty">Aucun résultat.</div>';
-  $("tRes").onclick = e => { const b = e.target.closest(".pill.ok"); if(b) api("/api/turbo/open", {path: list[+b.dataset.i].current_path}); };
+      ${f.exists ? `<button class="pill2 ok" data-i="${i}" data-tip="Le fichier existe : ouvrir l'explorateur de fichiers sur son dossier, fichier sélectionné.">EXISTE · OUVRIR</button>` : '<span class="pill2 ko">MANQUANT</span>'}</div>`).join("")
+    + `<div class="muted small" style="margin-top:8px">${list.length} résultat(s)</div>` : '<div class="empty">Aucun résultat.</div>';
+  $("tRes").onclick = e => { const b = e.target.closest(".pill2.ok"); if(b) api("/api/turbo/open", {path: list[+b.dataset.i].current_path}); };
 }
 
+mapColors(); legend();
 init();
 </script>
 </body>

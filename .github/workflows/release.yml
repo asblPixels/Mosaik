@@ -24,15 +24,24 @@ jobs:
       - name: Construire Mosaik.exe (PyInstaller)
         shell: bash
         run: |
-          pip install pyinstaller pillow
+          pip install pyinstaller pillow pytest
+          # Interface (ui.html), logo et polices embarqués ; tous les moteurs turbo/ (partitions,
+          # fichiers supprimés, image disque, santé, rapport client…) collectés explicitement.
           pyinstaller --onefile --windowed --uac-admin --name Mosaik \
             --icon assets/mosaik.ico \
+            --paths . \
             --add-data "ui.html;." \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules turbo \
+            --hidden-import turbo.partitions --hidden-import turbo.fs_undelete --hidden-import turbo.imager \
+            --hidden-import turbo.health --hidden-import turbo.client_report --hidden-import turbo.sanitize \
+            --hidden-import bz2 --hidden-import lzma --hidden-import gzip --hidden-import sqlite3 \
             mosaik.py
           ls -la dist
+      - name: Tests (sources)
+        shell: bash
+        run: python -m pytest tests -q
       - name: Tester Mosaik.exe (récupération, fichiers fragmentés)
         shell: bash
         run: |
@@ -49,6 +58,21 @@ jobs:
           $url = [uri]($line.Line.Substring(11))
           $info = Invoke-RestMethod ("http://127.0.0.1:18765/api/info" + $url.Query)
           if ($info.root -ne $true -or $info.windows -ne $true) { throw "Elevated Windows executable reported incorrect privileges" }
+          $v = (Select-String -Path mosaik.py -Pattern '^VERSION = "(.+)"').Matches[0].Groups[1].Value
+          if ($info.version -ne $v) { throw "Version inattendue : $($info.version)" }
+          $ui = Invoke-WebRequest -UseBasicParsing ("http://127.0.0.1:18765/" + $url.Query)
+          if ($ui.Content -notmatch 'Choisir le disque' -or $ui.Content -notmatch 'id="tipbox"') { throw "Interface 4.0 absente de l'exécutable" }
+          # Moteurs embarqués : analyse de partitions et image disque sur une image de test
+          python -c "import sys; sys.path.insert(0,'tests'); import synth; v,_=synth.fat16_volume([{'name':'A','ext':'TXT','data':b'x'*5000,'deleted':True}]); d=bytearray(1048576)+bytearray(v); d[0:512]=synth.mbr([(1048576,len(v),6)],len(d)); open('test-disque.img','wb').write(d)"
+          $img = (Resolve-Path test-disque.img).Path
+          $h = @{ "X-Mosaik-Token" = $url.Query.Substring(3) }
+          $pa = Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Uri "http://127.0.0.1:18765/api/partitions/analyze" -Body (@{ source = $img } | ConvertTo-Json)
+          if ($pa.scheme -ne "MBR" -or $pa.partitions[0].fs -ne "FAT16") { throw "Analyse de partitions incorrecte" }
+          $dest = Join-Path $env:RUNNER_TEMP "images"
+          Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Uri "http://127.0.0.1:18765/api/image/start" -Body (@{ source = $img; dest = $dest; compress = $true; verify = $true } | ConvertTo-Json) | Out-Null
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 1; $st = Invoke-RestMethod -Headers $h "http://127.0.0.1:18765/api/status"; if (-not $st.running) { break } }
+          if ($st.phase -ne "termine" -or $st.result.verified -ne $true) { throw "Image disque : $($st.phase) $($st.message)" }
+          Write-Host "Image vérifiée : $($st.result.final)  SHA-256 $($st.result.hashes.sha256)"
           Stop-Process -Id $p.Id -Force
           if ($r.StatusCode -ne 200 -or $f.StatusCode -ne 200) { exit 1 }
       - name: Paquet Linux (sources prêtes à installer)

@@ -4,12 +4,12 @@
 
 # 🧩 Mosaïk
 
-### Get your files back — even in pieces.
+### Get your files back — even fragmented.
 
-**A simple, visual, open-source data recovery tool for Linux (any distribution) and Windows**
+**A visual, free and open-source data recovery workshop for Windows (.exe) and Linux (any distribution)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.1.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.0.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -41,6 +41,33 @@
 While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you can see where the images, documents, empty areas, damaged sectors and re-assembled files are. Recovered files appear live, with photo previews.
 
 > **Origin**: This project is created and maintained by **[asblPixels](https://github.com/asblPixels)** as part of its open-source software initiative, based on an idea by **Mr Stéphane Quain**, who took part in the project and leads its beta testing. It is released under the MIT License and is free to use, modify and distribute.
+
+### 🚀 New in 4.0 — complete redesign: the whole recovery workflow in one free tool
+
+<img src="docs/screenshot-outils.png" width="900" alt="Mosaïk 4.0: choosing the tool, step 2 of the guided workflow">
+
+**New interface** in a "modern Office" style, from the same family as Plume (Pixel's ASBL's word processor): sidebar, **3-step guided workflow** (choose the disk → choose the tool → start), tool cards, readable progress (speed, time left, files found, duplicates, unreadable sectors), **previews** of recovered files (photos, audio, video, PDF), **light and dark themes**. Every button, option and setting shows **hover help** in plain French (also with the keyboard): what it does, when to use it, the possible risk. The interface is in French.
+
+What usually takes several separate programs is done here in one free, MIT-licensed tool:
+
+| Tool | What it does | Usually done with |
+|---|---|---|
+| 🧩 **Recover my files** | Deleted files with their name, then deep signature search; duplicates skipped (SHA-256), automatic `Category/EXTENSION` sorting | PhotoRec + Recuva |
+| 🗑️ **Deleted files** | Built-in engine, **nothing to install, on Windows and Linux**: NTFS (MFT, original names and folders, dates, fragmented files, re-allocated clusters flagged), FAT12/16/32 (long names rebuilt), exFAT. ext2/3/4, HFS+, APFS… through The Sleuth Kit when installed | Recuva, The Sleuth Kit |
+| 🔍 **Deep search** | 40+ formats by signature, including **RAW photos**, Office 97-2003, Outlook mail, 7-Zip/RAR; re-assembly of fragmented **PNG, JPEG, Office/ZIP and GZIP** | PhotoRec |
+| 💿 **Disk image** | Sector-by-sector copy: **healthy areas first**, trimming then scraping of bad areas, **sector map** (.map, ddrescue format), **resume after interruption**, `.img` or **compressed `.img.gz`** (standard gzip, random-access by Mosaïk), **SHA-256 / MD5** hashes and **verification**, then recovery **from the image** | GNU ddrescue, Clonezilla |
+| 🧭 **Partitions** | MBR (logical partitions included) and GPT analysis (CRC32, backup header, overlaps, overflows), **lost partition search** (NTFS, FAT, exFAT, ext2/3/4, NTFS and FAT32 backup boot sectors), repair: GPT restored from its backup, new MBR or new GPT — **always on a copy or exported as files, never written to the disk** | TestDisk |
+| ❤️ **Disk health** | SMART (smartctl) or Windows reliability counters, **explained in plain words**, with a verdict and advice ("make an image first") | smartctl, CrystalDiskInfo |
+| 🧽 **Secure erase** | Controller commands (NVMe/ATA), strong confirmation and certificate — Linux; **Windows: coming soon** | vendor tools |
+| 📄 **Client report** | Self-contained HTML page to print or **save as PDF** from the browser: health, partitions, image and hashes, recovered files | — |
+
+| Home | Scan in progress | Lost partitions |
+|---|---|---|
+| <img src="docs/screenshot-accueil.png" width="290" alt="Step 1: choose the disk"> | <img src="docs/screenshot-analyse.png" width="290" alt="Progress: speed, time left, mosaic"> | <img src="docs/screenshot-partitions.png" width="290" alt="Recovered partitions and repair"> |
+| **Disk health** | **Recovery settings** | **Dark theme** |
+| <img src="docs/screenshot-sante.png" width="290" alt="SMART health explained"> | <img src="docs/screenshot-setup.png" width="290" alt="Methods, file types, destination"> | <img src="docs/screenshot-sombre.png" width="290" alt="Recovered files gallery, dark theme"> |
+
+**Always read-only**: the analysed disk is never written to, except by the explicitly confirmed secure erase.
 
 ### ⚡ New in 3.1 — Faster, secure SSD erase, reference tools
 
@@ -131,6 +158,7 @@ Mosaïk aims to be **the simplest possible tool**:
 When [The Sleuth Kit](https://www.sleuthkit.org/sleuthkit/desc.php) is installed, Mosaïk uses it automatically:
 
 - 🗂️ **Deleted files with their original name and folder** (`Photos/Holidays 2023/beach.jpg` instead of `jpg_0001a000.jpg`), with their **original dates**.
+- ℹ️ Without The Sleuth Kit, Mosaïk 4.0's **built-in engine** already recovers deleted files with their name on **NTFS, FAT12/16/32 and exFAT** (Windows and Linux, nothing to install).
 - 💽 **Partitions**: DOS/MBR, GPT, BSD, Mac and Sun tables.
 - 📂 **File systems**: NTFS, FAT12/16/32, exFAT, ext2/ext3/ext4, HFS+, APFS, ISO 9660, UFS 1/2, YAFFS2.
 - 🕵️ **NTFS Alternate Data Streams** (data hidden inside a file).
@@ -140,6 +168,7 @@ When [The Sleuth Kit](https://www.sleuthkit.org/sleuthkit/desc.php) is installed
 ### 🩺 Failing drives
 
 - 💿 **"Copy first" mode**: the disk is read **only once** into an image; unreadable areas are skipped, then retried sector by sector (ddrescue method). A tired drive is stressed as little as possible.
+- 🗺️ **"Disk image" tool**: healthy areas first, trimming then time-bounded scraping of bad areas, GNU ddrescue-format `.map` saved continuously, **exact resume after a power cut**, `.img` or `.img.gz` (independent gzip blocks + `.idx` index: readable by `gunzip` and random-access by Mosaïk), `.sha256` and `.json` files (hashes, unreadable areas), **verification** by re-reading.
 - 🟥 **Bad sectors** are shown in red on the mosaic.
 
 ### 🔐 Hashes and hash databases
@@ -159,20 +188,24 @@ When [The Sleuth Kit](https://www.sleuthkit.org/sleuthkit/desc.php) is installed
 
 | Family | Formats | Fragment re-assembly |
 |---|---|---|
-| 📷 Images | JPEG, PNG, GIF, BMP, WEBP, HEIC | ✅ PNG (certain) · ✅ JPEG (likely) |
-| 📄 Documents | PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB | ✅ Office / LibreOffice formats (certain) |
-| 🗜️ Archives | ZIP, JAR, APK | ✅ (certain) |
-| 🎵 Audio | MP3 (ID3), WAV, M4A | — |
-| 🎬 Video | MP4, MOV, AVI, 3GP | — |
+| 📷 Images | JPEG, PNG, GIF, BMP, WEBP, HEIC, AVIF, TIFF, Photoshop (PSD / PSB) | ✅ PNG (certain) · ✅ JPEG (likely) |
+| 📸 RAW photos | Canon CR2 and CR3, Nikon NEF, Sony ARW, Adobe DNG, Olympus ORF, Panasonic RW2, Pentax PEF, Samsung SRW, Fujifilm RAF… | — |
+| 📄 Documents | PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB, **DOC, XLS, PPT** (Office 97-2003), RTF | ✅ modern Office / LibreOffice formats (certain) |
+| ✉️ Mail | Outlook **PST / OST**, **MSG** messages | — |
+| 🗜️ Archives | ZIP, JAR, APK, **7-Zip, RAR 4 and 5, GZIP / TAR.GZ, BZIP2, XZ** | ✅ ZIP (certain) · ✅ GZIP (certain: final CRC32) |
+| 🎵 Audio | MP3 (ID3), WAV, M4A, **FLAC, Ogg Vorbis / Opus, AIFF, WMA** | — |
+| 🎬 Video | MP4, MOV, AVI, 3GP, M4V, **MKV, WebM, WMV, FLV, Ogg Theora** | — |
 | 🗃️ Databases | SQLite (browser history, messaging apps, contacts) | — |
 
 With The Sleuth Kit, **every type of deleted file** is recovered with its name, whatever its format.
 
 ## 🖼️ Screenshots
 
-| Setup | Scan |
+| Choosing the tool | Scan |
 |---|---|
-| <img src="docs/screenshot-setup.png" width="440" alt="Choosing the disk, file types and destination"> | <img src="docs/screenshot-analyse.png" width="440" alt="Disk mosaic and recovered files"> |
+| <img src="docs/screenshot-outils.png" width="440" alt="Tool cards, step 2"> | <img src="docs/screenshot-analyse.png" width="440" alt="Disk mosaic and progress"> |
+| **Disk health** | **Recovered files (dark theme)** |
+| <img src="docs/screenshot-sante.png" width="440" alt="SMART health explained"> | <img src="docs/screenshot-sombre.png" width="440" alt="Gallery and previews"> |
 
 The interface is in French; English is planned.
 
@@ -187,7 +220,7 @@ The interface is in French; English is planned.
 | **Desktop** | GNOME, KDE Plasma, Xfce, Cinnamon, MATE, LXQt… X11 and Wayland |
 | **Architecture** | x86_64, ARM (Raspberry Pi), etc. |
 | **Privileges** | Admin password to read a disk (pkexec, sudo or doas; UAC prompt on Windows); none to scan an image file |
-| **Optional** | `sleuthkit` for original names, partitions, timeline and E01/VHD/VMDK images |
+| **Optional** | `sleuthkit` for original names on ext2/3/4, HFS+, APFS…, timeline and E01/VHD/VMDK images; `smartmontools` for full disk health |
 | **Disk space** | Room for the recovered files; "failing drive" mode: plus the size of the disk |
 
 ## 🚀 Installation
@@ -280,10 +313,10 @@ Files you already recovered are kept.
 ## 🎬 Usage
 
 1. **Launch Mosaïk.** Your admin password is requested (required to read a disk), then the browser opens.
-2. **Which disk?** Click the disk or partition. Pick the **whole disk** if the partition was deleted or reformatted. Disks in use are flagged in orange.
-3. **What are you looking for?** Everything is selected by default; shortcuts *Photos only* / *Documents* / *All*.
-4. **Where to save?** On **another disk** (USB stick, external drive…). Tick *The disk is damaged* if it makes noise or shows errors.
-5. Click **Start recovery** and watch the mosaic fill up. Hover a photo: its position lights up on the mosaic.
+2. **Step 1 — Choose the disk.** Click the disk or partition, or type the path of an image. Pick the **whole disk** if the partition was deleted or reformatted. Disks in use are flagged. Disk health is read in the background: if the drive is weakening, the "Disk image" tool is recommended.
+3. **Step 2 — Choose the tool**: *Recover my files* (most complete), *Deleted files*, *Deep search*, *Disk image*, *Partitions* or *Disk health*. Hover a card to know when to use it.
+4. **Step 3 — Start.** Check the settings (file types, duplicates, destination folder **on another disk**…) and start. Follow the speed, time left and recovered files; click a file to preview it.
+5. At the end: **Client report** for a summary page to print or save as PDF.
 
 ### Mosaic colours
 
@@ -305,10 +338,12 @@ Files are saved in `~/Mosaik-recuperation/mosaik-YYYYMMDD-HHMMSS/`:
 
 ```
 mosaik-20261116-220315/
-├── Noms d'origine/        deleted files with original name and folder (The Sleuth Kit)
+├── Noms d'origine/        deleted files with original name and folder (built-in engine or The Sleuth Kit)
 │   └── partition1_NTFS/Users/Marie/Photos/holidays.jpg
-├── Images/                photos and pictures found by signature
-├── Documents/             PDF, Word, Excel, LibreOffice, SQLite…
+├── Images/JPG/ …          photos and pictures found by signature, sorted by extension
+├── Photos RAW/NEF/ …      camera RAW photos
+├── Documents/PDF/ …       PDF, Word, Excel, LibreOffice, RTF, SQLite…
+├── Mails/PST/ …           Outlook mailboxes and messages
 ├── Audio/  Vidéos/  Archives/
 ├── rapport.csv            full list: status, fragments, offset, MD5, SHA-256
 ├── chronologie.csv        file activity timeline (created, modified, accessed)
@@ -321,6 +356,9 @@ mosaik-20261116-220315/
 | **complet** | Found in one piece |
 | **reconstruit** | Fragmented file, fragments re-assembled and validated |
 | **partiel** | Part is missing; the beginning is often usable |
+| **intact** | Read through the file system, location certain |
+| **probable** | Deleted file found with its name; open it to check |
+| **écrasé ?** | Some of its clusters were reused since deletion |
 
 ### Advanced settings
 
@@ -344,7 +382,7 @@ mosaik --cli disk.E01 --types jpg,png,pdf --hachages NSRLFile.txt       # forens
 |---|---|
 | `--cli SOURCE` | Disk, partition or image to scan |
 | `--sortie FOLDER` | Where to save files |
-| `--types LIST` | `jpg,png,gif,bmp,pdf,zip,riff,mp4,mp3,sqlite` |
+| `--types LIST` | `jpg,png,gif,bmp,tiff,raf,psd,pdf,zip,ole,rtf,pst,sevenz,rar,gz,bz2,xz,riff,mp4,mkv,asf,flv,mp3,flac,ogg,aiff,sqlite` |
 | `--cloner` | Copy the failing drive to an image first |
 | `--profond` | Search outside sector boundaries |
 | `--sans-tsk` | Don't use The Sleuth Kit |
@@ -352,6 +390,15 @@ mosaik --cli disk.E01 --types jpg,png,pdf --hachages NSRLFile.txt       # forens
 | `--hachages FILE` | Hash database (NSRL, md5sum…) |
 | `--sans-root` | Don't ask for admin rights (to scan an image) |
 | `--version` | Show version |
+
+### Disk image, partitions and health (command line)
+
+```bash
+sudo mosaik turbo image /dev/sdb /media/external/Images --compresser   # run the same command again to resume
+sudo mosaik turbo partitions /dev/sdb --rechercher                      # --profonde: sector by sector
+sudo mosaik turbo sante /dev/sdb                                        # exit code: 0 good, 1 watch, 2 critical
+mosaik --cli /media/external/Images/image-sdb.img.gz --sortie ~/Recup   # recover from the compressed image
+```
 
 ### Secure SSD erase (command line)
 
@@ -377,7 +424,8 @@ The erasure certificate (JSON + TXT) is saved in `~/Mosaik-effacements/`. If an 
 Mosaik/
 ├── mosaik.py                 # Engine + local web server + text mode
 ├── ui.html                   # Interface (HTML/CSS/JS, no dependency)
-├── turbo/                    # Organise & search: RO access, sorting, dedup, index, report
+├── turbo/                    # Engines: partitions (MBR/GPT), fs_undelete (NTFS/FAT/exFAT), imager (disk image),
+│                             #   health (SMART), client_report, sanitize (erase); Organise & search
 ├── install.sh / uninstall.sh # Per-user install
 ├── scripts/
 │   ├── install-linux.sh      # One-line installer (all distributions)
@@ -389,8 +437,7 @@ Mosaik/
 ├── assets/                   # Logo, icons (SVG + PNG 16→512), social preview
 ├── assets/fonts/             # Bundled Poppins font (SIL OFL 1.1)
 ├── tools/brand.py            # Generates logo and icons (Pixel's colours, Poppins)
-├── tests/
-│   └── test_recuperation.py  # Test disk image with fragmented files
+├── tests/                    # pytest: carving, deleted files, partitions, disk image, interface, server
 ├── .github/                  # CI, issue templates
 ├── CHANGELOG.md · CONTRIBUTING.md · LICENSE
 └── README.md · README.fr.md
@@ -399,11 +446,11 @@ Mosaik/
 ## 🧪 Tests
 
 ```bash
-pip install pillow
-python3 tests/test_recuperation.py
+pip install pillow pytest
+python3 -m pytest tests
 ```
 
-The test builds a disk image containing photos, a PDF and a Word document — **three of them fragmented** (JPEG, PNG, DOCX) among junk data — runs Mosaïk and checks that every file is recovered **byte-for-byte identical**.
+The tests build synthetic volumes (FAT16, exFAT, NTFS, MBR, GPT), an image with more than twenty file formats including a fragmented GZIP, a disk with simulated bad sectors for the disk image (map, resume, compression, verification), check that every interactive element of the interface has its hover help, and drive the local server through its API. The original test (`test_recuperation.py`) builds a disk image containing photos, a PDF and a Word document — **three of them fragmented** (JPEG, PNG, DOCX) among junk data — runs Mosaïk and checks that every file is recovered **byte-for-byte identical**.
 
 ## 🐛 Troubleshooting
 
