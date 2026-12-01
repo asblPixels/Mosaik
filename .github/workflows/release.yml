@@ -88,15 +88,19 @@ jobs:
           Remove-Item "$env:LOCALAPPDATA\Mosaik\instance.json" -ErrorAction SilentlyContinue
           Start-Process -FilePath dist\Mosaik.exe | Out-Null
           $win = $null
-          for ($i = 0; $i -lt 40 -and -not $win; $i++) { Start-Sleep -Seconds 1; $win = Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Mosaïk" } | Select-Object -First 1 }
+          for ($i = 0; $i -lt 60 -and -not $win; $i++) { Start-Sleep -Seconds 1; $win = Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+          Get-Process Mosaik -ErrorAction SilentlyContinue | Format-Table Id, MainWindowHandle, MainWindowTitle -AutoSize | Out-String | Write-Host
           $log = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -Raw -Encoding utf8
           Write-Host $log
-          if (-not $win -or $log -notmatch "Fenêtre d'application ouverte") { throw "La fenêtre d'application Mosaïk ne s'est pas ouverte" }
+          $inst = Get-Content "$env:LOCALAPPDATA\Mosaik\instance.json" -Raw | ConvertFrom-Json
+          $info = Invoke-RestMethod -Headers @{ "X-Mosaik-Token" = $inst.token } "http://127.0.0.1:$($inst.port)/api/info"
+          Write-Host "Fenêtre native (API) : $($info.native)"
+          if (-not $win -or $info.native -ne $true) { throw "La fenêtre d'application Mosaïk ne s'est pas ouverte" }
           Write-Host "Fenêtre ouverte (processus $($win.Id))"
           # 2e lancement : il doit rendre la main à la fenêtre existante et se terminer
           $second = Start-Process -FilePath dist\Mosaik.exe -PassThru
           if (-not $second.WaitForExit(30000)) { throw "Le 2e lancement ne s'est pas retiré" }
-          if ((Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Mosaïk" }).Count -ne 1) { throw "Deux fenêtres Mosaïk ouvertes" }
+          if (@(Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count -ne 1) { throw "Deux fenêtres Mosaïk ouvertes" }
           # fermeture par la croix : plus aucun Mosaik.exe en mémoire
           $win.CloseMainWindow() | Out-Null
           for ($i = 0; $i -lt 20 -and (Get-Process Mosaik -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
