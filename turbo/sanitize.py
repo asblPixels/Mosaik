@@ -220,7 +220,7 @@ def _mount_source(text):
 
 def inspect(device, runner=None):
     """Identité du disque et méthodes possibles, de la plus sûre à la moins sûre."""
-    if _on_windows():
+    if _on_windows() and runner is None:      # runner : sorties d'outils Linux simulées (tests)
         return _win().inspect(device)
     run = runner or _run
     real = os.path.realpath(device)
