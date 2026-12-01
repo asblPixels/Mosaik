@@ -3242,6 +3242,8 @@ def run_window(url):
     if os.environ.get("MOSAIK_NAVIGATEUR"):
         return False
     try:
+        import logging
+        logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="[fenetre] %(name)s %(levelname)s %(message)s")
         import webview
         if WINDOWS:
             from webview.platforms import winforms
@@ -3264,6 +3266,7 @@ def run_window(url):
         icon = os.path.join(HERE, "assets", "mosaik-256.png")
         print("Fenêtre d'application ouverte.", flush=True)
         webview.start(private_mode=False, storage_path=store, icon=icon if os.path.exists(icon) else None)
+        print("Fenêtre d'application fermée.", flush=True)
     except Exception as e:
         LIFE["window"] = None
         print("Fenêtre d'application impossible (%s) : ouverture dans le navigateur." % e, flush=True)
