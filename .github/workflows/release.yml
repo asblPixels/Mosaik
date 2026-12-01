@@ -92,6 +92,18 @@ jobs:
           Get-Process Mosaik -ErrorAction SilentlyContinue | Format-Table Id, MainWindowHandle, MainWindowTitle -AutoSize | Out-String | Write-Host
           $log = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -Raw -Encoding utf8
           Write-Host $log
+          if (-not $win) {
+            Write-Host "=== Journal Windows (erreurs d'application) ==="
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue | Select-Object -First 6 | ForEach-Object { Write-Host $_.ProviderName; Write-Host $_.Message }
+            Write-Host "=== Essai avec Python (sans exe) ==="
+            $env:PYTHONIOENCODING = "utf-8"
+            $py = Start-Process python -ArgumentList "mosaik.py" -RedirectStandardOutput py-out.txt -RedirectStandardError py-err.txt -PassThru
+            Start-Sleep -Seconds 25
+            Get-Process | Where-Object { $_.MainWindowTitle -like "Mosa*" } | Format-Table Id, ProcessName, MainWindowTitle | Out-String | Write-Host
+            Get-Content py-out.txt, py-err.txt -ErrorAction SilentlyContinue | Write-Host
+            Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue | Write-Host
+            throw "La fenêtre d'application Mosaïk ne s'est pas ouverte"
+          }
           $inst = Get-Content "$env:LOCALAPPDATA\Mosaik\instance.json" -Raw | ConvertFrom-Json
           $info = Invoke-RestMethod -Headers @{ "X-Mosaik-Token" = $inst.token } "http://127.0.0.1:$($inst.port)/api/info"
           Write-Host "Fenêtre native (API) : $($info.native)"

@@ -3242,6 +3242,8 @@ def run_window(url):
     if os.environ.get("MOSAIK_NAVIGATEUR"):
         return False
     try:
+        import faulthandler
+        faulthandler.enable(file=sys.stdout, all_threads=True)
         import logging
         logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="[fenetre] %(name)s %(levelname)s %(message)s")
         import webview
@@ -3265,7 +3267,7 @@ def run_window(url):
         store = os.path.join(os.path.dirname(instance_file()), "fenetre")
         icon = os.path.join(HERE, "assets", "mosaik-256.png")
         print("Fenêtre d'application ouverte.", flush=True)
-        webview.start(private_mode=False, storage_path=store, icon=icon if os.path.exists(icon) else None)
+        webview.start(debug=bool(os.environ.get("MOSAIK_DEBUG")), private_mode=False, storage_path=store, icon=icon if os.path.exists(icon) else None)
         print("Fenêtre d'application fermée.", flush=True)
     except Exception as e:
         LIFE["window"] = None
