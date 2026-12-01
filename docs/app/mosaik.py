@@ -3133,8 +3133,9 @@ def bye(code=0):
     JOB.stop_flag = True
     try:
         with open(instance_file(), encoding="utf-8") as f:
-            if json.load(f).get("pid") == os.getpid():
-                os.remove(instance_file())
+            mine = json.load(f).get("pid") == os.getpid()
+        if mine:                                  # fichier refermé avant suppression (obligatoire sous Windows)
+            os.remove(instance_file())
     except Exception:
         pass
     try:
