@@ -3265,7 +3265,7 @@ def run_window(url):
         win.events.closing += lambda: ask_quit_while_busy()
         LIFE["window"] = win
         store = os.path.join(os.path.dirname(instance_file()), "fenetre")
-        icon = os.path.join(HERE, "assets", "mosaik-256.png")
+        icon = os.path.join(HERE, "assets", "mosaik.ico" if WINDOWS else "mosaik-256.png")   # WinForms n'accepte que .ico
         print("Fenêtre d'application ouverte.", flush=True)
         webview.start(debug=bool(os.environ.get("MOSAIK_DEBUG")), private_mode=False, storage_path=store, icon=icon if os.path.exists(icon) else None)
         print("Fenêtre d'application fermée.", flush=True)

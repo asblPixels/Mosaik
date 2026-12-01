@@ -40,7 +40,7 @@ jobs:
             --hidden-import turbo.health --hidden-import turbo.client_report --hidden-import turbo.sanitize \
             --hidden-import bz2 --hidden-import lzma --hidden-import gzip --hidden-import sqlite3 \
             --collect-all webview --hidden-import webview.platforms.winforms --hidden-import clr \
-            --add-data "assets/mosaik-256.png;assets" \
+            --add-data "assets/mosaik.ico;assets" \
             mosaik.py
           ls -la dist
       - name: Tests (sources)
