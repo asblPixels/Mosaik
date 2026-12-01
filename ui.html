@@ -1117,6 +1117,8 @@ $("quit").onclick = async () => {
   try{ await api("/api/quit", {}); }catch(e){}
   document.body.innerHTML = '<div class="closed"><div><h2>Mosaïk est fermé.</h2><p>Vous pouvez fermer cet onglet.</p></div></div>';
 };
+/* signale au programme que l'interface est ouverte : onglet fermé → Mosaïk s'arrête seul (mode navigateur) */
+if(!WEB){ const ping = () => api("/api/ping").catch(()=>{}); ping(); setInterval(ping, 20000); }
 
 /* ═══════════ Rapport client ═══════════ */
 function rPrep(){

@@ -309,7 +309,7 @@ html[data-theme="dark"] #tipbox{background:#E7ECEF;color:#15191C}
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v4.0.0</span></div>
+    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v4.1.0</span></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -1119,6 +1119,8 @@ $("quit").onclick = async () => {
   try{ await api("/api/quit", {}); }catch(e){}
   document.body.innerHTML = '<div class="closed"><div><h2>Mosaïk est fermé.</h2><p>Vous pouvez fermer cet onglet.</p></div></div>';
 };
+/* signale au programme que l'interface est ouverte : onglet fermé → Mosaïk s'arrête seul (mode navigateur) */
+if(!WEB){ const ping = () => api("/api/ping").catch(()=>{}); ping(); setInterval(ping, 20000); }
 
 /* ═══════════ Rapport client ═══════════ */
 function rPrep(){

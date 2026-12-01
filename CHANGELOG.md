@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-01 — Une vraie application Windows
+
+### Ajouté
+- **Fenêtre d'application** : sous Windows, Mosaïk s'ouvre dans sa propre fenêtre (moteur Edge WebView2, déjà présent sur Windows 10 et 11) au lieu d'un onglet du navigateur. Sans WebView2, ou avec `--navigateur`, l'interface s'ouvre dans le navigateur comme avant.
+- **Instance unique** : relancer Mosaïk pendant qu'il est ouvert remet simplement sa fenêtre au premier plan. Une ancienne instance restée bloquée en mémoire est arrêtée automatiquement.
+
+### Corrigé
+- **Mosaïk restait en mémoire après la fermeture** (il fallait le tuer dans le Gestionnaire des tâches) : fermer la fenêtre ou cliquer sur « Quitter » arrête désormais complètement le programme. En mode navigateur, Mosaïk s'arrête seul quand l'onglet est fermé et qu'aucune tâche ne tourne.
+- Fermer la fenêtre pendant une tâche demande confirmation (les fichiers déjà récupérés sont conservés).
+
 ## [4.0.0] - 2026-11-29 — Refonte totale : un atelier complet de récupération, gratuit
 
 ### Ajouté

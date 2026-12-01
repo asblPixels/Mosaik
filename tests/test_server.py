@@ -12,6 +12,9 @@ import urllib.request
 
 import pytest
 
+import re as _re
+VERSION = _re.search(r'VERSION = "(.+?)"', open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mosaik.py"), encoding="utf-8").read()).group(1)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
@@ -68,12 +71,12 @@ def wait(srv, limit=60):
 
 def test_interface_et_securite(server):
     code, html = call(server, "/?t=" + server["tok"], tok=False)
-    assert code == 200 and "Choisir le disque" in html and "__TOKEN__" not in html and "4.0.0" in html
+    assert code == 200 and "Choisir le disque" in html and "__TOKEN__" not in html and VERSION in html
     with pytest.raises(urllib.error.HTTPError) as e:
         call(server, "/api/info", tok=False)
     assert e.value.code == 403
     code, info = call(server, "/api/info")
-    assert info["version"] == "4.0.0" and "tiff" in info["families"] and info["groups"]
+    assert info["version"] == VERSION and "tiff" in info["families"] and info["groups"]
     with urllib.request.urlopen(server["base"] + "/fonts/PlusJakartaSans-Regular.woff2") as r:
         assert r.status == 200
 

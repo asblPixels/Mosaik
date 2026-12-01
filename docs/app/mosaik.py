@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -2625,8 +2625,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, html, "text/html; charset=utf-8",
                               {"Content-Security-Policy": "default-src 'self'; img-src 'self' blob:; font-src 'self'; "
                                "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"})
+        if u.path == "/api/ping":                    # l'interface signale qu'elle est toujours ouverte
+            LIFE["ping"] = time.time()
+            return self._send(200, {"ok": True})
         if u.path == "/api/info":
-            return self._send(200, {"version": VERSION, "root": is_admin(), "windows": WINDOWS,
+            return self._send(200, {"native": bool(LIFE["window"]), "version": VERSION, "root": is_admin(), "windows": WINDOWS,
                                     "out": DEFAULT_OUT, "families": FAMILIES, "groups": FAMILY_GROUPS,
                                     "tools": tools_inventory(), "platform": sys.platform,
                                     "tsk": tsk_available(), "tsk_hint": tsk_install_hint()})
@@ -2707,8 +2710,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*sanitize_api(u.path, body))
         if u.path == "/api/quit":
             JOB.stop_flag = True
-            threading.Thread(target=lambda: (time.sleep(0.5), os._exit(0)), daemon=True).start()
+            threading.Thread(target=lambda: (time.sleep(0.4), close_window(), time.sleep(0.4), bye()), daemon=True).start()
             return self._send(200, {"ok": True})
+        if u.path == "/api/focus":                   # un 2e lancement demande de remettre la fenêtre devant
+            threading.Thread(target=focus_window, daemon=True).start()
+            return self._send(200, {"ok": True, "native": bool(LIFE["window"])})
         if u.path == "/api/stop":
             JOB.stop_flag = True
             JOB.say("Arrêt demandé…")
@@ -3099,6 +3105,177 @@ def open_browser(url):
         pass
 
 
+# ═════════════════════════════════════════════════════════════════════════════
+#  Cycle de vie : fenêtre d'application, instance unique, arrêt propre
+# ═════════════════════════════════════════════════════════════════════════════
+
+LIFE = {"window": None, "ping": 0.0, "url": ""}
+IDLE_EXIT = int(os.environ.get("MOSAIK_IDLE_EXIT") or 150)       # mode navigateur : arrêt si l'onglet est fermé depuis 2 min 30 (et aucune tâche)
+
+
+def instance_file():
+    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), ".cache")
+    return os.path.join(base, "Mosaik", "instance.json")
+
+
+def busy():
+    """Une tâche tourne-t-elle (récupération, image, partitions, tri, effacement) ?"""
+    try:
+        if JOB.running or (TURBO and TURBO.running):
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def bye(code=0):
+    """Arrêt immédiat et complet du processus (rien ne reste en mémoire)."""
+    JOB.stop_flag = True
+    try:
+        with open(instance_file(), encoding="utf-8") as f:
+            mine = json.load(f).get("pid") == os.getpid()
+        if mine:                                  # fichier refermé avant suppression (obligatoire sous Windows)
+            os.remove(instance_file())
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+    except Exception:
+        pass
+    os._exit(code)
+
+
+def close_window():
+    w = LIFE["window"]
+    if w:
+        try:
+            w.destroy()
+        except Exception:
+            pass
+
+
+def focus_window():
+    w = LIFE["window"]
+    if w:
+        try:
+            w.restore()
+            w.show()
+            w.on_top = True
+            time.sleep(0.3)
+            w.on_top = False
+        except Exception:
+            pass
+    elif LIFE["url"]:
+        open_browser(LIFE["url"])
+
+
+def kill_pid(pid):
+    if not pid or pid == os.getpid():
+        return
+    try:
+        if WINDOWS:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=10)
+        else:
+            os.kill(pid, signal.SIGKILL)
+    except Exception:
+        pass
+
+
+def take_over_previous():
+    """Un Mosaïk tourne déjà ? On remet sa fenêtre devant (True = ce lancement s'arrête).
+    S'il ne répond plus (ancienne version restée en mémoire), on l'arrête et on continue."""
+    try:
+        with open(instance_file(), encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return False
+    import urllib.request
+    try:
+        req = urllib.request.Request("http://127.0.0.1:%d/api/focus" % int(d["port"]), data=b"{}",
+                                     headers={"X-Mosaik-Token": d["token"], "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            if r.status == 200:
+                return True                       # sa fenêtre (ou son onglet) est remise au premier plan
+    except Exception:
+        pass
+    kill_pid(d.get("pid"))                        # ancienne version restée en mémoire, ou bloquée : on la ferme
+    time.sleep(0.5)
+    return False
+
+
+def write_instance(port):
+    try:
+        os.makedirs(os.path.dirname(instance_file()), exist_ok=True)
+        with open(instance_file(), "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(), "port": port, "token": TOKEN, "version": VERSION}, f)
+    except OSError:
+        pass
+
+
+def idle_watchdog():
+    """Mode navigateur : quand l'onglet est fermé et qu'aucune tâche ne tourne, Mosaïk s'arrête seul."""
+    while True:
+        time.sleep(min(15, IDLE_EXIT / 3))
+        if LIFE["ping"] and time.time() - LIFE["ping"] > IDLE_EXIT and not busy():
+            print("Onglet fermé : arrêt de Mosaïk.", flush=True)
+            bye()
+
+
+def ask_quit_while_busy():
+    """Fermeture de la fenêtre pendant une tâche : on demande confirmation (boîte Windows native)."""
+    if not busy():
+        return True
+    msg = "Une tâche est en cours. Quitter Mosaïk quand même ?\n\nLes fichiers déjà récupérés sont conservés."
+    if WINDOWS:
+        try:
+            import ctypes
+            return ctypes.windll.user32.MessageBoxW(None, msg, APP, 0x4 | 0x30 | 0x40000) == 6   # Oui/Non, avertissement, premier plan
+        except Exception:
+            return True
+    return True
+
+
+def run_window(url):
+    """Ouvre Mosaïk dans sa propre fenêtre d'application (moteur Edge WebView2 sous Windows).
+    Bloque jusqu'à la fermeture. Renvoie False si c'est impossible (on passera alors par le navigateur)."""
+    if os.environ.get("MOSAIK_NAVIGATEUR"):
+        return False
+    try:
+        import faulthandler
+        faulthandler.enable(file=sys.stdout, all_threads=True)
+        import logging
+        logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="[fenetre] %(name)s %(levelname)s %(message)s")
+        import webview
+        if WINDOWS:
+            from webview.platforms import winforms
+            if getattr(winforms, "renderer", "") != "edgechromium":
+                print("WebView2 absent : ouverture dans le navigateur.", flush=True)
+                return False
+        elif not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            return False
+    except Exception as e:
+        print("Fenêtre d'application indisponible (%s) : ouverture dans le navigateur." % e, flush=True)
+        return False
+    try:
+        webview.settings["ALLOW_DOWNLOADS"] = True
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        win = webview.create_window(APP, url, width=1320, height=860, min_size=(960, 620),
+                                    background_color="#F5F7F8", text_select=True)
+        win.events.closing += lambda: ask_quit_while_busy()
+        LIFE["window"] = win
+        store = os.path.join(os.path.dirname(instance_file()), "fenetre")
+        icon = os.path.join(HERE, "assets", "mosaik.ico" if WINDOWS else "mosaik-256.png")   # WinForms n'accepte que .ico
+        print("Fenêtre d'application ouverte.", flush=True)
+        webview.start(debug=bool(os.environ.get("MOSAIK_DEBUG")), private_mode=False, storage_path=store, icon=icon if os.path.exists(icon) else None)
+        print("Fenêtre d'application fermée.", flush=True)
+    except Exception as e:
+        LIFE["window"] = None
+        print("Fenêtre d'application impossible (%s) : ouverture dans le navigateur." % e, flush=True)
+        return False
+    return True
+
+
 def serve(args):
     global OWNER, DEFAULT_OUT
     if args.owner:
@@ -3106,20 +3283,31 @@ def serve(args):
         OWNER = (uid, gid)
     if args.sortie:
         DEFAULT_OUT = args.sortie
+    if not args.no_browser and not args.port and take_over_previous():
+        print("Mosaïk est déjà ouvert : sa fenêtre est remise au premier plan.", flush=True)
+        return
     port = args.port or free_port()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd.daemon_threads = True
     url = "http://127.0.0.1:%d/?t=%s" % (port, TOKEN)
+    LIFE["url"] = url
+    write_instance(port)
     print("MOSAIK_URL " + url, flush=True)
     print("\n  %s %s — Pixel's ASBL" % (APP, VERSION))
     print("  Interface : %s" % url)
     print("  (Ctrl+C pour quitter)\n", flush=True)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    if not args.no_browser and getattr(args, "fenetre", True) and run_window(url):
+        bye()                                     # fenêtre fermée : tout s'arrête, rien ne reste en mémoire
     if not args.no_browser:
         open_browser(url)
+    threading.Thread(target=idle_watchdog, daemon=True).start()
     try:
-        httpd.serve_forever()
+        while True:
+            time.sleep(3600)
     except KeyboardInterrupt:
         pass
-    JOB.stop_flag = True
+    bye()
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -3236,6 +3424,8 @@ def main():
     ap.add_argument("--sans-root", action="store_true", help="ne pas demander les droits (pour analyser une image)")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--no-browser", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--navigateur", dest="fenetre", action="store_false",
+                    help="ouvrir l'interface dans le navigateur plutôt que dans sa propre fenêtre")
     ap.add_argument("--owner", help=argparse.SUPPRESS)
     ap.add_argument("--version", action="version", version="%s %s" % (APP, VERSION))
     args = ap.parse_args()
