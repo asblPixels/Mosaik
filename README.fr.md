@@ -9,7 +9,7 @@
 **Un atelier de récupération de données visuel, gratuit et libre, pour Windows (.exe) et Linux (toutes distributions)**
 
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.1.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.2.0-26EFC5.svg)](CHANGELOG.md)
 [![En ligne](https://img.shields.io/badge/en%20ligne-sans%20installation-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%26%20Windows-blue.svg)](#️-systèmes-compatibles)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -42,6 +42,19 @@ Pendant l'analyse, le disque s'affiche comme une **mosaïque** qui se colore au 
 
 > **Origine** : ce projet est créé et maintenu par **[asblPixels](https://github.com/asblPixels)**, dans le cadre de son initiative de logiciels libres, sur une idée de **M. Stéphane Quain**, qui a participé au projet et en assure le bêta-test. Il est publié sous licence MIT : libre d'utilisation, de modification et de diffusion.
 
+### 🧽 Nouveau en 4.2 — Effacement sécurisé sous Windows
+
+L'effacement sécurisé fonctionne maintenant dans `Mosaik.exe`, sous **Windows 10 et 11**, sans rien installer (API Windows uniquement) :
+
+| Disque | Méthode proposée | Garantie |
+|---|---|---|
+| SSD NVMe qui annonce Sanitize (Windows 10 21H1 ou plus récent) | **Effacement par le contrôleur** (`IOCTL_STORAGE_REINITIALIZE_MEDIA` → NVMe Sanitize, cryptographique ou par blocs) : toutes les cellules, zones de réserve comprises | totale |
+| Disque dur, clé USB, carte mémoire, tout disque | **Écrasement complet** : zéros, ou aléatoire puis zéros, avec progression, vitesse, temps restant et arrêt possible | élevée (disque dur) |
+| SSD (écrasement) | Même écrasement, mais les zones de réserve du contrôleur ne sont pas garanties : Mosaïk le dit et recommande le sanitize NVMe quand il existe | limitée |
+| SSD SATA | ATA Secure Erase n'est pas proposé sous Windows (souvent bloqué) : utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI | — |
+
+Avant d'écrire, Mosaïk verrouille et démonte chaque volume du disque, le met hors ligne, puis le remet en ligne à la fin. Mêmes garde-fous que sous Linux : disque physique entier uniquement, disque système et de démarrage refusés, ainsi que le disque qui porte Mosaïk, le dossier de sortie ou un fichier d'échange, ou dont un volume ne peut pas être verrouillé ; opérations exactes affichées avant le lancement ; phrase « EFFACER &lt;n° de série&gt; » ; vérification par échantillons et **certificat d'effacement** (JSON + TXT). Chaque version de `Mosaik.exe` est testée sur un vrai disque virtuel VHDX avant publication.
+
 ### 🚀 Nouveau en 4.0 — refonte totale : tout le parcours de récupération dans un seul outil gratuit
 
 <img src="docs/screenshot-outils.png" width="900" alt="Mosaïk 4.0 : choix de l'outil, étape 2 du parcours guidé">
@@ -58,7 +71,7 @@ Ce que l'on fait d'habitude avec plusieurs logiciels séparés se fait ici dans 
 | 💿 **Image disque** | Copie secteur par secteur : **zones saines d'abord**, découpage puis grattage des zones abîmées, **carte des secteurs** (.map, format ddrescue), **reprise après interruption**, image `.img` ou **`.img.gz` compressée** (gzip standard, lisible en accès direct par Mosaïk), empreintes **SHA-256 / MD5** et **vérification**, puis récupération **depuis l'image** | GNU ddrescue, Clonezilla |
 | 🧭 **Partitions** | Analyse MBR (partitions logiques comprises) et GPT (CRC32, copie de secours, chevauchements, dépassements), **recherche des partitions perdues** (NTFS, FAT, exFAT, ext2/3/4, copies de secours NTFS et FAT32), réparation : GPT restaurée depuis sa copie de secours, nouveau MBR ou nouvelle GPT — **toujours sur une copie ou exportée en fichiers, jamais écrite sur le disque** | TestDisk |
 | ❤️ **Santé du disque** | SMART (smartctl) ou compteurs de fiabilité de Windows, **expliqués simplement**, avec un verdict et un conseil (« faites d'abord une image ») | smartctl, CrystalDiskInfo |
-| 🧽 **Effacement sécurisé** | Commandes du contrôleur (NVMe/ATA), confirmation forte et certificat — Linux ; **Windows : bientôt** | outils des fabricants |
+| 🧽 **Effacement sécurisé** | Commandes du contrôleur (NVMe/ATA) ou écrasement complet, confirmation forte et certificat — **Linux et Windows** | outils des fabricants |
 | 📄 **Rapport client** | Page HTML autonome à imprimer ou **enregistrer en PDF** depuis le navigateur : santé, partitions, image et empreintes, fichiers récupérés | — |
 
 | Accueil | Recherche en cours | Partitions perdues |
@@ -424,6 +437,8 @@ sudo mosaik turbo effacer /dev/nvme0n1 --confirmer "EFFACER S4EWNX0R123456"   # 
 ```
 
 Le certificat d'effacement (JSON + TXT) est enregistré dans `~/Mosaik-effacements/`. Si un ATA Secure Erase est interrompu, le disque se déverrouille avec `hdparm --security-disable mosaik /dev/sdX`.
+
+Sous Windows, le plus simple est l'écran « Effacement sécurisé » de `Mosaik.exe`. Depuis les sources, dans une invite de commandes administrateur : `python mosaik.py turbo effacer \\.\PhysicalDrive2` (plan seul), puis la même commande avec `--confirmer "EFFACER <n° de série>"`.
 
 ## 💡 Conseils pour maximiser les chances
 

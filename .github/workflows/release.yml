@@ -38,6 +38,7 @@ jobs:
             --collect-submodules turbo \
             --hidden-import turbo.partitions --hidden-import turbo.fs_undelete --hidden-import turbo.imager \
             --hidden-import turbo.health --hidden-import turbo.client_report --hidden-import turbo.sanitize \
+            --hidden-import turbo.sanitize_win --hidden-import winreg \
             --hidden-import bz2 --hidden-import lzma --hidden-import gzip --hidden-import sqlite3 \
             --collect-all webview --hidden-import webview.platforms.winforms --hidden-import clr \
             --add-data "assets/mosaik.ico;assets" \
@@ -119,6 +120,127 @@ jobs:
           if (Get-Process Mosaik -ErrorAction SilentlyContinue) { throw "Après fermeture de la fenêtre, Mosaik.exe reste en mémoire" }
           if (Test-Path "$env:LOCALAPPDATA\Mosaik\instance.json") { throw "instance.json non nettoyé" }
           Write-Host "Fermeture propre : rien ne reste en mémoire."
+      - name: Tester l'effacement sécurisé sur un disque virtuel (VHDX, diskpart)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vhd = Join-Path $env:RUNNER_TEMP "mosaik-effacement.vhdx"
+          $port = 18766
+          $base = "http://127.0.0.1:$port"
+          "create vdisk file=`"$vhd`" maximum=64 type=fixed`r`nselect vdisk file=`"$vhd`"`r`nattach vdisk`r`nconvert mbr`r`ncreate partition primary`r`nformat fs=ntfs quick label=EFFACEMENT`r`nassign`r`n" | Set-Content dp-create.txt -Encoding ascii
+          diskpart /s dp-create.txt | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "diskpart : création du disque virtuel impossible" }
+          $mosaik = $null
+          try {
+            Start-Sleep -Seconds 3
+            $disk = Get-DiskImage -ImagePath $vhd | Get-Disk
+            if (-not $disk) { $disk = Get-Disk | Where-Object { $_.Location -eq $vhd } }
+            $n = [int]$disk.Number
+            $letter = (Get-Partition -DiskNumber $n | Where-Object DriveLetter | Select-Object -First 1).DriveLetter
+            Write-Host "Disque virtuel : PhysicalDrive$n, volume ${letter}:, bus $($disk.BusType)"
+            # contenu non nul : fichiers aléatoires sur le volume NTFS
+            $bytes = New-Object byte[] (40MB); (New-Object Random 42).NextBytes($bytes)
+            [IO.File]::WriteAllBytes("${letter}:\temoin.bin", $bytes)
+            Set-Content "${letter}:\lisez-moi.txt" "Fichier de test Mosaik"
+            # disque système : témoin pour vérifier qu'il est intact à la fin
+            $sys = Get-Disk | Where-Object { $_.IsSystem -or $_.IsBoot } | Select-Object -First 1
+            $sysNum = [int]$sys.Number
+            $sysParts = @(Get-Partition -DiskNumber $sysNum).Count
+            $wit = Join-Path $env:USERPROFILE "mosaik-temoin-systeme.txt"
+            Set-Content $wit "témoin $(Get-Date -Format o)"
+            $witHash = (Get-FileHash $wit).Hash
+            Write-Host "Disque système : PhysicalDrive$sysNum ($sysParts partitions)"
+
+            Remove-Item "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue
+            $mosaik = Start-Process -FilePath dist\Mosaik.exe -ArgumentList "--no-browser","--port","$port" -PassThru
+            $line = $null
+            for ($i = 0; $i -lt 40 -and -not $line; $i++) {
+              Start-Sleep -Seconds 1
+              $line = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue | Select-String '^MOSAIK_URL ' | Select-Object -Last 1
+            }
+            if (-not $line) { throw "Mosaik.exe n'a pas démarré" }
+            $h = @{ "X-Mosaik-Token" = ([uri]($line.Line.Substring(11))).Query.Substring(3) }
+            function Post($path, $body) {
+              $r = Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Uri "$base$path" -Body ($body | ConvertTo-Json) -SkipHttpErrorCheck -StatusCodeVariable sc
+              return @{ code = [int]$sc; data = $r }
+            }
+
+            # 1. liste : disque virtuel autorisé, disque système refusé
+            $devs = Invoke-RestMethod -Headers $h "$base/api/sanitize/devices"
+            $devs.devices | ForEach-Object { Write-Host ("{0}  {1}  {2}  interdit : {3}" -f $_.path, $_.model, $_.tran, ($_.problems -join " ; ")) }
+            if (-not $devs.supported -or -not $devs.windows) { throw "Effacement non pris en charge sous Windows" }
+            $dv = $devs.devices | Where-Object { $_.path -eq "\\.\PhysicalDrive$n" }
+            if (-not $dv -or ($dv.problems | Measure-Object).Count) { throw "Disque virtuel absent ou refusé : $($dv.problems -join ' ; ')" }
+            $ds = $devs.devices | Where-Object { $_.path -eq "\\.\PhysicalDrive$sysNum" }
+            if (-not $ds -or -not ($ds.problems | Measure-Object).Count) { throw "Le disque système n'est pas refusé dans la liste" }
+
+            # 2. plan refusé pour le disque système, et lancement impossible même avec la bonne phrase
+            $ps = Post "/api/sanitize/plan" @{ device = "\\.\PhysicalDrive$sysNum"; method = "win-overwrite-zero" }
+            Write-Host "Plan disque système : $($ps.code) — $($ps.data.problems -join ' ; ')"
+            if ($ps.code -ne 200 -or -not ($ps.data.problems | Measure-Object).Count) { throw "Plan du disque système non refusé" }
+            $st0 = Post "/api/sanitize/start" @{ token = $ps.data.token; confirm = $ps.data.confirm_phrase }
+            Write-Host "Lancement sur le disque système : $($st0.code) $($st0.data.erreur)"
+            if ($st0.code -ne 400) { throw "Le lancement sur le disque système n'a pas été refusé" }
+            $pp = Post "/api/sanitize/plan" @{ device = "\\.\${env:SystemDrive}" }
+            if ($pp.code -ne 400) { throw "Un volume (lettre de lecteur) a été accepté" }
+
+            # 3. plan accepté pour le disque virtuel, sanitize NVMe déclaré non disponible
+            $pv = Post "/api/sanitize/plan" @{ device = "\\.\PhysicalDrive$n"; method = "win-overwrite-random-zero" }
+            if ($pv.code -ne 200) { throw "Plan du disque virtuel : $($pv.code) $($pv.data.erreur)" }
+            Write-Host "Méthodes : $($pv.data.methods -join ', ') — NVMe sanitize : $($pv.data.nvme_sanitize)"
+            Write-Host "Opérations :"; $pv.data.commands | ForEach-Object { Write-Host ("  " + ($_ -join " ")) }
+            Write-Host "Remarques : $($pv.data.notes -join ' · ')"
+            if (($pv.data.problems | Measure-Object).Count) { throw "Plan du disque virtuel refusé : $($pv.data.problems -join ' ; ')" }
+            if ($pv.data.nvme_sanitize -or ($pv.data.methods -match "nvme")) { throw "Sanitize NVMe annoncé à tort sur un disque virtuel" }
+            $bad = Post "/api/sanitize/start" @{ token = $pv.data.token; confirm = "EFFACER mauvais" }
+            if ($bad.code -ne 400) { throw "Phrase de confirmation incorrecte acceptée" }
+
+            # 4. lancement confirmé (nouveau plan : le jeton précédent est consommé), attente de la fin
+            $pv = Post "/api/sanitize/plan" @{ device = "\\.\PhysicalDrive$n"; method = "win-overwrite-random-zero" }
+            $go = Post "/api/sanitize/start" @{ token = $pv.data.token; confirm = $pv.data.confirm_phrase }
+            if ($go.code -ne 200) { throw "Lancement refusé : $($go.data.erreur)" }
+            for ($i = 0; $i -lt 300; $i++) {
+              Start-Sleep -Seconds 1
+              $st = Invoke-RestMethod -Headers $h "$base/api/sanitize/status"
+              if ($st.progress -and $i % 5 -eq 0) { Write-Host "  passage $($st.progress.pass)/$($st.progress.passes) $($st.progress.pct) %" }
+              if ($st.state -in @("termine", "erreur")) { break }
+            }
+            Write-Host "État : $($st.state) $($st.message)"
+            $st.result | ConvertTo-Json -Depth 5 | Write-Host
+            if ($st.state -ne "termine") { throw "Effacement : $($st.state) $($st.message)" }
+            $v = $st.result.verification
+            if (-not $v.ok -or $v.zeros_after -ne $v.samples -or $v.comparable -lt 1) { throw "Vérification par échantillons en échec" }
+            $cert = $st.result.certificate
+            if (-not (Test-Path $cert) -or -not (Test-Path ($cert -replace '\.txt$', '.json'))) { throw "Certificat absent : $cert" }
+            Get-Content $cert -Encoding utf8 | Write-Host
+
+            # 5. le disque virtuel ne contient plus que des zéros, il est en ligne et sans partition
+            $d2 = Get-Disk -Number $n
+            python -c "import sys; n, size = sys.argv[1], int(sys.argv[2]); f = open(r'\\.\PhysicalDrive' + n, 'rb', buffering=0); bad = [o for o in range(0, size, 1 << 20) if f.read(min(1 << 20, size - o)).strip(b'\0')]; print('Mio non nuls :', len(bad)); sys.exit(1 if bad else 0)" $n $d2.Size
+            if ($LASTEXITCODE -ne 0) { throw "Le disque virtuel contient encore des données" }
+            if ($d2.IsOffline) { throw "Le disque virtuel n'a pas été remis en ligne" }
+            if (@(Get-Partition -DiskNumber $n -ErrorAction SilentlyContinue).Count) { throw "Des partitions subsistent" }
+
+            # 6. le disque système est intact
+            if ((Get-FileHash $wit).Hash -ne $witHash) { throw "Témoin du disque système modifié" }
+            if (@(Get-Partition -DiskNumber $sysNum).Count -ne $sysParts) { throw "Partitions du disque système modifiées" }
+            if (-not (Test-Path "$env:SystemRoot\System32\kernel32.dll")) { throw "Windows endommagé" }
+            Write-Host "Effacement Windows vérifié : disque virtuel à zéro, certificat écrit, disque système intact."
+
+            Post "/api/quit" @{} | Out-Null
+            for ($i = 0; $i -lt 15 -and -not $mosaik.HasExited; $i++) { Start-Sleep -Seconds 1 }
+            if (-not $mosaik.HasExited) { throw "Quitter : Mosaik.exe reste en mémoire" }
+          } finally {
+            if ($mosaik -and -not $mosaik.HasExited) {
+              try { Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Uri "$base/api/quit" -Body "{}" | Out-Null; Start-Sleep -Seconds 3 } catch { }
+            }
+            Write-Host "=== Journal de Mosaik.exe ==="
+            Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -ErrorAction SilentlyContinue | Select-Object -Last 60 | Write-Host
+            Write-Host "=== Journal des effacements ==="
+            Get-ChildItem -Path $env:USERPROFILE -Filter mosaik-effacements.log -Recurse -Depth 1 -ErrorAction SilentlyContinue | Get-Content | Write-Host
+            "select vdisk file=`"$vhd`"`r`ndetach vdisk`r`n" | Set-Content dp-detach.txt -Encoding ascii
+            diskpart /s dp-detach.txt | Write-Host
+          }
       - name: Paquet Linux (sources prêtes à installer)
         shell: bash
         run: |

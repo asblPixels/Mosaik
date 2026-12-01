@@ -6,12 +6,15 @@ Méthodes, de la plus sûre à la moins sûre, selon ce que le support annonce :
   SATA  : sanitize « crypto scramble » → sanitize « block erase » → ATA Secure
           Erase amélioré → ATA Secure Erase (hdparm) ;
   autre : discard sécurisé (blkdiscard --secure) → remplissage de zéros (blkdiscard -z).
+Sous Windows 10/11 (turbo/sanitize_win.py, sans outil externe) : NVMe sanitize par
+IOCTL_STORAGE_REINITIALIZE_MEDIA quand le contrôleur l'annonce, puis écrasement complet
+(zéros, ou aléatoire puis zéros) de tout le disque physique (PhysicalDriveN).
 
 Sur un SSD, un simple écrasement ne garantit rien (zones de réserve, remappage) :
 seules les commandes intégrées au contrôleur effacent toutes les cellules.
 
 Garde-fous (tous obligatoires, aucun contournement possible) :
-  - Linux et droits administrateur ;
+  - droits administrateur (Linux, ou Windows : voir sanitize_win.py) ;
   - disque entier uniquement (jamais une partition) ;
   - aucune partition montée, aucune swap active, disque système refusé,
     aucun volume LVM / RAID / chiffré ouvert dessus ;
@@ -51,6 +54,11 @@ METHODS = {
     "ata-secure-erase": ("ATA Secure Erase", "ata", "élevée"),
     "discard-secure": ("Discard sécurisé (blkdiscard --secure)", "generic", "moyenne"),
     "zero-fill": ("Remplissage de zéros (blkdiscard -z)", "generic", "limitée sur SSD"),
+    # Windows (sanitize_win.py) ; la garantie de l'écrasement dépend du disque (élevée sur disque dur)
+    "win-nvme-sanitize-crypto": ("NVMe sanitize — effacement cryptographique (Windows)", "win-nvme", "totale"),
+    "win-nvme-sanitize-block": ("NVMe sanitize — effacement des blocs (Windows)", "win-nvme", "totale"),
+    "win-overwrite-zero": ("Écrasement complet — zéros (1 passage)", "win", "élevée"),
+    "win-overwrite-random-zero": ("Écrasement complet — aléatoire puis zéros (2 passages)", "win", "élevée"),
 }
 
 
@@ -67,6 +75,15 @@ def _run(cmd, timeout=60):
         return 127, "", "outil absent : %s" % cmd[0]
     except subprocess.TimeoutExpired:
         return -1, "", "délai dépassé (%d s)" % timeout
+
+
+def _on_windows():
+    return os.name == "nt"
+
+
+def _win():
+    from turbo import sanitize_win
+    return sanitize_win
 
 
 def _is_root():
@@ -144,11 +161,12 @@ def _walk(node):
         yield from _walk(c)
 
 
-def safety_problems(device, protected_paths=()):
-    """Liste des raisons qui interdisent l'effacement (vide = autorisé)."""
+def safety_problems(device, protected_paths=(), deep=False):
+    """Liste des raisons qui interdisent l'effacement (vide = autorisé).
+    deep (Windows) : essaie aussi de verrouiller chaque volume du disque."""
+    if _on_windows():
+        return _win().safety_problems(device, protected_paths, deep=deep)
     probs = []
-    if os.name == "nt":
-        return ["Windows : utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI."]
     if not _is_root():
         probs.append("droits administrateur nécessaires")
     real = os.path.realpath(device)
@@ -202,6 +220,8 @@ def _mount_source(text):
 
 def inspect(device, runner=None):
     """Identité du disque et méthodes possibles, de la plus sûre à la moins sûre."""
+    if _on_windows():
+        return _win().inspect(device)
     run = runner or _run
     real = os.path.realpath(device)
     name = _name(device)
@@ -261,8 +281,11 @@ def make_plan(device, method=None, protected_paths=(), runner=None):
     method = method or (info["methods"][0] if info["methods"] else None)
     if method not in info["methods"]:
         raise SanitizeError("méthode non disponible sur ce disque : %s" % method)
-    plan = dict(info, method=method, label=METHODS[method][0], guarantee=METHODS[method][2],
-                problems=safety_problems(device, protected_paths),
+    plan = dict(info, method=method, label=METHODS[method][0],
+                guarantee=(info.get("guarantees") or {}).get(method) or METHODS[method][2],
+                choices=[{"id": m, "label": METHODS[m][0],
+                          "guarantee": (info.get("guarantees") or {}).get(m) or METHODS[m][2]} for m in info["methods"]],
+                problems=safety_problems(device, protected_paths, deep=True),
                 confirm_phrase="EFFACER %s" % info["serial"], commands=commands(info, method),
                 expires=time.time() + TOKEN_TTL)
     plan["token"] = secrets.token_urlsafe(16)
@@ -273,6 +296,8 @@ def make_plan(device, method=None, protected_paths=(), runner=None):
 
 def commands(info, method):
     """Commandes exactes (affichées avant exécution). Le mot de passe ATA est temporaire."""
+    if method.startswith("win-"):
+        return _win().commands(info, method)
     dev = info["device"]
     if method == "nvme-sanitize-crypto":
         return [["nvme", "sanitize", nvme_controller(dev), "--sanact=4"]]
@@ -347,6 +372,8 @@ class Job:
         self.message = ""
         self.result = None
         self.started = 0.0
+        self.progress = None        # écrasement Windows : passage, octets, vitesse, temps restant
+        self.stop_requested = False
 
 
 JOB = Job()
@@ -424,7 +451,9 @@ def execute(token, confirm, logger=None, report_dir=None, protected_paths=()):
         if JOB.state in ("effacement", "verification"):
             raise SanitizeError("un effacement est déjà en cours")
         JOB.state, JOB.plan, JOB.message, JOB.result, JOB.started = "effacement", plan, "", None, time.time()
-    t = threading.Thread(target=_worker, args=(plan, logger, report_dir), daemon=True)
+        JOB.progress, JOB.stop_requested = None, False
+    target = _win().worker if plan["method"].startswith("win-") else _worker
+    t = threading.Thread(target=target, args=(plan, logger, report_dir), daemon=True)
     t.start()
     return t
 
@@ -493,6 +522,12 @@ def write_certificate(result, folder):
                     result["device"], result["model"], result["serial"], result["size"], result["label"],
                     result["guarantee"], result["started"], result["finished"], result["duration_s"],
                     v["changed"], v["comparable"], v["zeros_after"], "CONFORME" if v["ok"] else "NON CONFORME"))
+        if result.get("platform"):
+            f.write("Système       : %s\n" % result["platform"])
+        for op in result.get("operations") or ():
+            f.write("Opération     : %s\n" % op)
+        for note in result.get("notes") or ():
+            f.write("Remarque      : %s\n" % note)
     return base + ".txt"
 
 
@@ -501,11 +536,26 @@ def status():
         p = JOB.plan or {}
         return {"state": JOB.state, "message": JOB.message, "result": JOB.result,
                 "device": p.get("device"), "method": p.get("method"),
-                "elapsed": round(time.time() - JOB.started, 1) if JOB.started else 0}
+                "elapsed": round(time.time() - JOB.started, 1) if JOB.started else 0,
+                "progress": JOB.progress, "stoppable": JOB.state == "effacement" and
+                str(p.get("method") or "").startswith("win-overwrite") and not JOB.stop_requested}
+
+
+def request_stop():
+    """Arrêt d'un écrasement en cours (le disque reste partiellement effacé). Les commandes
+    intégrées au contrôleur (sanitize, Secure Erase) ne peuvent pas être interrompues."""
+    with JOB.lock:
+        p = JOB.plan or {}
+        if JOB.state != "effacement" or not str(p.get("method") or "").startswith("win-overwrite"):
+            return False
+        JOB.stop_requested = True
+        return True
 
 
 def candidates():
     """Disques entiers proposés (les garde-fous sont réévalués à chaque plan)."""
+    if _on_windows():
+        return _win().candidates()
     rc, out, _ = _run(["lsblk", "-J", "-b", "-d", "-o", "NAME,PATH,SIZE,MODEL,SERIAL,TRAN,ROTA,TYPE"], 20)
     if rc != 0:
         return []

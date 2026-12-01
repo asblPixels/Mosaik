@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-01 — Effacement sécurisé sous Windows
+
+### Ajouté
+- **Effacement sécurisé sous Windows 10 et 11**, dans `Mosaik.exe`, sans aucun outil externe (`turbo/sanitize_win.py` : API Windows par ctypes et `DeviceIoControl`, module Storage de PowerShell pour `Get-Disk` et `Set-Disk`). Méthodes, présentées honnêtement selon le disque :
+  - **SSD NVMe, effacement par le contrôleur** (garantie totale) : `IOCTL_STORAGE_REINITIALIZE_MEDIA`, qui fait envoyer par le pilote Windows une commande NVMe Sanitize « crypto erase » ou « block erase ». Proposé uniquement si le contrôleur l'annonce (champ SANICAP de l'identification NVMe, lue par `IOCTL_STORAGE_QUERY_PROPERTY`) et sous Windows 10 21H1 ou plus récent. La fin est suivie dans le journal « Sanitize Status » quand il est lisible.
+  - **Écrasement complet** (tous les disques) : zéros, ou un passage aléatoire puis des zéros, sur tout `\\.\PhysicalDriveN`, par blocs de 4 Mio alignés sur la taille de secteur, avec progression (vitesse, temps restant) et arrêt possible. Avant d'écrire, chaque volume du disque est verrouillé et démonté (`FSCTL_LOCK_VOLUME` + `FSCTL_DISMOUNT_VOLUME`) et le disque est mis hors ligne, puis remis en ligne à la fin. Garantie élevée sur un disque dur ; sur un SSD, l'interface indique que les zones de réserve ne sont pas garanties et recommande le sanitize NVMe quand il existe.
+  - **ATA Secure Erase n'est pas proposé sous Windows** (souvent bloqué : disque « gelé », commandes filtrées par le pilote ; résultat non vérifiable de façon fiable) : pour un SSD SATA, l'interface renvoie vers l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI.
+- Garde-fous Windows : disque physique entier uniquement ; refus du disque système et de démarrage (`Get-Disk` IsSystem/IsBoot, disque de `%SystemDrive%` et de Windows), du disque qui porte Mosaïk, le dossier de sortie, les certificats ou un fichier d'échange ; refus d'un volume réparti sur plusieurs disques, d'une conversion BitLocker en cours, ou d'un volume impossible à verrouiller (message clair). Même phrase « EFFACER &lt;n° de série&gt; », même jeton, échantillons avant et après, certificat JSON et TXT (avec les opérations exécutées). Les opérations exactes sont affichées avant le lancement.
+- Interface : libellé et garantie de chaque méthode, barre de progression, vitesse et temps restant de l'écrasement, bouton « Arrêter l'écrasement ». API : `POST /api/sanitize/stop`.
+- Tests : structures Windows, garde-fous, plan et écrasement complet sur un faux système Windows (Linux et Windows) ; dans la construction de `Mosaik.exe`, **test réel sur un disque virtuel VHDX** (diskpart) : plan refusé pour le disque système, plan accepté pour le disque virtuel, effacement confirmé, disque relu entièrement à zéro, certificat présent, disque système intact, sanitize NVMe déclaré non disponible.
+
+### Modifié
+- La mention « Effacement sécurisé sous Windows : bientôt » disparaît de l'interface et des README.
+- Le comportement sous Linux est inchangé.
+
 ## [4.1.0] - 2026-12-01 — Une vraie application Windows
 
 ### Ajouté
@@ -37,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Version en ligne reconstruite avec la nouvelle interface (outil « Recherche profonde »).
 
 ### Bientôt
-- Effacement sécurisé sous Windows (indiqué « bientôt » dans l'interface ; disponible sous Linux).
+- Effacement sécurisé sous Windows (indiqué « bientôt » dans l'interface ; disponible sous Linux). Fait en 4.2.0.
 
 ## [3.1.0] - 2026-11-29 — New look, faster, secure SSD erase, reference tools
 

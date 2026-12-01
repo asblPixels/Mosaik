@@ -9,7 +9,7 @@
 **A visual, free and open-source data recovery workshop for Windows (.exe) and Linux (any distribution)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.1.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.2.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -42,6 +42,19 @@ While scanning, the disk is drawn as a **mosaic** that lights up as it goes: you
 
 > **Origin**: This project is created and maintained by **[asblPixels](https://github.com/asblPixels)** as part of its open-source software initiative, based on an idea by **Mr Stéphane Quain**, who took part in the project and leads its beta testing. It is released under the MIT License and is free to use, modify and distribute.
 
+### 🧽 New in 4.2 — Secure erase on Windows
+
+Secure erase now works in `Mosaik.exe` on **Windows 10 and 11**, with nothing to install (Windows API only):
+
+| Drive | Method offered | Guarantee |
+|---|---|---|
+| NVMe SSD that reports Sanitize (Windows 10 21H1 or later) | **Controller erase** (`IOCTL_STORAGE_REINITIALIZE_MEDIA` → NVMe Sanitize, crypto or block erase): every cell, spare areas included | total |
+| Hard drive, USB stick, memory card, any drive | **Full overwrite**: zeros, or random then zeros, with progress, speed, time left and a stop button | high (hard drive) |
+| SSD (overwrite) | Same overwrite, but the controller's spare areas are not guaranteed: Mosaïk says so and recommends NVMe sanitize when available | limited |
+| SATA SSD | ATA Secure Erase is not offered on Windows (often blocked): use the manufacturer's tool or the BIOS/UEFI secure erase | — |
+
+Before writing, Mosaïk locks and dismounts every volume of the drive and takes it offline, then brings it back online at the end. Same safeguards as on Linux: whole physical drive only; system and boot drives refused, as well as the drive holding Mosaïk, the output folder or a page file, or with a volume that cannot be locked; exact operations shown before starting; typed phrase "EFFACER &lt;serial number&gt;"; sample-based verification and an **erasure certificate** (JSON + TXT). Every `Mosaik.exe` build is tested on a real VHDX virtual disk before release.
+
 ### 🚀 New in 4.0 — complete redesign: the whole recovery workflow in one free tool
 
 <img src="docs/screenshot-outils.png" width="900" alt="Mosaïk 4.0: choosing the tool, step 2 of the guided workflow">
@@ -58,7 +71,7 @@ What usually takes several separate programs is done here in one free, MIT-licen
 | 💿 **Disk image** | Sector-by-sector copy: **healthy areas first**, trimming then scraping of bad areas, **sector map** (.map, ddrescue format), **resume after interruption**, `.img` or **compressed `.img.gz`** (standard gzip, random-access by Mosaïk), **SHA-256 / MD5** hashes and **verification**, then recovery **from the image** | GNU ddrescue, Clonezilla |
 | 🧭 **Partitions** | MBR (logical partitions included) and GPT analysis (CRC32, backup header, overlaps, overflows), **lost partition search** (NTFS, FAT, exFAT, ext2/3/4, NTFS and FAT32 backup boot sectors), repair: GPT restored from its backup, new MBR or new GPT — **always on a copy or exported as files, never written to the disk** | TestDisk |
 | ❤️ **Disk health** | SMART (smartctl) or Windows reliability counters, **explained in plain words**, with a verdict and advice ("make an image first") | smartctl, CrystalDiskInfo |
-| 🧽 **Secure erase** | Controller commands (NVMe/ATA), strong confirmation and certificate — Linux; **Windows: coming soon** | vendor tools |
+| 🧽 **Secure erase** | Controller commands (NVMe/ATA) or full overwrite, strong confirmation and certificate — **Linux and Windows** | vendor tools |
 | 📄 **Client report** | Self-contained HTML page to print or **save as PDF** from the browser: health, partitions, image and hashes, recovered files | — |
 
 | Home | Scan in progress | Lost partitions |
