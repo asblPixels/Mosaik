@@ -31,7 +31,7 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "4.1.0"
+VERSION = "4.2.0"
 APP = "Mosaïk"
 HERE = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.realpath(__file__))  # exe PyInstaller
 
@@ -2658,7 +2658,7 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/sanitize/devices":
             from turbo import sanitize
             return self._send(200, {"devices": sanitize.candidates(), "status": sanitize.status(),
-                                    "supported": not WINDOWS, "root": is_admin()})
+                                    "supported": not WEB, "windows": WINDOWS, "root": is_admin()})
         if u.path == "/api/sanitize/status":
             from turbo import sanitize
             return self._send(200, sanitize.status())
@@ -2706,6 +2706,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*partitions_api(u.path, body))
         if u.path == "/api/report/client":
             return self._send(*report_api(body))
+        if u.path == "/api/sanitize/stop":
+            from turbo import sanitize
+            return self._send(200, {"ok": sanitize.request_stop()})
         if u.path in ("/api/sanitize/plan", "/api/sanitize/start"):
             return self._send(*sanitize_api(u.path, body))
         if u.path == "/api/quit":
@@ -2766,26 +2769,31 @@ def turbo_start(cfg):
 def _sanitize_protected():
     """Dossiers qui ne doivent jamais se trouver sur un disque à effacer."""
     paths = [DEFAULT_OUT, JOB.out_dir, os.path.join(DEFAULT_OUT, "Tri")]
+    if WINDOWS:                                  # certificats et journal de l'exe
+        paths += [_sanitize_certs_dir(), os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Mosaik")]
     if TURBO:
         paths.append(TURBO.cfg.get("dest"))
     return [p for p in paths if p]
 
 
+def _sanitize_certs_dir():
+    return os.path.join(os.path.dirname(DEFAULT_OUT.rstrip("/\\")) or DEFAULT_OUT, "Mosaik-effacements")
+
+
 def sanitize_api(path, body):
     """Effacement sécurisé : plan (aucune écriture) puis lancement confirmé."""
     from turbo import sanitize
-    if WINDOWS:
-        return 400, {"erreur": "Sous Windows, utilisez l'outil du fabricant du SSD ou l'effacement sécurisé du BIOS/UEFI."}
     if JOB.running or (TURBO and TURBO.running):
         return 409, {"erreur": "Une récupération ou un tri est en cours : attendez la fin avant d'effacer un disque."}
     try:
         if path == "/api/sanitize/plan":
             plan = sanitize.make_plan(body.get("device") or "", body.get("method") or None, _sanitize_protected())
             keep = ("device", "model", "serial", "size", "rotational", "methods", "method", "label", "guarantee",
-                    "problems", "notes", "confirm_phrase", "commands", "token", "frozen")
+                    "problems", "notes", "confirm_phrase", "commands", "token", "frozen", "choices", "transport",
+                    "sector_size", "volumes", "nvme_sanitize", "ssd")
             return 200, {k: plan.get(k) for k in keep}
         from turbo.dense_logger import DenseLogger
-        certs = os.path.join(os.path.dirname(DEFAULT_OUT.rstrip("/\\")) or DEFAULT_OUT, "Mosaik-effacements")
+        certs = _sanitize_certs_dir()
         os.makedirs(certs, exist_ok=True)
         log = DenseLogger("SANITIZE", file=os.path.join(certs, "mosaik-effacements.log"))
         sanitize.execute(body.get("token") or "", body.get("confirm") or "", logger=log,

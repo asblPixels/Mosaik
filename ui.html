@@ -540,10 +540,11 @@ html[data-theme="dark"] #tipbox{background:#E7ECEF;color:#15191C}
 
 <!-- ═══════════ EFFACEMENT SÉCURISÉ ═══════════ -->
 <section id="p-sanit" hidden>
-  <div class="head"><h1>Effacement sécurisé</h1><p>Avant de donner, vendre ou recycler un disque : les commandes du contrôleur effacent toutes les cellules, avec vérification et certificat.</p></div>
+  <div class="head"><h1>Effacement sécurisé</h1><p>Avant de donner, vendre ou recycler un disque : commandes d'effacement du contrôleur quand le disque les propose, sinon écrasement complet, avec vérification et certificat.</p></div>
   <div class="panel">
     <h3>Quel disque effacer ?</h3>
     <div class="alert warn show" style="margin:10px 0 16px">Opération <b>définitive et irréversible</b>. Le disque système, les volumes montés et les disques utilisés par Mosaïk sont refusés.</div>
+    <p class="muted small" id="sWinInfo" hidden>Windows : les volumes du disque sont verrouillés et démontés, et le disque est mis hors ligne pendant l'effacement, puis remis en ligne. Méthodes : sanitize NVMe par le contrôleur quand le SSD l'annonce, sinon écrasement complet. ATA Secure Erase n'est pas proposé sous Windows : pour un SSD SATA, utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI.</p>
     <div class="devs" id="sDevs"><div class="empty">Recherche des disques…</div></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="sRefresh" data-tip="Relire la liste des disques."><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button></div>
     <div class="alert" id="sErr"></div>
@@ -569,6 +570,8 @@ html[data-theme="dark"] #tipbox{background:#E7ECEF;color:#15191C}
   <div class="panel" id="sRunBox" hidden>
     <h3>Effacement</h3>
     <span class="phase" id="sPhase">…</span>
+    <div id="sProg" hidden><div class="bar"><div id="sBar"></div></div><p class="muted small mono" id="sProgTxt"></p></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="sStop" hidden data-tip="Arrêter l'écrasement en cours. Attention : le disque ne sera effacé qu'en partie, ses données restantes resteront lisibles. Un sanitize NVMe, exécuté par le contrôleur, ne peut pas être arrêté.">Arrêter l'écrasement</button></div>
     <div class="cmd" id="sResult"></div>
   </div>
 </section>
@@ -734,7 +737,6 @@ async function init(){
   buildTypes();
   if(WEB) setupWeb();
   else{
-    if(info.windows) show("navSanit", false);
     loadDevices();
   }
   renderTools();
@@ -806,7 +808,6 @@ function renderTools(){
   }).join("");
   const soon = [];
   if(WEB) soon.push("Image disque, partitions, santé du disque, effacement et rapport client : disponibles dans la version installée (Windows ou Linux).");
-  else if(info.windows) soon.push("Effacement sécurisé sous Windows : bientôt. Il est disponible dans la version Linux.");
   $("soonBox").innerHTML = soon.map(s => `<div class="soon">${svg("info")}<span>${esc(s)}</span></div>`).join("");
 }
 $("tools").onclick = e => { const b = e.target.closest(".tool"); if(!b) return; tool = b.dataset.k; renderTools(); prepareTool(); setStep(3); };
@@ -1143,7 +1144,8 @@ function sShowErr(id, m){ alertBox(id, m || ""); }
 async function sLoad(){
   sShowErr("sErr", "");
   let r; try{ r = await api("/api/sanitize/devices"); }catch(e){ return sShowErr("sErr", e.erreur || "Erreur"); }
-  if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Effacement sécurisé sous Windows : bientôt. En attendant, utilisez l\'outil du fabricant du SSD ou l\'effacement sécurisé du BIOS/UEFI.</div>'; return; }
+  if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Effacement sécurisé indisponible ici : utilisez la version installée (Windows ou Linux).</div>'; return; }
+  show("sWinInfo", !!r.windows);
   if(!r.devices.length){ $("sDevs").innerHTML = '<div class="empty">Aucun disque détecté.</div>'; return; }
   $("sDevs").innerHTML = r.devices.map(d => `<button class="dev${d.problems.length ? " blocked" : ""}" data-p="${esc(d.path)}" data-tip="${esc(d.problems.length ? "Effacement interdit : " + d.problems.join(" ; ") : "Préparer le plan d'effacement de ce disque. Rien n'est effacé à cette étape.")}">
     <span class="di">${svg("disk")}</span><span><b>${d.ssd ? "SSD" : "HDD"} · ${esc(d.model || d.path)}</b>
@@ -1160,9 +1162,10 @@ async function sMakePlan(dev, method){
   show("sPlanBox", true);
   $("sDev").textContent = sPlan.device; $("sModel").textContent = sPlan.model || "—"; $("sSerial").textContent = sPlan.serial;
   $("sSize").textContent = human(sPlan.size);
-  $("sMethod").innerHTML = sPlan.methods.map(m => `<option value="${esc(m)}"${m === sPlan.method ? " selected" : ""}>${esc(m)}</option>`).join("");
+  const ch = sPlan.choices || sPlan.methods.map(m => ({id: m, label: m, guarantee: ""}));
+  $("sMethod").innerHTML = ch.map(c => `<option value="${esc(c.id)}"${c.id === sPlan.method ? " selected" : ""}>${esc(c.label + (c.guarantee ? " — garantie " + c.guarantee : ""))}</option>`).join("");
   $("sGuar").innerHTML = "<b>" + esc(sPlan.label) + "</b> — garantie " + esc(sPlan.guarantee);
-  $("sCmds").textContent = sPlan.commands.map(c => c.join(" ")).join("\n");
+  $("sCmds").textContent = "Opérations exécutées, dans l'ordre :\n" + sPlan.commands.map(c => c.join(" ")).join("\n");
   $("sNotes").textContent = (sPlan.notes || []).join(" · ");
   sShowErr("sProblems", sPlan.problems.length ? "Effacement interdit : " + sPlan.problems.join(" ; ") : "");
   show("sConfirmBox", !sPlan.problems.length);
@@ -1172,6 +1175,11 @@ $("sMethod").onchange = () => sPlan && sMakePlan(sPlan.device, $("sMethod").valu
 function sCheck(){ $("sGo").disabled = !(sPlan && $("sAck").checked && $("sConfirm").value.trim() === sPlan.confirm_phrase); }
 $("sAck").onchange = sCheck; $("sConfirm").oninput = sCheck;
 $("sRefresh").onclick = sLoad;
+$("sStop").onclick = async () => {
+  if(!confirm("Arrêter l'écrasement ? Le disque ne sera effacé qu'en partie.")) return;
+  try{ await api("/api/sanitize/stop", {}); }catch(e){ sShowErr("sErr", e.erreur || "Erreur"); }
+  sPoll();
+};
 $("sGo").onclick = async () => {
   if(!confirm("Dernière confirmation : effacer DÉFINITIVEMENT " + sPlan.device + " (" + (sPlan.model || "") + ") ?")) return;
   try{ await api("/api/sanitize/start", {token: sPlan.token, confirm: $("sConfirm").value.trim()}); }
@@ -1185,6 +1193,11 @@ async function sPoll(){
   $("sPhase").textContent = (names[s.state] || s.state) + (s.elapsed ? " · " + dur(s.elapsed) : "");
   $("sPhase").className = "phase" + (s.state === "erreur" ? " bad" : s.state === "termine" ? " done" : "");
   const v = s.result && s.result.verification;
+  const p = s.progress, run = s.state === "effacement" && p;
+  show("sProg", !!run); show("sStop", !!s.stoppable);
+  if(run){ $("sBar").style.width = (p.pct || 0) + "%";
+    $("sProgTxt").textContent = `Passage ${p.pass}/${p.passes} (${p.pass_label}) · ${p.pct || 0} %` + (p.done != null ? ` · ${human(p.done)} / ${human(p.total)}` : "")
+      + (p.speed ? ` · ${human(p.speed)}/s` : "") + (p.eta != null ? ` · reste ${dur(p.eta)}` : ""); }
   $("sResult").textContent = (s.message ? s.message + "\n" : "") + (v ? `Échantillons modifiés : ${v.changed}/${v.comparable} · à zéro après : ${v.zeros_after}/${v.samples}` : "")
     + (s.result && s.result.certificate ? "\nCertificat : " + s.result.certificate : "");
   if(["termine","erreur"].includes(s.state)){ clearInterval(sTimer); sLoad(); }

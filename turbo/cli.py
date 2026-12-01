@@ -46,7 +46,7 @@ def build_parser():
     o = sub.add_parser("open", help="ouvrir l'explorateur sur un fichier")
     o.add_argument("chemin")
     e = sub.add_parser("effacer", help="effacement sécurisé d'un SSD (DÉFINITIF) — sans --confirmer : plan seul")
-    e.add_argument("disque", nargs="?", help="disque entier, ex. /dev/nvme0n1 ou /dev/sdb ; sans argument : liste")
+    e.add_argument("disque", nargs="?", help="disque entier, ex. /dev/nvme0n1, /dev/sdb ou \\\\.\\PhysicalDrive2 ; sans argument : liste")
     e.add_argument("--methode", choices=sorted(SANITIZE_METHODS),
                    help="méthode (par défaut : la plus sûre que le disque propose)")
     e.add_argument("--confirmer", metavar="PHRASE", help='phrase exacte « EFFACER <n° de série> » pour lancer')
