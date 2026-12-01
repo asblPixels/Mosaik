@@ -9,7 +9,7 @@
 **A visual, free and open-source data recovery workshop for Windows (.exe) and Linux (any distribution)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.0.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.1.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)

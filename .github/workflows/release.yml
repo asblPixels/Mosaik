@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", "install.sh", "scripts/**", ".github/workflows/release.yml"]
+  pull_request:          # construit et teste l'exe sur Windows avant fusion (sans rien publier)
+    paths: ["mosaik.py", "ui.html", "turbo/**", "assets/**", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +26,7 @@ jobs:
       - name: Construire Mosaik.exe (PyInstaller)
         shell: bash
         run: |
-          pip install pyinstaller pillow pytest
+          pip install pyinstaller pillow pytest pywebview==6.2.1
           # Interface (ui.html), logo et polices embarqués ; tous les moteurs turbo/ (partitions,
           # fichiers supprimés, image disque, santé, rapport client…) collectés explicitement.
           pyinstaller --onefile --windowed --uac-admin --name Mosaik \
@@ -37,6 +39,8 @@ jobs:
             --hidden-import turbo.partitions --hidden-import turbo.fs_undelete --hidden-import turbo.imager \
             --hidden-import turbo.health --hidden-import turbo.client_report --hidden-import turbo.sanitize \
             --hidden-import bz2 --hidden-import lzma --hidden-import gzip --hidden-import sqlite3 \
+            --collect-all webview --hidden-import webview.platforms.winforms --hidden-import clr \
+            --add-data "assets/mosaik-256.png;assets" \
             mosaik.py
           ls -la dist
       - name: Tests (sources)
@@ -73,8 +77,32 @@ jobs:
           for ($i = 0; $i -lt 60; $i++) { Start-Sleep -Seconds 1; $st = Invoke-RestMethod -Headers $h "http://127.0.0.1:18765/api/status"; if (-not $st.running) { break } }
           if ($st.phase -ne "termine" -or $st.result.verified -ne $true) { throw "Image disque : $($st.phase) $($st.message)" }
           Write-Host "Image vérifiée : $($st.result.final)  SHA-256 $($st.result.hashes.sha256)"
-          Stop-Process -Id $p.Id -Force
+          Invoke-RestMethod -Method Post -Headers $h -ContentType "application/json" -Uri "http://127.0.0.1:18765/api/quit" -Body "{}" | Out-Null
+          Start-Sleep -Seconds 3
+          if (Get-Process Mosaik -ErrorAction SilentlyContinue) { throw "Quitter : Mosaik.exe reste en mémoire" }
           if ($r.StatusCode -ne 200 -or $f.StatusCode -ne 200) { exit 1 }
+      - name: Tester la fenêtre d'application (ouverture, 2e lancement, fermeture sans rien laisser en mémoire)
+        shell: pwsh
+        run: |
+          Get-Process Mosaik -ErrorAction SilentlyContinue | Stop-Process -Force
+          Remove-Item "$env:LOCALAPPDATA\Mosaik\instance.json" -ErrorAction SilentlyContinue
+          Start-Process -FilePath dist\Mosaik.exe | Out-Null
+          $win = $null
+          for ($i = 0; $i -lt 40 -and -not $win; $i++) { Start-Sleep -Seconds 1; $win = Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Mosaïk" } | Select-Object -First 1 }
+          $log = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -Raw -Encoding utf8
+          Write-Host $log
+          if (-not $win -or $log -notmatch "Fenêtre d'application ouverte") { throw "La fenêtre d'application Mosaïk ne s'est pas ouverte" }
+          Write-Host "Fenêtre ouverte (processus $($win.Id))"
+          # 2e lancement : il doit rendre la main à la fenêtre existante et se terminer
+          $second = Start-Process -FilePath dist\Mosaik.exe -PassThru
+          if (-not $second.WaitForExit(30000)) { throw "Le 2e lancement ne s'est pas retiré" }
+          if ((Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Mosaïk" }).Count -ne 1) { throw "Deux fenêtres Mosaïk ouvertes" }
+          # fermeture par la croix : plus aucun Mosaik.exe en mémoire
+          $win.CloseMainWindow() | Out-Null
+          for ($i = 0; $i -lt 20 -and (Get-Process Mosaik -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+          if (Get-Process Mosaik -ErrorAction SilentlyContinue) { throw "Après fermeture de la fenêtre, Mosaik.exe reste en mémoire" }
+          if (Test-Path "$env:LOCALAPPDATA\Mosaik\instance.json") { throw "instance.json non nettoyé" }
+          Write-Host "Fermeture propre : rien ne reste en mémoire."
       - name: Paquet Linux (sources prêtes à installer)
         shell: bash
         run: |
@@ -93,6 +121,7 @@ jobs:
           tar -tvzf "dist/$D.tar.gz" | grep -E 'install.sh|mosaik.py$'   # contrôle des droits d'exécution
           ls -la dist
       - name: Publier la release
+        if: github.event_name != 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
