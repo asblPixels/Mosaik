@@ -284,6 +284,22 @@ def test_refus(fake, change, attendu):
     assert any(attendu in x for x in p), p
 
 
+def test_bitlocker_seulement_si_chiffre(fake):
+    fake.bitlocker.append({"DeviceID": "\\\\?\\Volume{e}\\", "DriveLetter": "E:", "ProtectionStatus": 0,
+                           "ConversionStatus": 0})
+    assert not any("BitLocker" in n for n in w.inspect("\\\\.\\PhysicalDrive2")["notes"])
+    fake.bitlocker[0].update(ProtectionStatus=1, ConversionStatus=1)
+    assert any("BitLocker" in n for n in w.inspect("\\\\.\\PhysicalDrive2")["notes"])
+    assert w.safety_problems("\\\\.\\PhysicalDrive2") == []      # chiffré mais pas en conversion
+
+
+def test_type_inconnu(fake):
+    fake.penalty = None
+    i = w.inspect("\\\\.\\PhysicalDrive2")
+    assert i["guarantees"]["win-overwrite-zero"] == "élevée sur disque dur, limitée sur SSD"
+    assert any("type de disque inconnu" in n for n in i["notes"])
+
+
 def test_dossier_protege_et_volume_non_verrouillable(fake):
     assert any("E:\\Recup" in x for x in w.safety_problems("\\\\.\\PhysicalDrive2", ["E:\\Recup"]))
     fake.lockable = False

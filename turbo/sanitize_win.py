@@ -601,8 +601,11 @@ def _program_paths():
 
 
 def _bitlocker_of(vol, storage):
-    """État BitLocker d'un volume (ou None)."""
+    """État BitLocker d'un volume chiffré, en cours de conversion ou verrouillé (sinon None).
+    Win32_EncryptableVolume liste aussi les volumes non chiffrés : ils sont ignorés."""
     for b in (storage or {}).get("bitlocker") or ():
+        if str(b.get("ProtectionStatus")) not in ("1", "2") and str(b.get("ConversionStatus") or "0") == "0":
+            continue
         dev = str(b.get("DeviceID") or "").rstrip("\\").lower()
         letter = str(b.get("DriveLetter") or "").upper()
         if (dev and dev == vol["guid"].rstrip("\\").lower()) or \
@@ -655,7 +658,7 @@ def safety_problems(device, protected_paths=(), deep=False, be=None):
               (os.environ.get("SystemRoot") or os.environ.get("windir"), "disque qui contient Windows")]
     checks += [(p, "disque qui contient Mosaïk (%s)" % p) for p in _program_paths()]
     checks += [(p, "fichier d'échange actif sur ce disque (%s)" % p) for p in be.pagefiles()]
-    checks += [(p, "le dossier %s est sur ce disque" % p) for p in protected_paths or () if p]
+    checks += [(p, "le dossier %s est sur ce disque" % os.path.normpath(p)) for p in protected_paths or () if p]
     for path, why in checks:
         if path and n in be.disks_of_path(path):
             probs.append(why)
@@ -730,7 +733,8 @@ def inspect(device, be=None):
                              "généralement pas l'adaptateur ; l'écrasement complet est la méthode disponible")
     for m in ("win-overwrite-zero", "win-overwrite-random-zero"):
         info["methods"].append(m)
-        info["guarantees"][m] = "élevée" if info["rotational"] else "limitée sur SSD"
+        info["guarantees"][m] = "élevée" if info["rotational"] else "limitée sur SSD" if ssd else \
+            "élevée sur disque dur, limitée sur SSD"
     if ssd or penalty is None:
         info["notes"].append(("SSD" if ssd else "type de disque inconnu") + " : l'écrasement n'atteint pas les zones "
                              "de réserve du contrôleur (cellules remappées) ; son effacement n'est pas garanti"
