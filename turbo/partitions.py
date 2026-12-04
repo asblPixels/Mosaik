@@ -85,11 +85,30 @@ class FileReader:
 
 
 def _safe_read(reader, off, n):
+    if off < 0 or n <= 0:
+        return b""
     try:
         b = reader.read(off, n)
     except OSError:
         return b""
     return b or b""
+
+
+class _Tracked:
+    """Enveloppe d'un lecteur qui note les zones illisibles (OSError) au lieu de les taire."""
+
+    def __init__(self, reader, keep=5):
+        self.r, self.size = reader, reader.size
+        self.bad, self.first, self.keep = 0, [], keep
+
+    def read(self, off, n):
+        try:
+            return self.r.read(off, n)
+        except OSError:
+            self.bad += 1
+            if len(self.first) < self.keep:
+                self.first.append(off)
+            raise
 
 
 def human(n):
@@ -105,7 +124,15 @@ def human(n):
 # ─────────────────────────────────────────────────────────────────────────────
 
 def probe_fs(reader, off):
-    """Identifie le système de fichiers à l'octet `off`. Renvoie (nom, taille_en_octets|None, étiquette)."""
+    """Identifie le système de fichiers à l'octet `off`. Renvoie (nom, taille_en_octets|None, étiquette).
+    Un secteur de démarrage incohérent ou tronqué donne (None, None, "") au lieu d'une exception."""
+    try:
+        return _probe_fs(reader, off)
+    except (struct.error, IndexError, UnicodeDecodeError, ValueError):
+        return None, None, ""
+
+
+def _probe_fs(reader, off):
     b = _safe_read(reader, off, 4096)
     if len(b) < 512:
         return None, None, ""
@@ -149,7 +176,7 @@ def probe_fs(reader, off):
     if b[4086:4096] in (b"SWAPSPACE2", b"SWAP-SPACE"):
         return "Linux swap", None, ""
     b2 = _safe_read(reader, off + 0x10000, 0x100)
-    if b2[0x40:0x48] == b"_BHRfS_M":
+    if b2[0x40:0x48] == b"_BHRfS_M" and len(b2) >= 0x78:
         return "Btrfs", struct.unpack_from("<Q", b2, 0x70)[0], ""
     b3 = _safe_read(reader, off + 0x8000, 8)
     if b3[1:6] == b"CD001":
@@ -181,6 +208,8 @@ def _guid_bytes(s):
 
 def read_gpt_header(reader, lba, ss):
     """En-tête GPT au LBA donné. Renvoie dict (avec 'header_ok', 'entries_ok') ou None."""
+    if lba < 0:
+        return None
     h = _safe_read(reader, lba * ss, ss)
     if len(h) < 92 or h[:8] != b"EFI PART":
         return None
@@ -194,11 +223,14 @@ def read_gpt_header(reader, lba, ss):
     elba, count, esize, ecrc = struct.unpack_from("<QIII", h, 72)
     d = {"lba": my_lba, "alt": alt_lba, "first": first, "last": last, "disk_guid": _guid(h[56:72]),
          "entries_lba": elba, "count": count, "esize": esize, "header_ok": zlib.crc32(bytes(zh)) == crc,
-         "raw": bytes(h[:hsize]), "entries": [], "entries_ok": False}
-    if not (0 < count <= 4096 and 128 <= esize <= 4096):
+         "raw": bytes(h[:hsize]), "entries": [], "entries_ok": False, "absurd": None}
+    if not (0 < count <= 4096 and 128 <= esize <= 4096 and esize % 8 == 0):
+        d["absurd"] = "%d entrées de %d octets" % (count, esize)
         return d
     raw = _safe_read(reader, elba * ss, count * esize)
     d["entries_ok"] = len(raw) == count * esize and zlib.crc32(raw) == ecrc
+    if len(raw) < count * esize:
+        d["short"] = "%d octets lus sur %d" % (len(raw), count * esize)
     d["entries_raw"] = raw
     for i in range(min(count, len(raw) // esize)):
         e = raw[i * esize:(i + 1) * esize]
@@ -213,13 +245,31 @@ def read_gpt_header(reader, lba, ss):
     return d
 
 
-def _ebr_chain(reader, ext_lba, ss, limit=128):
-    """Partitions logiques d'une partition étendue (chaîne d'EBR)."""
+def _ebr_chain(reader, ext_lba, ss, limit=128, problems=None):
+    """Partitions logiques d'une partition étendue (chaîne d'EBR).
+
+    Chaîne en boucle, EBR illisible ou hors du disque, chaîne trop longue : la lecture s'arrête,
+    les partitions déjà trouvées sont gardées et la raison est ajoutée à `problems`."""
     out, cur, seen = [], ext_lba, set()
-    while cur and cur not in seen and len(out) < limit:
+    last = reader.size // ss if reader.size else None
+    note = problems.append if problems is not None else (lambda _m: None)
+    while cur:
+        if cur in seen:
+            note("Partitions logiques : la chaîne des EBR boucle sur le secteur %d ; lecture arrêtée après "
+                 "%d partition(s)." % (cur, len(out)))
+            break
+        if len(out) >= limit:
+            note("Partitions logiques : plus de %d EBR, chaîne tronquée (structure probablement corrompue)." % limit)
+            break
+        if last is not None and cur >= last:
+            note("Partitions logiques : EBR au secteur %d, au-delà de la fin du disque ; partitions suivantes "
+                 "ignorées." % cur)
+            break
         seen.add(cur)
         s = _safe_read(reader, cur * ss, ss)
         if len(s) < 512 or s[510:512] != b"\x55\xaa":
+            note("Partitions logiques : EBR illisible ou invalide au secteur %d ; partitions suivantes "
+                 "ignorées." % cur)
             break
         e = _mbr_entries(s)
         if e[0]["type"]:
@@ -232,7 +282,20 @@ def _ebr_chain(reader, ext_lba, ss, limit=128):
 
 
 def analyze(reader, probe=True):
-    """Analyse complète : type de table, partitions, systèmes de fichiers, anomalies."""
+    """Analyse complète : type de table, partitions, systèmes de fichiers, anomalies.
+
+    Les zones illisibles, une GPT aberrante ou une chaîne d'EBR en boucle n'interrompent pas
+    l'analyse : elles sont listées dans `problems` (que l'interface journalise en WARN)."""
+    reader = _Tracked(reader)
+    res = _analyze(reader, probe)
+    if reader.bad:
+        res["problems"].append("%d zone(s) illisible(s) pendant l'analyse (premières : %s)." % (
+            reader.bad, ", ".join("octet %d" % o for o in reader.first) + ("…" if reader.bad > len(reader.first) else "")))
+        res["ok"] = False
+    return res
+
+
+def _analyze(reader, probe):
     size = reader.size
     res = {"size": size, "scheme": "aucune", "sector_size": SECTOR, "partitions": [], "problems": [],
            "notes": [], "gpt": None, "gpt_backup": None, "mbr_signature": False}
@@ -292,6 +355,12 @@ def analyze(reader, probe=True):
         if gpt and gpt.get("alt") and gpt["alt"] != last_lba:
             res["notes"].append("La GPT de secours n'est pas au dernier secteur (LBA %d au lieu de %d)."
                                 % (gpt["alt"], last_lba))
+        for which, g in (("principale", gpt), ("de secours", backup)):
+            if g and g.get("absurd"):
+                res["problems"].append("GPT %s : nombre ou taille des entrées aberrant (%s) ; table ignorée."
+                                       % (which, g["absurd"]))
+            elif g and g.get("short"):
+                res["problems"].append("GPT %s : table des entrées tronquée ou illisible (%s)." % (which, g["short"]))
         if not res["mbr_signature"] or not protective:
             res["problems"].append("MBR de protection absent : certains systèmes ne reconnaîtront pas le disque.")
         for e in (good or {}).get("entries", []):
@@ -304,7 +373,7 @@ def analyze(reader, probe=True):
             if not e["type"]:
                 continue
             if e["type"] in EXTENDED:
-                for j, lg in enumerate(_ebr_chain(reader, e["lba"], ss)):
+                for j, lg in enumerate(_ebr_chain(reader, e["lba"], ss, problems=res["problems"])):
                     parts.append({"index": 5 + j, "start": lg["lba"] * ss, "size": lg["sectors"] * ss,
                                   "type": MBR_TYPES.get(lg["type"], "type 0x%02X" % lg["type"]),
                                   "type_code": "0x%02X" % lg["type"], "name": "", "logical": True, "boot": False})

@@ -48,9 +48,36 @@ def dir_entry(short, ext, attr, cluster, size, deleted=False, long_name=None, da
 def fat16_volume(files, total_sectors=40960, spc=4):
     """files : liste de dicts {name, ext, long, data, deleted, dir(optionnel: nom de dossier)}.
     Renvoie (octets du volume, {nom_long: données})."""
-    bps, reserved, nfats, root_entries = 512, 1, 2, 512
+    return fat_volume(files, bits=16, total_sectors=total_sectors, spc=spc)
+
+
+def _fat_set(fat, bits, c, v):
+    if bits == 12:
+        i = c + c // 2
+        if c & 1:
+            fat[i] = (fat[i] & 0x0F) | ((v << 4) & 0xF0)
+            fat[i + 1] = (v >> 4) & 0xFF
+        else:
+            fat[i] = v & 0xFF
+            fat[i + 1] = (fat[i + 1] & 0xF0) | ((v >> 8) & 0x0F)
+    elif bits == 16:
+        struct.pack_into("<H", fat, c * 2, v & 0xFFFF)
+    else:
+        struct.pack_into("<I", fat, c * 4, v & 0x0FFFFFFF)
+
+
+def fat_volume(files, bits=16, total_sectors=None, spc=None):
+    """Volume FAT12, FAT16 ou FAT32 (mêmes `files` que fat16_volume).
+
+    FAT12 : 3 000 secteurs, 1 secteur par cluster ; FAT16 : 40 960 secteurs, 4 par cluster ;
+    FAT32 : 67 000 secteurs, 1 par cluster (plus de 65 525 clusters, racine au cluster 2)."""
+    total_sectors = total_sectors or {12: 3000, 16: 40960, 32: 67000}[bits]
+    spc = spc or {12: 1, 16: 4, 32: 1}[bits]
+    bps, nfats = 512, 2
+    reserved = 32 if bits == 32 else 1
+    root_entries = 0 if bits == 32 else (224 if bits == 12 else 512)
     clusters_est = total_sectors // spc
-    fatsz = (clusters_est * 2 + bps - 1) // bps
+    fatsz = (clusters_est * bits // 8 + bps + 8) // bps
     root_sectors = root_entries * 32 // bps
     data_start = (reserved + nfats * fatsz + root_sectors) * bps
     cs = bps * spc
@@ -58,16 +85,28 @@ def fat16_volume(files, total_sectors=40960, spc=4):
     b = bytearray(512)
     b[0:3] = b"\xeb\x3c\x90"
     b[3:11] = b"MSDOS5.0"
-    struct.pack_into("<HBHBHHBHHHII", b, 11, bps, spc, reserved, nfats, root_entries, total_sectors, 0xF8,
-                     fatsz, 63, 255, 0, 0)
-    b[36], b[38] = 0x80, 0x29
-    b[43:54], b[54:62] = b"TESTVOL    ", b"FAT16   "
+    struct.pack_into("<HBHBHHBHHHII", b, 11, bps, spc, reserved, nfats, root_entries,
+                     total_sectors if total_sectors < 65536 else 0, 0xF8, 0 if bits == 32 else fatsz, 63, 255, 0,
+                     total_sectors if total_sectors >= 65536 else 0)
+    if bits == 32:
+        struct.pack_into("<IHHI", b, 36, fatsz, 0, 0, 2)
+        b[64], b[66] = 0x80, 0x29
+        b[71:82], b[82:90] = b"TESTVOL    ", b"FAT32   "
+    else:
+        b[36], b[38] = 0x80, 0x29
+        b[43:54], b[54:62] = b"TESTVOL    ", (b"FAT12   " if bits == 12 else b"FAT16   ")
     b[510:512] = b"\x55\xaa"
     vol[0:512] = b
     fat = bytearray(fatsz * bps)
-    struct.pack_into("<HH", fat, 0, 0xFFF8, 0xFFFF)
+    eoc = (1 << min(bits, 28)) - 1
+    _fat_set(fat, bits, 0, eoc - 7)
+    _fat_set(fat, bits, 1, eoc)
     nxt = 2
     root = bytearray()
+    root_cluster = None
+    if bits == 32:
+        root_cluster, nxt = 2, 3
+        _fat_set(fat, bits, 2, eoc)
     dirs = {}
     expected = {}
 
@@ -83,7 +122,7 @@ def fat16_volume(files, total_sectors=40960, spc=4):
         vol[coff(start):coff(start) + len(data)] = data
         if not f.get("deleted"):
             for k in range(n):
-                struct.pack_into("<H", fat, (start + k) * 2, 0xFFFF if k == n - 1 else start + k + 1)
+                _fat_set(fat, bits, start + k, eoc if k == n - 1 else start + k + 1)
         nxt = start + n
         ent = dir_entry(f["name"], f["ext"], 0x20, start, len(data), f.get("deleted", False), f.get("long"))
         if f.get("dir"):
@@ -95,7 +134,7 @@ def fat16_volume(files, total_sectors=40960, spc=4):
     for dname, content in dirs.items():
         c = nxt
         nxt += 1
-        struct.pack_into("<H", fat, c * 2, 0xFFFF)
+        _fat_set(fat, bits, c, eoc)
         dot = dir_entry(".", "", 0x10, c, 0) + dir_entry("..", "", 0x10, 0, 0)
         blob = bytes(dot) + bytes(content)
         vol[coff(c):coff(c) + len(blob)] = blob
@@ -103,9 +142,22 @@ def fat16_volume(files, total_sectors=40960, spc=4):
     fo = reserved * bps
     for i in range(nfats):
         vol[fo + i * fatsz * bps:fo + (i + 1) * fatsz * bps] = fat
-    ro = (reserved + nfats * fatsz) * bps
+    ro = coff(root_cluster) if bits == 32 else (reserved + nfats * fatsz) * bps
     vol[ro:ro + len(root)] = root
     return bytes(vol), expected
+
+
+def fat_layout(vol):
+    """Positions utiles d'un volume FAT fabriqué : {fat, fatsz, root, data, cs, bits}."""
+    bps, spc, reserved, nfats, root_entries = struct.unpack_from("<HBHBH", vol, 11)
+    fatsz = struct.unpack_from("<H", vol, 22)[0] or struct.unpack_from("<I", vol, 36)[0]
+    fat = reserved * bps
+    root = fat + nfats * fatsz * bps
+    data = root + root_entries * 32
+    bits = 32 if vol[82:87] == b"FAT32" else (12 if vol[54:59] == b"FAT12" else 16)
+    if bits == 32:
+        root = data
+    return {"fat": fat, "fatsz": fatsz * bps, "root": root, "data": data, "cs": bps * spc, "bits": bits}
 
 
 # ─────────────────────────── exFAT ───────────────────────────
@@ -262,7 +314,7 @@ def _record(attrs, flags, seq=1):
     return bytes(r)
 
 
-def ntfs_volume(files, clusters=512):
+def ntfs_volume(files, clusters=512, mirror=False):
     """files : [{name, data, deleted, dir (nom ou None), resident(bool)}].
     Organisation : cluster 4.. = MFT (32 enregistrements), données à partir du cluster 64."""
     size = clusters * CS
@@ -328,7 +380,12 @@ def ntfs_volume(files, clusters=512):
     for n, r in recs.items():
         o = mft_lcn * CS + n * REC
         vol[o:o + REC] = r
+    if mirror:                                      # $MFTMirr au cluster 2 : copie des 4 premiers enregistrements
+        vol[2 * CS:2 * CS + 4 * REC] = vol[mft_lcn * CS:mft_lcn * CS + 4 * REC]
     return bytes(vol), expected
+
+
+NTFS_MFT = 4 * CS                                   # octet du début de la MFT dans ntfs_volume
 
 
 def mbr(parts, disk_size):
@@ -338,3 +395,46 @@ def mbr(parts, disk_size):
         struct.pack_into("<B3sB3sII", s, 446 + 16 * i, 0, b"\0\0\0", t, b"\0\0\0", start // 512, size // 512)
     s[510:512] = b"\x55\xaa"
     return bytes(s)
+
+
+def mbr_extended(primary, logical, disk_size, ext_start, ext_size):
+    """MBR avec une partition étendue (type 0x0F) contenant des partitions logiques.
+
+    primary : [(début_octet, taille, type)] ; logical : [(début_octet, taille, type)] triées.
+    Renvoie {octet: secteur} : MBR et chaîne d'EBR (un EBR juste avant chaque logique)."""
+    out = {0: mbr(list(primary) + [(ext_start, ext_size, 0x0F)], disk_size)}
+    for i, (start, size, t) in enumerate(logical):
+        ebr_off = start - 512 * 63 if i else ext_start
+        e = bytearray(512)
+        struct.pack_into("<B3sB3sII", e, 446, 0, b"\0\0\0", t, b"\0\0\0", (start - ebr_off) // 512, size // 512)
+        if i + 1 < len(logical):
+            nxt = logical[i + 1][0] - 512 * 63
+            struct.pack_into("<B3sB3sII", e, 462, 0, b"\0\0\0", 0x05, b"\0\0\0", (nxt - ext_start) // 512,
+                             (logical[i + 1][1] + 63 * 512) // 512)
+        e[510:512] = b"\x55\xaa"
+        out[ebr_off] = bytes(e)
+    return out
+
+
+# ─────────────────────────── variantes abîmées (fuzzing déterministe) ───────────────────────────
+def mutate(base, rng, zones, nbytes=(1, 24), truncate=0.15):
+    """Variante abîmée de `base` : troncature (probabilité `truncate`) ou octets aléatoires dans
+    les zones [(début, fin)] (structures sensibles). Renvoie bytes."""
+    b = bytearray(base)
+    if rng.random() < truncate:
+        lo, hi = zones[rng.randrange(len(zones))]
+        return bytes(b[:rng.randrange(max(1, lo), max(lo + 2, min(hi, len(b))))])
+    for _ in range(rng.randrange(*nbytes)):
+        lo, hi = zones[rng.randrange(len(zones))]
+        hi = min(hi, len(b))
+        if hi <= lo:
+            continue
+        p = rng.randrange(lo, hi)
+        kind = rng.random()
+        if kind < 0.6:
+            b[p] = rng.randrange(256)
+        elif kind < 0.8 and p + 4 <= len(b):
+            struct.pack_into("<I", b, p, rng.choice((0, 1, 0xFFFFFFFF, 0x7FFFFFFF, 0x80000000, rng.getrandbits(32))))
+        elif p + 8 <= len(b):
+            struct.pack_into("<Q", b, p, rng.choice((0, 0xFFFFFFFFFFFFFFFF, 1 << 62, rng.getrandbits(64))))
+    return bytes(b)
