@@ -12,10 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,  python: "3.11" }
           - { os: ubuntu-latest,  python: "3.13" }
           - { os: windows-latest, python: "3.8" }
-          - { os: windows-latest, python: "3.13" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

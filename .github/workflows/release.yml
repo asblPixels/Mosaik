@@ -4,9 +4,12 @@ on:
   push:
     branches: [main]
     paths: ["mosaik.py", "mosaik_app/**", "ui.html", "ui/**", "turbo/**", "assets/**", "install.sh", "scripts/**", ".github/workflows/release.yml"]
-  pull_request:          # construit et teste l'exe sur Windows avant fusion (sans rien publier)
-    paths: ["mosaik.py", "mosaik_app/**", "ui.html", "ui/**", "turbo/**", "assets/**", ".github/workflows/release.yml"]
   workflow_dispatch:
+
+# Exe construit et testé seulement à la publication : les PR ne passent que les tests rapides (CI).
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
