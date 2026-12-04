@@ -91,6 +91,10 @@ def focus_window():
     w = LIFE["window"]
     if w:
         try:
+            # Pendant le chargement de la page, toucher à la fenêtre bloque WebView2 (et la croix ensuite) :
+            # on attend que la page soit chargée.
+            if not w.events.loaded.wait(15):
+                return
             w.restore()
             w.show()
             w.on_top = True

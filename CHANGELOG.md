@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.2] - 2026-12-05
+
+### Corrigé
+- **Fenêtre bloquée** : relancer Mosaïk pendant que sa fenêtre se chargeait pouvait figer WebView2 ; la croix ne fermait plus rien et Mosaik.exe restait en mémoire. La remise au premier plan attend maintenant la fin du chargement.
+
 ## [4.3.1] - 2026-12-05 — Destruction certifiée (Mosaïk Pro)
 
 ### Ajouté
