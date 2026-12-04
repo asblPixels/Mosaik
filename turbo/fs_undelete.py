@@ -21,16 +21,62 @@ import os
 import re
 import struct
 
+from turbo.dense_logger import Issues
+
 MODULE = "UNDEL"
 MAX_DIR_ENTRIES = 200000
+MAX_META = 256 * 1024 * 1024          # plafond d'une structure lue d'un bloc (FAT, bitmap…)
+CHUNK = 64 * 1024                     # lecture des métadonnées par morceaux (un secteur HS ne coûte qu'un morceau)
 
 
-def _rd(reader, off, n):
+def _rd(reader, off, n, issues=None):
+    if off < 0 or n <= 0:
+        return b""
     try:
         b = reader.read(off, n)
-    except OSError:
+    except OSError as e:
+        if issues is not None:
+            issues.add("illisible", "zone illisible", "zones illisibles", "octet %d" % off, _why(e))
         return b""
     return b or b""
+
+
+def _why(e):
+    return "%s%s" % (e.__class__.__name__, " %s" % e.errno if getattr(e, "errno", None) else "")
+
+
+def _rd_chunks(reader, off, n, issues, alt=None):
+    """Lit n octets par morceaux de 64 Kio. Morceau illisible : relu dans la copie `alt` (seconde FAT)
+    si elle existe, sinon remplacé par des zéros, et journalisé. S'arrête à la fin du support."""
+    out = bytearray()
+    p = 0
+    while p < n:
+        k = min(CHUNK, n - p)
+        try:
+            b = reader.read(off + p, k) or b""
+        except OSError as e:
+            b = None
+            if alt is not None:
+                try:
+                    b = reader.read(alt + p, k) or b""
+                except OSError:
+                    b = None
+            issues.add("illisible", "zone illisible", "zones illisibles", "octet %d" % (off + p),
+                       _why(e) + (" (copie de secours utilisée)" if b else ""))
+            if not b:
+                b = bytes(k)
+        out += b
+        if len(b) < k:
+            break                               # fin du support (image tronquée)
+        p += k
+    return bytes(out)
+
+
+def _size_of(reader):
+    try:
+        return max(0, int(getattr(reader, "size", 0) or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def safe_component(name):
@@ -63,9 +109,10 @@ def _fat_time(d, t):
 
 
 class FatVolume:
-    def __init__(self, reader, offset=0):
+    def __init__(self, reader, offset=0, issues=None):
         self.r, self.off = reader, offset
-        b = _rd(reader, offset, 512)
+        self.issues = issues if issues is not None else Issues(MODULE)
+        b = _rd(reader, offset, 512, self.issues)
         if len(b) < 512 or b[510:512] != b"\x55\xaa":
             raise ValueError("secteur de démarrage FAT invalide")
         self.bps = struct.unpack_from("<H", b, 11)[0]
@@ -77,6 +124,8 @@ class FatVolume:
         self.root_entries = struct.unpack_from("<H", b, 17)[0]
         total = struct.unpack_from("<H", b, 19)[0] or struct.unpack_from("<I", b, 32)[0]
         fatsz = struct.unpack_from("<H", b, 22)[0] or struct.unpack_from("<I", b, 36)[0]
+        if not self.reserved or not fatsz or not total:
+            raise ValueError("géométrie FAT invalide (secteurs réservés, taille de FAT ou du volume nulle)")
         self.cs = self.bps * self.spc
         self.fat_off = offset + self.reserved * self.bps
         self.fatsz = fatsz * self.bps
@@ -84,10 +133,40 @@ class FatVolume:
         self.root_off = self.fat_off + self.nfats * self.fatsz
         self.data_off = self.root_off + root_sectors * self.bps
         data_sectors = total - (self.reserved + self.nfats * fatsz + root_sectors)
-        self.nclusters = data_sectors // self.spc
+        if data_sectors < self.spc:
+            raise ValueError("géométrie FAT incohérente (zone de données vide ou négative)")
+        self.nclusters = min(data_sectors // self.spc, 0x0FFFFFF5)
         self.kind = "FAT12" if self.nclusters < 4085 else ("FAT16" if self.nclusters < 65525 else "FAT32")
+        # clusters réellement présents sur le support (image tronquée, partition plus petite que déclaré)
+        self.limit = self.nclusters
+        avail = _size_of(reader)
+        if avail:
+            fit = max(0, (avail - self.data_off) // self.cs)
+            if fit < self.nclusters:
+                self.issues.add("tronque", "volume tronqué", "volumes tronqués", "octet %d" % offset,
+                                "%s : %d clusters présents sur %d déclarés" % (self.kind, fit, self.nclusters))
+                self.limit = fit
         self.root_cluster = struct.unpack_from("<I", b, 44)[0] if self.kind == "FAT32" else 0
-        self.fat = _rd(reader, self.fat_off, self.fatsz)
+        width = {"FAT12": 1.5, "FAT16": 2, "FAT32": 4}[self.kind]
+        need = min(self.fatsz, int((self.limit + 2) * width) + 2, MAX_META)
+        alt = self.fat_off + self.fatsz if self.nfats > 1 else None
+        self.fat = _rd_chunks(reader, self.fat_off, need, self.issues, alt)
+        if len(self.fat) < need and "tronque" not in self.issues:
+            self.issues.add("fat_courte", "FAT tronquée", "FAT tronquées", "octet %d" % (self.fat_off + len(self.fat)),
+                            "%d octets lus sur %d" % (len(self.fat), need))
+        self.bad_marker = {"FAT12": 0xFF7, "FAT16": 0xFFF7, "FAT32": 0x0FFFFFF7}[self.kind]
+        # budget de clusters examinés : des entrées corrompues (tailles géantes, chaînes croisées)
+        # ne doivent pas faire parcourir le volume des milliers de fois
+        self.budget = max(4 * (self.limit + 2), 1 << 22)
+
+    def _spend(self, n=1):
+        self.budget -= n
+        if self.budget < 0:
+            if self.budget + n >= 0:
+                self.issues.add("budget", "parcours abrégé (structures incohérentes)", "parcours abrégés",
+                                None, "trop de clusters examinés : clusters supposés contigus sans vérification")
+            return False
+        return True
 
     def entry(self, c):
         f = self.fat
@@ -108,22 +187,40 @@ class FatVolume:
         return self.data_off + (c - 2) * self.cs
 
     def valid(self, c):
-        return 2 <= c < self.nclusters + 2
+        return 2 <= c < self.limit + 2
 
     def chain(self, c, limit=None):
+        """Chaîne FAT à partir du cluster c. Boucles, clusters hors du volume, clusters marqués
+        défectueux et chaînes interrompues sont détectés, journalisés et arrêtent la chaîne."""
         out, seen = [], set()
-        while self.valid(c) and c not in seen:
+        while self.valid(c):
+            if c in seen:
+                self.issues.add("fat_cycle", "chaîne FAT cyclique", "chaînes FAT cycliques", "cluster %d" % c,
+                                "la chaîne revient sur un cluster déjà lu")
+                break
             seen.add(c)
             out.append(c)
-            if limit and len(out) >= limit:
+            if (limit and len(out) >= limit) or not self._spend():
                 break
             n = self.entry(c)
-            if self.eoc(n) or not self.valid(n):
+            if self.eoc(n):
+                break
+            if not self.valid(n):
+                if n == self.bad_marker:
+                    why = "cluster marqué défectueux"
+                elif n in (0, 1):
+                    why = "chaîne interrompue (cluster libre)"
+                else:
+                    why = "cluster suivant hors du volume"
+                self.issues.add("fat_cassee", "chaîne FAT cassée", "chaînes FAT cassées", "cluster %d → %d" % (c, n), why)
                 break
             c = n
         return out
 
     def runs_of(self, clusters, size):
+        if isinstance(clusters, range):                 # clusters contigus : un seul fragment
+            n = min(size, len(clusters) * self.cs)
+            return [(self.coff(clusters.start), n)] if n > 0 else []
         runs, left = [], size
         for c in clusters:
             if left <= 0:
@@ -142,6 +239,10 @@ class FatVolume:
         need = max(1, (size + self.cs - 1) // self.cs)
         out, c, skipped = [], start, 0
         while len(out) < need and self.valid(c):
+            if not self._spend():
+                if not out:
+                    return range(start, min(start + need, self.limit + 2)), skipped
+                break
             if self.entry(c) == 0 or c == start:
                 out.append(c)
             else:
@@ -153,16 +254,18 @@ class FatVolume:
 
     def _dir_bytes(self, cluster, deleted=False):
         if cluster == 0 and self.kind != "FAT32":
-            return _rd(self.r, self.root_off, self.root_entries * 32)
+            return _rd_chunks(self.r, self.root_off, self.root_entries * 32, self.issues)
+        max_cl = MAX_DIR_ENTRIES * 32 // self.cs + 1          # un dossier ne dépasse pas MAX_DIR_ENTRIES
         if not deleted:
-            return b"".join(_rd(self.r, self.coff(c), self.cs) for c in self.chain(cluster, limit=65536))
+            return b"".join(_rd_chunks(self.r, self.coff(c), self.cs, self.issues)
+                            for c in self.chain(cluster, limit=max_cl))
         # dossier supprimé : clusters contigus tant qu'ils ressemblent à des entrées de répertoire
         out = b""
-        for i in range(64):
+        for i in range(min(64, max_cl)):
             c = cluster + i
             if not self.valid(c) or (i and self.entry(c) != 0):
                 break
-            b = _rd(self.r, self.coff(c), self.cs)
+            b = _rd_chunks(self.r, self.coff(c), self.cs, self.issues)
             if i and not _looks_like_dir(b):
                 break
             out += b
@@ -175,6 +278,8 @@ class FatVolume:
         while stack:
             cl, path, deleted_parent = stack.pop()
             if cl in seen and cl:
+                self.issues.add("dir_boucle", "dossier en boucle ignoré", "dossiers en boucle ignorés",
+                                "cluster %d" % cl, "dossier déjà parcouru (structure croisée)")
                 continue
             seen.add(cl)
             data = self._dir_bytes(cl, deleted_parent)
@@ -186,6 +291,8 @@ class FatVolume:
                 attr = e[11]
                 if attr == 0x0F:
                     lfn.append(e)
+                    if len(lfn) > 20:                      # un nom long tient en 20 entrées au plus
+                        lfn = lfn[-20:]
                     continue
                 pieces, lfn = lfn, []
                 if attr & 0x08:
@@ -223,6 +330,10 @@ class FatVolume:
                 size = struct.unpack_from("<I", e, 28)[0]
                 full = path + "/" + name if path else name
                 is_dir = bool(attr & 0x10)
+                if start and not self.valid(start):
+                    self.issues.add("entree_hors", "entrée de répertoire vers un cluster hors du volume",
+                                    "entrées de répertoire vers un cluster hors du volume",
+                                    "%s (cluster %d)" % (full[:60], start), "premier cluster invalide")
                 if is_dir:
                     if self.valid(start):
                         stack.append((start, full, deleted or deleted_parent))
@@ -243,8 +354,11 @@ class FatVolume:
                         " (%d cluster(s) occupé(s) sauté(s))" % skipped if skipped else "")
                 else:
                     cls, status, note = self.chain(start), "intact", ""
-                res.append({"path": full, "size": size, "deleted": gone, "status": status,
-                            "runs": self.runs_of(cls, size),
+                runs = self.runs_of(cls, size)
+                if sum(n for _o, n in runs) < size:
+                    status = "partiel"
+                    note = (note + " ; " if note else "") + "données incomplètes (chaîne courte ou volume tronqué)"
+                res.append({"path": full, "size": size, "deleted": gone, "status": status, "runs": runs,
                             "mtime": _fat_time(*struct.unpack_from("<HH", e, 22)[::-1]), "note": note})
         return res
 
@@ -253,7 +367,7 @@ def _looks_like_dir(b):
     ok = 0
     for i in range(0, min(len(b), 512), 32):
         e = b[i:i + 32]
-        if e[0] == 0:
+        if len(e) < 32 or e[0] == 0:
             break
         if e[11] in (0x0F,) or (e[11] & 0xC0) == 0 and all(32 <= c < 127 or c in (0xE5,) or c >= 128 for c in e[1:11]):
             ok += 1
@@ -267,24 +381,44 @@ def _looks_like_dir(b):
 # ═════════════════════════════════════════════════════════════════════════════
 
 class ExFatVolume:
-    def __init__(self, reader, offset=0):
+    def __init__(self, reader, offset=0, issues=None):
         self.r, self.off = reader, offset
-        b = _rd(reader, offset, 512)
-        if b[3:11] != b"EXFAT   ":
+        self.issues = issues if issues is not None else Issues(MODULE)
+        b = _rd(reader, offset, 512, self.issues)
+        if b[3:11] != b"EXFAT   " or len(b) < 512:
             raise ValueError("secteur de démarrage exFAT invalide")
-        self.bps = 1 << b[108]
-        self.cs = self.bps << b[109]
+        bps_shift, spc_shift = b[108], b[109]
+        if not 9 <= bps_shift <= 12 or bps_shift + spc_shift > 25:
+            raise ValueError("paramètres exFAT invalides (secteur 2^%d, cluster 2^%d secteurs)" % (bps_shift, spc_shift))
+        self.bps = 1 << bps_shift
+        self.cs = self.bps << spc_shift
         self.fat_off = offset + struct.unpack_from("<I", b, 80)[0] * self.bps
         fat_len = struct.unpack_from("<I", b, 84)[0] * self.bps
         self.heap = offset + struct.unpack_from("<I", b, 88)[0] * self.bps
-        self.nclusters = struct.unpack_from("<I", b, 92)[0]
+        self.nclusters = min(struct.unpack_from("<I", b, 92)[0], 0xFFFFFFF5)
         self.root = struct.unpack_from("<I", b, 96)[0]
-        self.fat = _rd(reader, self.fat_off, min(fat_len, (self.nclusters + 2) * 4))
+        if not self.nclusters or not fat_len:
+            raise ValueError("géométrie exFAT invalide (aucun cluster ou FAT vide)")
+        self.limit = self.nclusters
+        avail = _size_of(reader)
+        if avail:
+            fit = max(0, (avail - self.heap) // self.cs)
+            if fit < self.nclusters:
+                self.issues.add("tronque", "volume tronqué", "volumes tronqués", "octet %d" % offset,
+                                "exFAT : %d clusters présents sur %d déclarés" % (fit, self.nclusters))
+                self.limit = fit
+        if not 2 <= self.root < self.nclusters + 2:
+            raise ValueError("répertoire racine exFAT hors du volume (cluster %d)" % self.root)
+        need = min(fat_len, (self.limit + 2) * 4, MAX_META)
+        self.fat = _rd_chunks(reader, self.fat_off, need, self.issues)
+        if len(self.fat) < need and "tronque" not in self.issues:
+            self.issues.add("fat_courte", "FAT tronquée", "FAT tronquées", "octet %d" % (self.fat_off + len(self.fat)),
+                            "%d octets lus sur %d" % (len(self.fat), need))
         self.kind = "exFAT"
         self.bitmap = None
 
     def valid(self, c):
-        return 2 <= c < self.nclusters + 2
+        return 2 <= c < self.limit + 2
 
     def coff(self, c):
         return self.heap + (c - 2) * self.cs
@@ -298,33 +432,39 @@ class ExFatVolume:
         i = c - 2
         return bool(self.bitmap[i // 8] >> (i % 8) & 1) if i // 8 < len(self.bitmap) else False
 
-    def clusters(self, first, size, contiguous):
-        need = max(1, (size + self.cs - 1) // self.cs)
-        if contiguous:
-            return [first + i for i in range(need) if self.valid(first + i)]
+    def _fat_chain(self, first, need):
         out, c, seen = [], first, set()
-        while self.valid(c) and c not in seen and len(out) < need:
+        need = min(need, 1 << 22)                       # au-delà : supposé contigu (range)
+        while self.valid(c) and len(out) < need:
+            if c in seen:
+                self.issues.add("fat_cycle", "chaîne FAT cyclique", "chaînes FAT cycliques", "cluster %d" % c,
+                                "la chaîne revient sur un cluster déjà lu")
+                break
             seen.add(c)
             out.append(c)
             c = self.entry(c)
+        return out
+
+    def clusters(self, first, size, contiguous):
+        need = min(max(1, (size + self.cs - 1) // self.cs), self.limit)
+        if contiguous:
+            return range(first, min(first + need, self.limit + 2))
+        out = self._fat_chain(first, need)
         if len(out) < need:          # chaîne effacée : on complète en supposant la contiguïté
-            out = [first + i for i in range(need) if self.valid(first + i)]
+            out = range(first, min(first + need, self.limit + 2))
         return out
 
     def runs_of(self, clusters, size):
         return FatVolume.runs_of(self, clusters, size)
 
     def _dir(self, first, contiguous, size=None):
+        max_cl = MAX_DIR_ENTRIES * 32 // self.cs + 1
         if contiguous:
-            n = max(1, ((size or self.cs) + self.cs - 1) // self.cs)
+            n = min(max(1, ((size or self.cs) + self.cs - 1) // self.cs), max_cl)
             cl = [first + i for i in range(n)]
         else:
-            cl, c, seen = [], first, set()
-            while self.valid(c) and c not in seen and len(cl) < 65536:
-                seen.add(c)
-                cl.append(c)
-                c = self.entry(c)
-        return b"".join(_rd(self.r, self.coff(c), self.cs) for c in cl if self.valid(c))
+            cl = self._fat_chain(first, max_cl)
+        return b"".join(_rd_chunks(self.r, self.coff(c), self.cs, self.issues) for c in cl if self.valid(c))
 
     def walk(self, include_live=False):
         res = []
@@ -333,6 +473,8 @@ class ExFatVolume:
         while stack:
             first, contig, size, path, del_parent = stack.pop()
             if first in seen:
+                self.issues.add("dir_boucle", "dossier en boucle ignoré", "dossiers en boucle ignorés",
+                                "cluster %d" % first, "dossier déjà parcouru (structure croisée)")
                 continue
             seen.add(first)
             data = self._dir(first, contig, size)
@@ -343,14 +485,23 @@ class ExFatVolume:
                     break
                 if t == 0x81 and self.bitmap is None:          # bitmap d'allocation
                     bc, bl = struct.unpack_from("<IQ", data, i + 20)
-                    self.bitmap = _rd(self.r, self.coff(bc), bl)
+                    if self.valid(bc):
+                        self.bitmap = _rd_chunks(self.r, self.coff(bc), min(bl, (self.limit + 7) // 8 + 1, MAX_META),
+                                                 self.issues)
+                    else:
+                        self.bitmap = b""
+                        self.issues.add("bitmap", "bitmap d'allocation illisible", "bitmaps d'allocation illisibles",
+                                        "cluster %d" % bc, "cluster hors du volume")
                 if t in (0x85, 0x05):
                     sec = data[i + 1]
                     attrs = struct.unpack_from("<H", data, i + 4)[0]
                     mts = struct.unpack_from("<I", data, i + 12)[0]
                     grp = data[i:i + 32 * (sec + 1)]
+                    at = i
                     i += 32 * (sec + 1)
                     if len(grp) < 64 or grp[32] & 0x7F != 0x40:
+                        self.issues.add("entree", "entrée exFAT incomplète", "entrées exFAT incomplètes",
+                                        "dossier %d, octet %d" % (first, at), "entrée « flux » absente ou tronquée")
                         continue
                     st = grp[32:64]
                     flags, nlen = st[1], st[3]
@@ -365,6 +516,10 @@ class ExFatVolume:
                     deleted = t == 0x05 or del_parent
                     full = path + "/" + name if path else name
                     nofat = bool(flags & 2)
+                    if fc and not self.valid(fc):
+                        self.issues.add("entree_hors", "entrée de répertoire vers un cluster hors du volume",
+                                        "entrées de répertoire vers un cluster hors du volume",
+                                        "%s (cluster %d)" % (full[:60], fc), "premier cluster invalide")
                     if attrs & 0x10:
                         if self.valid(fc):
                             stack.append((fc, nofat, dlen, full, deleted))
@@ -377,13 +532,17 @@ class ExFatVolume:
                     cls = self.clusters(fc, dlen, nofat)
                     if not deleted:
                         status, note = "intact", ""
-                    elif any(self.allocated(c) for c in cls):
+                    elif any(self.allocated(c) for c in cls[:4096]):
                         status, note = "écrasé ?", "des clusters ont été réutilisés depuis la suppression"
                     else:
                         status = "probable" if not nofat else "intact"
                         note = "allocation contiguë (exFAT NoFatChain)" if nofat else "chaîne FAT conservée"
+                    runs = self.runs_of(cls, dlen)
+                    if sum(n for _o, n in runs) < dlen:
+                        status = "partiel"
+                        note = (note + " ; " if note else "") + "données incomplètes (taille aberrante ou volume tronqué)"
                     res.append({"path": full, "size": dlen, "deleted": deleted, "status": status,
-                                "runs": self.runs_of(cls, dlen), "mtime": mtime, "note": note})
+                                "runs": runs, "mtime": mtime, "note": note})
                     continue
                 i += 32
         return res
@@ -396,13 +555,13 @@ class ExFatVolume:
 def decode_runlist(b, pos):
     """Liste de fragments NTFS -> [(lcn|None, nombre_de_clusters)] (None = zone creuse)."""
     runs, lcn = [], 0
-    while pos < len(b):
+    while 0 <= pos < len(b):
         h = b[pos]
         if h == 0:
             break
         ln_sz, off_sz = h & 0x0F, h >> 4
         pos += 1
-        if pos + ln_sz + off_sz > len(b) or ln_sz == 0:
+        if pos + ln_sz + off_sz > len(b) or ln_sz == 0 or ln_sz > 8 or off_sz > 8:
             break
         length = int.from_bytes(b[pos:pos + ln_sz], "little")
         pos += ln_sz
@@ -424,40 +583,93 @@ def _nt_time(v):
         return None
 
 
+_PARSE_ERRORS = (struct.error, ValueError, IndexError, UnicodeDecodeError, OverflowError)
+
+
 class NtfsVolume:
     kind = "NTFS"
 
-    def __init__(self, reader, offset=0):
+    def __init__(self, reader, offset=0, issues=None):
         self.r, self.off = reader, offset
-        b = _rd(reader, offset, 512)
-        if b[3:11] != b"NTFS    ":
+        self.issues = issues if issues is not None else Issues(MODULE)
+        b = _rd(reader, offset, 512, self.issues)
+        if b[3:11] != b"NTFS    " or len(b) < 512:
             raise ValueError("secteur de démarrage NTFS invalide")
         self.bps = struct.unpack_from("<H", b, 11)[0] or 512
+        if self.bps not in (512, 1024, 2048, 4096):
+            raise ValueError("paramètres NTFS invalides (%d octets par secteur)" % self.bps)
         spc = b[13]
-        spc = 1 << (256 - spc) if spc > 0x80 else spc
+        if spc > 0x80:
+            if 256 - spc > 12:
+                raise ValueError("paramètres NTFS invalides (taille de cluster)")
+            spc = 1 << (256 - spc)
+        if not spc or spc & (spc - 1):
+            raise ValueError("paramètres NTFS invalides (secteurs par cluster : %d)" % spc)
         self.cs = self.bps * spc
+        if self.cs > 2 * 1024 * 1024:
+            raise ValueError("paramètres NTFS invalides (cluster de %d octets)" % self.cs)
         self.mft_lcn = struct.unpack_from("<Q", b, 0x30)[0]
+        self.mirr_lcn = struct.unpack_from("<Q", b, 0x38)[0]
         crec = struct.unpack_from("<b", b, 0x40)[0]
         self.rec_size = (1 << -crec) if crec < 0 else crec * self.cs
         self.total = struct.unpack_from("<Q", b, 0x28)[0] * self.bps
-        if not (256 <= self.rec_size <= 65536) or not self.cs:
+        if not (256 <= self.rec_size <= 65536):
             raise ValueError("paramètres NTFS invalides")
-        rec0 = self.record_at(offset + self.mft_lcn * self.cs)
-        if rec0 is None:
-            raise ValueError("MFT illisible")
-        data = self.attrs(rec0).get((0x80, ""))
-        if not data or not data.get("runs"):
-            raise ValueError("MFT sans liste de fragments")
+        avail = _size_of(reader)
+        if avail and offset + self.total > avail:
+            self.issues.add("tronque", "volume tronqué", "volumes tronqués", "octet %d" % offset,
+                            "NTFS : %d octets présents sur %d déclarés" % (max(0, avail - offset), self.total))
+            self.total = max(0, avail - offset)
+        if not self.total:
+            self.total = max(0, avail - offset) if avail else 1 << 62
+        self.nclusters = self.total // self.cs
+        why = []
+        rec0 = self.record_at(offset + self.mft_lcn * self.cs, why) if self.mft_lcn < self.nclusters else None
+        data = self._mft_data(rec0)
+        if data is None and 0 < self.mirr_lcn < self.nclusters:
+            # enregistrement $MFT abîmé : copie miroir ($MFTMirr)
+            data = self._mft_data(self.record_at(offset + self.mirr_lcn * self.cs, []))
+            if data is not None:
+                self.issues.add("mft_miroir", "enregistrement $MFT abîmé, copie miroir utilisée",
+                                "enregistrements $MFT abîmés, copie miroir utilisée", "#0",
+                                why[0] if why else "enregistrement 0 illisible")
+        if data is None:
+            raise ValueError("MFT illisible" + (" (%s)" % why[0] if why else ""))
         self.mft_runs = data["runs"]
-        self.mft_size = data["size"]
+        self.mft_size = min(data["size"], data.get("init") or data["size"])
         self.bitmap = None
 
-    def record_at(self, off):
-        b = bytearray(_rd(self.r, off, self.rec_size))
-        if len(b) < self.rec_size or b[:4] != b"FILE":
+    def _mft_data(self, rec):
+        if rec is None:
+            return None
+        try:
+            data = self.attrs(rec).get((0x80, ""))
+        except _PARSE_ERRORS:
+            return None
+        if not data or not data.get("runs"):
+            return None
+        return data
+
+    def record_at(self, off, why=None):
+        try:
+            raw = self.r.read(off, self.rec_size) if off >= 0 else b""
+        except OSError as e:
+            if why is not None:
+                why.append("secteur illisible (%s)" % _why(e))
+            return None
+        b = bytearray(raw or b"")
+        if len(b) < self.rec_size:
+            if why is not None and b:
+                why.append("enregistrement tronqué (fin du support)")
+            return None
+        if b[:4] != b"FILE":
+            if why is not None and b[:4] == b"BAAD":
+                why.append("enregistrement marqué BAAD")
             return None
         uso, usn = struct.unpack_from("<HH", b, 4)
-        if uso + 2 * usn > len(b) or usn < 1:
+        if uso + 2 * usn > len(b) or usn < 1 or uso < 0x28:
+            if why is not None:
+                why.append("tableau de correctifs (fixup) hors limites")
             return None
         sig = b[uso:uso + 2]
         for i in range(1, usn):
@@ -465,11 +677,13 @@ class NtfsVolume:
             if end + 2 > len(b):
                 break
             if b[end:end + 2] != sig:
+                if why is not None:
+                    why.append("correctif (fixup) invalide : enregistrement déchiré")
                 return None          # enregistrement déchiré (écriture interrompue)
             b[end:end + 2] = b[uso + 2 * i:uso + 2 * i + 2]
         return bytes(b)
 
-    def record(self, n):
+    def record(self, n, why=None):
         pos = n * self.rec_size
         vcn_bytes = 0
         for lcn, cnt in self.mft_runs:
@@ -477,30 +691,54 @@ class NtfsVolume:
             if pos < vcn_bytes + span:
                 if lcn is None:
                     return None
-                return self.record_at(self.off + lcn * self.cs + (pos - vcn_bytes))
+                if not 0 <= lcn < self.nclusters:
+                    if why is not None:
+                        why.append("fragment de la MFT hors du volume")
+                    return None
+                return self.record_at(self.off + lcn * self.cs + (pos - vcn_bytes), why)
             vcn_bytes += span
         return None
 
     def attrs(self, rec):
+        """Attributs d'un enregistrement. Un attribut aux bornes incohérentes arrête la lecture
+        (les précédents sont gardés) et `_bad` en donne la raison."""
         out = {}
         pos = struct.unpack_from("<H", rec, 0x14)[0]
         names = []
+        bad = None
         while pos + 16 <= len(rec):
             t, ln = struct.unpack_from("<II", rec, pos)
-            if t == 0xFFFFFFFF or ln < 16 or pos + ln > len(rec):
+            if t == 0xFFFFFFFF:
+                break
+            if ln < 0x18 or pos + ln > len(rec):
+                bad = "attribut 0x%X de longueur invalide (%d)" % (t, ln)
                 break
             nonres, nlen, noff, flags = rec[pos + 8], rec[pos + 9], struct.unpack_from("<H", rec, pos + 10)[0], \
                 struct.unpack_from("<H", rec, pos + 12)[0]
-            aname = rec[pos + noff:pos + noff + 2 * nlen].decode("utf-16-le", "replace") if nlen else ""
+            aname = ""
+            if nlen:
+                if noff + 2 * nlen > ln:
+                    bad = "nom d'attribut hors limites"
+                    pos += ln
+                    continue
+                aname = rec[pos + noff:pos + noff + 2 * nlen].decode("utf-16-le", "replace")
             a = {"type": t, "flags": flags, "nonres": bool(nonres)}
             if nonres:
+                if ln < 0x40:
+                    bad = "attribut non résident tronqué"
+                    pos += ln
+                    continue
                 start_vcn = struct.unpack_from("<Q", rec, pos + 0x10)[0]
                 roff = struct.unpack_from("<H", rec, pos + 0x20)[0]
                 a.update(size=struct.unpack_from("<Q", rec, pos + 0x30)[0],
                          init=struct.unpack_from("<Q", rec, pos + 0x38)[0],
-                         runs=decode_runlist(rec[pos:pos + ln], roff), start_vcn=start_vcn)
+                         runs=decode_runlist(rec[pos:pos + ln], roff) if roff < ln else [], start_vcn=start_vcn)
             else:
                 vl, vo = struct.unpack_from("<IH", rec, pos + 0x10)
+                if vo + vl > ln:
+                    bad = "valeur d'attribut résident hors limites"
+                    pos += ln
+                    continue
                 a.update(value=rec[pos + vo:pos + vo + vl], size=vl)
             if t == 0x30:
                 names.append(a)
@@ -508,6 +746,7 @@ class NtfsVolume:
                 out[(t, aname)] = a
             pos += ln
         out["_names"] = names
+        out["_bad"] = bad
         return out
 
     def _bitmap(self):
@@ -515,21 +754,36 @@ class NtfsVolume:
             self.bitmap = b""
             rec = self.record(6)
             if rec:
-                a = self.attrs(rec).get((0x80, ""))
+                try:
+                    a = self.attrs(rec).get((0x80, ""))
+                except _PARSE_ERRORS:
+                    a = None
                 if a:
                     self.bitmap = self.read_attr(a, cap=64 * 1024 * 1024)
+                else:
+                    self.issues.add("bitmap", "bitmap d'allocation illisible", "bitmaps d'allocation illisibles",
+                                    "#6", "attribut de données absent ou abîmé")
+            else:
+                self.issues.add("bitmap", "bitmap d'allocation illisible", "bitmaps d'allocation illisibles",
+                                "#6", "enregistrement $Bitmap illisible")
         return self.bitmap
 
     def allocated(self, lcn):
         bm = self._bitmap()
-        return bool(bm) and lcn // 8 < len(bm) and bool(bm[lcn // 8] >> (lcn % 8) & 1)
+        return bool(bm) and 0 <= lcn and lcn // 8 < len(bm) and bool(bm[lcn // 8] >> (lcn % 8) & 1)
 
-    def runs_bytes(self, runs, size):
+    def runs_bytes(self, runs, size, clipped=None):
+        """Fragments en octets. Un fragment hors du volume (LCN négatif ou au-delà de la fin) est
+        remplacé par des zéros et signalé dans `clipped` (liste) ; la taille reste bornée par `size`."""
         out, left = [], size
         for lcn, cnt in runs:
             if left <= 0:
                 break
             n = min(cnt * self.cs, left)
+            if lcn is not None and (lcn < 0 or lcn + cnt > self.nclusters):
+                if clipped is not None:
+                    clipped.append(lcn)
+                lcn = None
             out.append((None if lcn is None else self.off + lcn * self.cs, n))
             left -= n
         return out
@@ -540,7 +794,7 @@ class NtfsVolume:
         size = a["size"] if cap is None else min(a["size"], cap)
         buf = bytearray()
         for off, n in self.runs_bytes(a["runs"], size):
-            buf += bytes(n) if off is None else _rd(self.r, off, n).ljust(n, b"\0")
+            buf += bytes(n) if off is None else _rd_chunks(self.r, off, n, self.issues).ljust(n, b"\0")
         return bytes(buf)
 
     @staticmethod
@@ -554,66 +808,119 @@ class NtfsVolume:
         return {"parent": parent & 0xFFFFFFFFFFFF, "pseq": parent >> 48, "name": name, "ns": ns,
                 "size": struct.unpack_from("<Q", v, 0x30)[0]}
 
-    def walk(self, include_live=False, stop=None, limit=None):
+    def _mft_records(self):
+        """Nombre d'enregistrements à parcourir, borné par la place réellement occupée par la MFT."""
         nrec = self.mft_size // self.rec_size
+        span = 0
+        for lcn, cnt in self.mft_runs:
+            span += cnt * self.cs
+        cap = min(span, self.total) // self.rec_size
+        if nrec > cap:
+            self.issues.add("mft_taille", "taille de MFT aberrante", "tailles de MFT aberrantes", "#0",
+                            "%d enregistrements annoncés, %d possibles" % (nrec, cap))
+            nrec = cap
+        return nrec
+
+    def _entry(self, n, rec, include_live):
+        """Analyse un enregistrement. Renvoie None (rien à garder) ou (n, nom, entrée, info)."""
+        flags = struct.unpack_from("<H", rec, 0x16)[0]
+        seq = struct.unpack_from("<H", rec, 0x10)[0]
+        base = struct.unpack_from("<Q", rec, 0x20)[0] & 0xFFFFFFFFFFFF
+        if base:
+            return None                  # enregistrement d'extension
+        at = self.attrs(rec)
+        if at["_bad"]:
+            self.issues.add("mft_partiel", "entrée MFT partiellement lisible", "entrées MFT partiellement lisibles",
+                            "#%d" % n, at["_bad"])
+        fns = [f for f in (self._fname(a) for a in at["_names"]) if f]
+        if not fns:
+            return None
+        fn = sorted(fns, key=lambda f: {1: 0, 3: 0, 0: 1, 2: 2}.get(f["ns"], 3))[0]
+        in_use, is_dir = bool(flags & 1), bool(flags & 2)
+        info = (fn["parent"], fn["name"], in_use, seq, is_dir, fn["pseq"])
+        if is_dir or n < 16:
+            return None, info
+        if in_use and not include_live:
+            return None, info
+        si = at.get((0x10, ""))
+        mtime = _nt_time(struct.unpack_from("<Q", si["value"], 8)[0]) if si and len(si.get("value", b"")) >= 16 else None
+        data = at.get((0x80, ""))
+        entry = {"rec": n, "deleted": not in_use, "mtime": mtime, "runs": [], "data": None, "note": ""}
+        if data is None:
+            if (0x20, "") in at:
+                entry.update(size=fn["size"], status="partiel",
+                             note="fichier très fragmenté (liste d'attributs) : non pris en charge")
+            else:
+                return None, info
+        elif not data["nonres"]:
+            entry.update(size=len(data["value"]), data=data["value"], status="intact",
+                         note="données résidentes dans la MFT")
+        else:
+            size = data["size"]
+            if size > self.total:
+                self.issues.add("taille", "taille de fichier aberrante", "tailles de fichier aberrantes", "#%d" % n,
+                                "%d octets annoncés pour un volume de %d" % (size, self.total))
+                size = min(size, sum(c for _l, c in data["runs"]) * self.cs, self.total)
+            if data["flags"] & 0x0001:
+                entry.update(size=size, status="partiel", note="fichier compressé NTFS : non pris en charge")
+            elif data["flags"] & 0x4000:
+                entry.update(size=size, status="partiel", note="fichier chiffré EFS : illisible sans la clé")
+            else:
+                clipped = []
+                entry["size"] = size
+                entry["runs"] = self.runs_bytes(data["runs"], size, clipped)
+                if data.get("init", size) < size:
+                    entry["valid"] = data["init"]
+                if in_use:
+                    entry["status"] = "intact"
+                else:
+                    reused = any(lcn is not None and any(self.allocated(lcn + k) for k in range(min(cnt, 64)))
+                                 for lcn, cnt in data["runs"])
+                    entry["status"] = "écrasé ?" if reused else "probable"
+                    if reused:
+                        entry["note"] = "des clusters ont été réattribués depuis la suppression"
+                if clipped:
+                    self.issues.add("runs_hors", "liste de fragments hors du volume", "listes de fragments hors du volume",
+                                    "#%d" % n, "fragment au cluster %d" % clipped[0])
+                    entry["status"] = "partiel"
+                    entry["note"] = (entry["note"] + " ; " if entry["note"] else "") + \
+                        "fragments hors du volume remplacés par des zéros"
+        return (n, fn, entry), info
+
+    def walk(self, include_live=False, stop=None, limit=None):
+        nrec = self._mft_records()
         if limit:
             nrec = min(nrec, limit)
         info = {}
         files = []
+        empty = 0
         for n in range(nrec):
             if stop and n % 4096 == 0 and stop():
                 break
-            rec = self.record(n)
+            why = []
+            rec = self.record(n, why)
             if rec is None:
+                if why:
+                    self.issues.add("mft", "entrée MFT illisible", "entrées MFT illisibles", "#%d" % n, why[0])
+                empty += 1
+                if empty >= 1 << 16 and n >= 1 << 16:
+                    # 65 536 emplacements de suite sans enregistrement : fin réelle de la MFT dépassée
+                    self.issues.add("mft_fin", "fin de MFT présumée", "fins de MFT présumées", "#%d" % n,
+                                    "65 536 enregistrements vides consécutifs : parcours arrêté")
+                    break
                 continue
-            flags = struct.unpack_from("<H", rec, 0x16)[0]
-            seq = struct.unpack_from("<H", rec, 0x10)[0]
-            base = struct.unpack_from("<Q", rec, 0x20)[0] & 0xFFFFFFFFFFFF
-            if base:
-                continue                 # enregistrement d'extension
-            at = self.attrs(rec)
-            fns = [f for f in (self._fname(a) for a in at["_names"]) if f]
-            if not fns:
+            empty = 0
+            try:
+                got = self._entry(n, rec, include_live)
+            except _PARSE_ERRORS as e:
+                self.issues.add("mft", "entrée MFT illisible", "entrées MFT illisibles", "#%d" % n,
+                                "structure invalide (%s)" % e.__class__.__name__)
                 continue
-            fn = sorted(fns, key=lambda f: {1: 0, 3: 0, 0: 1, 2: 2}.get(f["ns"], 3))[0]
-            in_use, is_dir = bool(flags & 1), bool(flags & 2)
-            info[n] = (fn["parent"], fn["name"], in_use, seq, is_dir, fn["pseq"])
-            if is_dir or n < 16:
+            if got is None:
                 continue
-            if in_use and not include_live:
-                continue
-            si = at.get((0x10, ""))
-            mtime = _nt_time(struct.unpack_from("<Q", si["value"], 8)[0]) if si and len(si.get("value", b"")) >= 16 else None
-            data = at.get((0x80, ""))
-            entry = {"rec": n, "deleted": not in_use, "mtime": mtime, "runs": [], "data": None, "note": ""}
-            if data is None:
-                if (0x20, "") in at:
-                    entry.update(size=fn["size"], status="partiel",
-                                 note="fichier très fragmenté (liste d'attributs) : non pris en charge")
-                else:
-                    continue
-            elif not data["nonres"]:
-                entry.update(size=len(data["value"]), data=data["value"], status="intact",
-                             note="données résidentes dans la MFT")
-            else:
-                if data["flags"] & 0x0001:
-                    entry.update(size=data["size"], status="partiel", note="fichier compressé NTFS : non pris en charge")
-                elif data["flags"] & 0x4000:
-                    entry.update(size=data["size"], status="partiel", note="fichier chiffré EFS : illisible sans la clé")
-                else:
-                    entry["size"] = data["size"]
-                    entry["runs"] = self.runs_bytes(data["runs"], data["size"])
-                    if data.get("init", data["size"]) < data["size"]:
-                        entry["valid"] = data["init"]
-                    if in_use:
-                        entry["status"] = "intact"
-                    else:
-                        reused = any(lcn is not None and any(self.allocated(lcn + k) for k in range(min(cnt, 64)))
-                                     for lcn, cnt in data["runs"])
-                        entry["status"] = "écrasé ?" if reused else "probable"
-                        if reused:
-                            entry["note"] = "des clusters ont été réattribués depuis la suppression"
-            files.append((n, fn, entry))
+            item, info[n] = got
+            if item is not None:
+                files.append(item)
         # chemins d'origine par la chaîne des parents
         cache = {5: ""}
 
@@ -648,25 +955,32 @@ class NtfsVolume:
 #  Aiguillage et extraction
 # ═════════════════════════════════════════════════════════════════════════════
 
-def open_volume(reader, offset=0):
-    """Ouvre le système de fichiers pris en charge à l'octet `offset`, sinon None."""
-    b = _rd(reader, offset, 512)
+def open_volume(reader, offset=0, issues=None, why=None):
+    """Ouvre le système de fichiers pris en charge à l'octet `offset`, sinon None.
+
+    issues : Issues où noter les anomalies non bloquantes du volume ; why : liste qui reçoit la
+    raison du refus quand une signature est présente mais la structure inutilisable."""
+    b = _rd(reader, offset, 512, issues)
     try:
         if b[3:11] == b"NTFS    ":
-            return NtfsVolume(reader, offset)
+            return NtfsVolume(reader, offset, issues)
         if b[3:11] == b"EXFAT   ":
-            return ExFatVolume(reader, offset)
-        if b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
+            return ExFatVolume(reader, offset, issues)
+        if len(b) >= 512 and b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
                 b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
-            return FatVolume(reader, offset)
-    except (ValueError, struct.error, IndexError):
+            return FatVolume(reader, offset, issues)
+    except (ValueError, struct.error, IndexError, OverflowError) as e:
+        if why is not None:
+            why.append(str(e) or e.__class__.__name__)
         return None
     return None
 
 
-def extract(reader, entry, dest):
-    """Écrit le fichier `entry` dans `dest`. Renvoie le nombre d'octets écrits."""
+def extract(reader, entry, dest, issues=None):
+    """Écrit le fichier `entry` dans `dest`. Renvoie le nombre d'octets écrits.
+    Zone illisible : remplacée par des zéros (et notée dans `issues`)."""
     os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+    issues = issues if issues is not None else Issues(MODULE)
     n = 0
     valid = entry.get("valid")
     with open(dest, "wb") as f:
@@ -678,7 +992,7 @@ def extract(reader, entry, dest):
                 p = 0
                 while p < ln:
                     k = min(4 * 1024 * 1024, ln - p)
-                    chunk = bytes(k) if off is None else _rd(reader, off + p, k).ljust(k, b"\0")
+                    chunk = bytes(k) if off is None else _rd_chunks(reader, off + p, k, issues).ljust(k, b"\0")
                     if valid is not None and n + k > valid:
                         keep = max(0, valid - n)
                         chunk = chunk[:keep] + bytes(k - keep)
@@ -693,25 +1007,71 @@ def extract(reader, entry, dest):
     return n
 
 
-def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None):
+def _bound(entry, reader_size, issues):
+    """Dernier garde-fou avant l'écriture : aucune donnée lue hors du support et aucun fichier
+    plus grand que le support (une taille corrompue ne doit pas remplir le disque de destination)."""
+    if not reader_size or entry.get("data") is not None:
+        return entry
+    runs, total, cut = [], 0, False
+    for off, ln in entry.get("runs") or []:
+        if ln <= 0:
+            continue
+        if off is not None and (off < 0 or off >= reader_size):
+            cut = True
+            continue
+        if off is not None and off + ln > reader_size:
+            ln, cut = reader_size - off, True
+        if total + ln > reader_size:
+            ln, cut = reader_size - total, True
+        if ln <= 0:
+            break
+        runs.append((off, ln))
+        total += ln
+    if cut:
+        issues.add("hors_support", "fichier aux données hors du support", "fichiers aux données hors du support",
+                   entry.get("path", "?")[:60], "fragments tronqués à la fin du support")
+        entry = dict(entry, runs=runs, status="partiel",
+                     note=(entry.get("note", "") + " ; " if entry.get("note") else "") + "données hors du support ignorées")
+    return entry
+
+
+def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None, logger=None):
     """Parcourt les volumes [(offset, étiquette)] et extrait les fichiers supprimés.
 
+    log    : fonction log(texte) pour les étapes ;
+    logger : objet .log(statut, module, message, **m) (DenseLogger…) : les anomalies non bloquantes
+             (entrée MFT illisible, chaîne FAT cassée, volume ignoré…) y sont écrites en WARN,
+             agrégées par type. Sans logger, elles passent par `log` avec le mot « Avertissement ».
     Renvoie la liste des fichiers écrits : dicts {dest, path, size, status, note, volume}."""
     written = []
+    size = _size_of(reader)
+
+    def say(status, msg, **m):
+        if logger is not None:
+            logger.log(status, MODULE, msg, **m)
+        elif log:
+            log(msg if status in ("INFO", "OK") else "Avertissement : " + msg)
+
     for offset, label in volumes:
         if stop and stop():
             break
-        vol = open_volume(reader, offset)
+        issues = Issues(MODULE)
+        why = []
+        vol = open_volume(reader, offset, issues, why)
         if not vol:
+            if why:
+                say("WARN", "%s : volume ignoré (structure inutilisable)" % label, octet=offset, raison=why[0])
+            issues.emit(logger, log, prefix="%s : " % label)
             continue
         if log:
             log("%s : %s à l'octet %d — lecture des répertoires…" % (label, vol.kind, offset))
         try:
             entries = vol.walk(include_live=include_live)
-        except Exception as e:      # système de fichiers très abîmé : on continue avec les autres
-            if log:
-                log("%s : lecture interrompue (%s)" % (label, e))
+        except Exception as e:   # noqa: BLE001 — dernier rempart, journalisé en ERR : on passe au volume suivant
+            say("ERR", "%s : lecture interrompue (%s)" % (label, e.__class__.__name__), octet=offset, raison=str(e)[:200])
+            issues.emit(logger, log, prefix="%s : " % label)
             continue
+        entries = [_bound(e, size, issues) for e in entries]
         entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None)]
         if log:
             log("%s : %d fichier(s) %s avec leur nom" % (label, len(entries),
@@ -731,12 +1091,14 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
                 dest = "%s (%d)%s" % (root, k, ext)
             used.add(dest.lower())
             try:
-                n = extract(reader, e, dest)
-            except OSError:
+                n = extract(reader, e, dest, issues)
+            except OSError as exc:
+                issues.add("ecriture", "fichier non écrit", "fichiers non écrits", e["path"][:60], _why(exc))
                 continue
             rec = {"dest": dest, "path": e["path"], "size": n, "status": e["status"], "note": e.get("note", ""),
                    "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True)}
             written.append(rec)
             if on_file:
                 on_file(rec)
+        issues.emit(logger, log, prefix="%s : " % label)
     return written

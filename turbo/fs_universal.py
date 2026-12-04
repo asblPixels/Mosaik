@@ -125,6 +125,7 @@ class AccessResult:
 
 D64_SIZES = {174848: 35, 175531: 35, 196608: 40, 197376: 40}
 D64_TYPES = {1: "seq", 2: "prg", 3: "usr"}
+_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {"COM%d" % i for i in range(1, 10)} | {"LPT%d" % i for i in range(1, 10)}
 
 
 def _d64_sectors(track):
@@ -147,13 +148,33 @@ def _petscii(raw):
     return "".join(out).strip() or "SANS_NOM"
 
 
-def _d64_chain(data, track, sector, tracks):
-    """Suit une chaîne piste/secteur ; renvoie les octets utiles."""
+def _d64_chain(data, track, sector, tracks, problems=None):
+    """Suit une chaîne piste/secteur ; renvoie les octets utiles.
+
+    Piste/secteur hors limites : ValueError (rien d'utilisable). Chaîne qui boucle ou qui sort de
+    l'image (image tronquée) : la lecture s'arrête, les octets déjà lus sont gardés et la raison
+    est ajoutée à `problems`."""
     out, seen = bytearray(), set()
-    while track and (track, sector) not in seen:
+    note = problems.append if problems is not None else (lambda _m: None)
+    first = True
+    while track:
+        if (track, sector) in seen:
+            note("chaîne en boucle (piste %d, secteur %d)" % (track, sector))
+            break
         seen.add((track, sector))
-        off = _d64_offset(track, sector, tracks)
+        try:
+            off = _d64_offset(track, sector, tracks)
+        except ValueError:
+            if first:
+                raise
+            note("chaîne vers une piste/un secteur hors limites (%d/%d)" % (track, sector))
+            break
+        first = False
         blk = data[off:off + 256]
+        if len(blk) < 256:
+            note("image tronquée (piste %d, secteur %d)" % (track, sector))
+            out += blk[2:]
+            break
         track, sector = blk[0], blk[1]
         out += blk[2:sector + 1] if track == 0 else blk[2:256]
     return bytes(out)
@@ -163,17 +184,30 @@ def is_d64(path):
     return path.lower().endswith(".d64") and os.path.isfile(path) and os.path.getsize(path) in D64_SIZES
 
 
-def d64_list(path):
-    """Liste les fichiers d'une image .d64 : nom, type, piste, secteur, blocs."""
+def d64_list(path, problems=None):
+    """Liste les fichiers d'une image .d64 : nom, type, piste, secteur, blocs.
+    Un répertoire abîmé (chaîne en boucle, hors limites, image tronquée) n'arrête pas la liste :
+    les entrées déjà lues sont gardées et la raison est ajoutée à `problems`."""
     with open(path, "rb") as f:
-        data = f.read()
+        data = f.read(1 << 20)                      # une disquette fait moins de 200 Kio
     tracks = D64_SIZES.get(len(data), 35)
     entries, seen = [], set()
+    note = problems.append if problems is not None else (lambda _m: None)
     t, s = 18, 1
-    while t and (t, s) not in seen:
+    while t:
+        if (t, s) in seen:
+            note("répertoire en boucle (piste %d, secteur %d)" % (t, s))
+            break
         seen.add((t, s))
-        off = _d64_offset(t, s, tracks)
+        try:
+            off = _d64_offset(t, s, tracks)
+        except ValueError as exc:
+            note("répertoire : %s" % exc)
+            break
         blk = data[off:off + 256]
+        if len(blk) < 256:
+            note("répertoire hors de l'image (image tronquée)")
+            break
         for i in range(8):
             e = blk[i * 32:(i + 1) * 32]
             ftype = e[2] & 0x07
@@ -187,26 +221,47 @@ def d64_list(path):
 def d64_extract(path, dest, logger=None):
     """Extrait les fichiers PRG/SEQ/USR d'une image .d64 vers dest. Renvoie les chemins écrits."""
     with open(path, "rb") as f:
-        data = f.read()
+        data = f.read(1 << 20)
     tracks = D64_SIZES.get(len(data), 35)
     os.makedirs(dest, exist_ok=True)
     written, names = [], set()
-    for e in d64_list(path):
+    dir_problems = []
+    entries = d64_list(path, dir_problems)
+    for p in dir_problems:
+        _log(logger, "WARN", "répertoire C64 abîmé : entrées suivantes ignorées", source=path, raison=p)
+    bad, first_bad = 0, []
+    for e in entries:
+        problems = []
         try:
-            content = _d64_chain(data, e["track"], e["sector"], tracks)
+            content = _d64_chain(data, e["track"], e["sector"], tracks, problems)
         except ValueError as exc:
-            _log(logger, "WARN", "fichier C64 illisible", nom=e["name"], erreur=exc)
+            bad += 1
+            if len(first_bad) < 5:
+                first_bad.append(e["name"])
+            if bad == 1:
+                _log(logger, "WARN", "fichier C64 illisible", nom=e["name"], erreur=exc)
             continue
-        base = "%s.%s" % (e["name"], e["type"])
+        if problems:
+            _log(logger, "WARN", "fichier C64 partiel", nom=e["name"], raison=problems[0])
+        stem = e["name"]
+        if stem.upper() in _WIN_RESERVED or stem.strip(". ") == "":
+            stem = "_" + stem                       # CON, NUL, « .. » : noms refusés par Windows
+        base = "%s.%s" % (stem, e["type"])
         name, n = base, 1
         while name.lower() in names:
             n += 1
-            name = "%s_%d.%s" % (e["name"], n, e["type"])
+            name = "%s_%d.%s" % (stem, n, e["type"])
         names.add(name.lower())
         out = os.path.join(dest, name)
-        with open(out, "wb") as f:
-            f.write(content)
+        try:
+            with open(out, "wb") as f:
+                f.write(content)
+        except OSError as exc:
+            _log(logger, "WARN", "fichier C64 non écrit", nom=name, erreur=exc)
+            continue
         written.append(out)
+    if bad > 1:
+        _log(logger, "WARN", "%d fichiers C64 illisibles (premiers : %s)" % (bad, ", ".join(first_bad)), source=path)
     _log(logger, "OK", "disquette C64 extraite", source=path, fichiers=len(written))
     return written
 
