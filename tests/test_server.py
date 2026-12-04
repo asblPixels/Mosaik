@@ -13,7 +13,7 @@ import urllib.request
 import pytest
 
 import re as _re
-VERSION = _re.search(r'VERSION = "(.+?)"', open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mosaik.py"), encoding="utf-8").read()).group(1)
+VERSION = _re.search(r'VERSION = "(.+?)"', open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mosaik_app", "config.py"), encoding="utf-8").read()).group(1)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
