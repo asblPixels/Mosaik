@@ -270,8 +270,9 @@ jobs:
           tar -C pkg -czf "dist/$D.tar.gz" "$D"
           tar -tvzf "dist/$D.tar.gz" | grep -E 'install.sh|mosaik.py$'   # contrôle des droits d'exécution
           # le paquet contient l'application découpée : paquet mosaik_app, interface ui/
+          tar -tzf "dist/$D.tar.gz" > pkg-list.txt     # liste lue une fois (grep -q + pipefail : SIGPIPE)
           for f in mosaik_app/__init__.py mosaik_app/lanceur.py mosaik_app/api/serveur.py mosaik_app/carving/__init__.py ui/mosaik.css ui/js/base.js; do
-            tar -tzf "dist/$D.tar.gz" | grep -qx "$D/$f" || { echo "Absent du paquet Linux : $f"; exit 1; }
+            grep -qx "$D/$f" pkg-list.txt || { echo "Absent du paquet Linux : $f"; exit 1; }
           done
           # le paquet s'installe et démarre (installation dans un HOME temporaire)
           T="pkg-test"; rm -rf "$T"; mkdir -p "$T"; tar -C "$T" -xzf "dist/$D.tar.gz"
