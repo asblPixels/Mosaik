@@ -40,9 +40,18 @@ self.onmessage = async (e) => {
   const { file, cfg } = e.data;
   try {
     const py = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href });
-    const code = await (await fetch(new URL("mosaik.py", import.meta.url))).text();
-    py.FS.mkdirTree("/app");
-    py.FS.writeFile("/app/mosaik.py", code);
+    // mosaik.py et les modules du moteur (paquet mosaik_app), listés par tools/build_web.py
+    const PY_FILES = ["mosaik.py", "mosaik_app/__init__.py", "mosaik_app/carving/__init__.py", "mosaik_app/carving/archives.py", "mosaik_app/carving/documents.py", "mosaik_app/carving/fragments.py", "mosaik_app/carving/images.py", "mosaik_app/carving/multimedia.py", "mosaik_app/carving/octets.py", "mosaik_app/carving/signatures.py", "mosaik_app/clonage.py", "mosaik_app/config.py", "mosaik_app/disques.py", "mosaik_app/job.py", "mosaik_app/plateforme.py", "mosaik_app/recuperation.py", "mosaik_app/sleuthkit.py", "mosaik_app/source.py"];
+    const codes = await Promise.all(PY_FILES.map(async (f) => {
+      const r = await fetch(new URL(f, import.meta.url));
+      if (!r.ok) throw new Error("Module introuvable : " + f);
+      return r.text();
+    }));
+    PY_FILES.forEach((f, i) => {
+      const path = "/app/" + f;
+      py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
+      py.FS.writeFile(path, codes[i]);
+    });
     py.FS.mkdirTree("/img");
     py.FS.mount(py.FS.filesystems.WORKERFS, { files: [file] }, "/img");
     self.sendStatus = (json) => postMessage({ type: "status", status: JSON.parse(json) });
