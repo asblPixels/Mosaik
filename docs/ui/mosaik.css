@@ -282,3 +282,4 @@ button.pill{border:0;cursor:pointer;font:inherit}
 .pro-acts{display:flex;gap:8px;flex-wrap:wrap}
 .promon{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh3);padding:8px 12px;font-size:12px;font-variant-numeric:tabular-nums;max-width:min(420px,90vw)}
 .promon.avertissement{color:var(--warn);border-color:var(--warn)} .promon.critique{color:var(--bad);border-color:var(--bad);font-weight:600}
+.dest-f{display:flex;flex-direction:column;gap:4px;margin:8px 0} .dest-info{white-space:pre-wrap;font-size:12px;margin:8px 0}

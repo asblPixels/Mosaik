@@ -125,9 +125,16 @@ jobs:
           if (-not $second.WaitForExit(30000)) { throw "Le 2e lancement ne s'est pas retiré" }
           if (@(Get-Process Mosaik -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count -ne 1) { throw "Deux fenêtres Mosaïk ouvertes" }
           # fermeture par la croix : plus aucun Mosaik.exe en mémoire
-          $win.CloseMainWindow() | Out-Null
+          $closed = $win.CloseMainWindow()
           for ($i = 0; $i -lt 20 -and (Get-Process Mosaik -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
-          if (Get-Process Mosaik -ErrorAction SilentlyContinue) { throw "Après fermeture de la fenêtre, Mosaik.exe reste en mémoire" }
+          if (Get-Process Mosaik -ErrorAction SilentlyContinue) {
+            Write-Host "=== Diagnostic : CloseMainWindow=$closed ==="
+            Get-Process | Where-Object { $_.ProcessName -match 'Mosaik|msedgewebview2' } | Format-Table Id, ProcessName, MainWindowHandle, MainWindowTitle -AutoSize | Out-String | Write-Host
+            Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" -Tail 30 -ErrorAction SilentlyContinue | Write-Host
+            pip install py-spy *> $null
+            foreach ($m in Get-Process Mosaik -ErrorAction SilentlyContinue) { Write-Host "--- py-spy $($m.Id)"; py-spy dump --pid $m.Id 2>&1 | Write-Host }
+            throw "Après fermeture de la fenêtre, Mosaik.exe reste en mémoire"
+          }
           if (Test-Path "$env:LOCALAPPDATA\Mosaik\instance.json") { throw "instance.json non nettoyé" }
           Write-Host "Fermeture propre : rien ne reste en mémoire."
       - name: Tester l'effacement sécurisé sur un disque virtuel (VHDX, diskpart)

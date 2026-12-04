@@ -7,7 +7,7 @@
 <meta name="description" content="Mosaïk : récupérez vos fichiers depuis une image disque, directement dans le navigateur. Recollage des fichiers fragmentés. Rien n'est envoyé sur internet.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="mosaik-token" content="">
-<link rel="stylesheet" href="ui/mosaik.css?v=4.3.0">
+<link rel="stylesheet" href="ui/mosaik.css?v=4.3.1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,7 +47,7 @@
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v4.3.0</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
+    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v4.3.1</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -380,9 +380,11 @@
       <p id="proMsg"></p>
       <div class="alert" id="proNote"></div>
       <ul class="pro-tools" id="proTools"></ul>
+      <div class="dest" id="destBox" hidden></div>
       <div class="pro-key"><input id="proKey" placeholder="Clé de licence" autocomplete="off" spellcheck="false" data-tip="La clé figure dans l'e-mail de confirmation de votre achat.">
         <button class="btn" id="proActivate" data-tip="Active la clé sur ce PC. Elle fonctionne ensuite hors ligne.">Activer</button></div>
       <div class="pro-acts">
+        <button class="btn" id="proDest" hidden data-tip="Effacement, destruction physique et certificat NIST SP 800-88 numéroté.">Destruction certifiée</button>
         <button class="btn" id="proTrial" hidden data-tip="Tous les outils Pro pendant 15 jours, sans carte bancaire.">Essayer 15 jours</button>
         <a class="btn ghost" id="proBuy" hidden target="_blank" rel="noopener" data-tip="Ouvre la page d'achat dans votre navigateur.">Acheter</a>
         <button class="btn ghost" id="proRelease" hidden data-tip="Libère ce PC pour utiliser votre clé sur un autre ordinateur.">Désactiver ce PC</button>
@@ -394,16 +396,16 @@
 <div id="tipbox" role="tooltip"></div>
 
 <script src="app/web.js"></script>
-<script src="ui/js/base.js?v=4.3.0"></script>
-<script src="ui/js/accueil.js?v=4.3.0"></script>
-<script src="ui/js/partitions.js?v=4.3.0"></script>
-<script src="ui/js/sante.js?v=4.3.0"></script>
-<script src="ui/js/progression.js?v=4.3.0"></script>
-<script src="ui/js/systeme.js?v=4.3.0"></script>
-<script src="ui/js/rapport.js?v=4.3.0"></script>
-<script src="ui/js/effacement.js?v=4.3.0"></script>
-<script src="ui/js/tri.js?v=4.3.0"></script>
-<script src="ui/js/pro.js?v=4.3.0"></script>
-<script src="ui/js/demarrage.js?v=4.3.0"></script>
+<script src="ui/js/base.js?v=4.3.1"></script>
+<script src="ui/js/accueil.js?v=4.3.1"></script>
+<script src="ui/js/partitions.js?v=4.3.1"></script>
+<script src="ui/js/sante.js?v=4.3.1"></script>
+<script src="ui/js/progression.js?v=4.3.1"></script>
+<script src="ui/js/systeme.js?v=4.3.1"></script>
+<script src="ui/js/rapport.js?v=4.3.1"></script>
+<script src="ui/js/effacement.js?v=4.3.1"></script>
+<script src="ui/js/tri.js?v=4.3.1"></script>
+<script src="ui/js/pro.js?v=4.3.1"></script>
+<script src="ui/js/demarrage.js?v=4.3.1"></script>
 </body>
 </html>
