@@ -8,6 +8,14 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(os.path.join(ROOT, "ui.html"), encoding="utf-8") as fh:
     HTML = fh.read()
+# Interface découpée : ui.html (structure), ui/mosaik.css (style), ui/js/*.js (scripts, dans l'ordre de chargement)
+with open(os.path.join(ROOT, "ui", "mosaik.css"), encoding="utf-8") as fh:
+    CSS = fh.read()
+SCRIPTS = re.findall(r'<script src="(ui/js/[a-z0-9-]+\.js)(?:\?[^"]*)?"></script>', HTML)
+JS = ""
+for _src in SCRIPTS:
+    with open(os.path.join(ROOT, *_src.split("/")), encoding="utf-8") as fh:
+        JS += fh.read() + "\n"
 
 INTERACTIVE = {"button", "input", "select", "textarea", "summary", "audio", "video"}
 VOID = {"input", "img", "br", "meta", "link", "use", "hr", "source"}
@@ -61,7 +69,7 @@ def test_tous_les_elements_interactifs_statiques_ont_une_aide():
 
 
 def test_elements_crees_en_javascript_ont_une_aide():
-    js = "".join(_scan().script)
+    js = "".join(_scan().script) + JS
     tags = re.findall(r"<(button|input|select|textarea|a|audio|video)\b([^<]*?)>", js)
     assert len(tags) >= 15
     sans = [t + a[:80] for t, a in tags if "data-tip" not in a]
@@ -71,7 +79,7 @@ def test_elements_crees_en_javascript_ont_une_aide():
 
 def test_composant_info_bulle_unique_et_accessible():
     assert HTML.count('id="tipbox"') == 1 and 'role="tooltip"' in HTML
-    js = "".join(_scan().script)
+    js = "".join(_scan().script) + JS
     assert "aria-describedby" in js and "focusin" in js and "mouseover" in js
     assert re.search(r"setTimeout\([^;]*,\s*400\)", js)          # délai ~400 ms
     assert "innerWidth" in js and "innerHeight" in js             # repositionnement dans l'écran
@@ -79,7 +87,16 @@ def test_composant_info_bulle_unique_et_accessible():
 
 
 def test_themes_clair_et_sombre_et_parcours_en_trois_etapes():
-    assert 'html[data-theme="dark"]' in HTML and "prefers-color-scheme" in HTML
+    assert 'html[data-theme="dark"]' in CSS and "prefers-color-scheme" in CSS + JS
     for i in (1, 2, 3):
         assert 'id="st%d"' % i in HTML
-    assert "Boussu" not in HTML and "Stéphane Quain" in HTML
+    assert "Boussu" not in HTML + CSS + JS and "Stéphane Quain" in HTML
+
+
+def test_interface_sans_script_en_ligne():
+    """CSP script-src 'self' : aucun script ni gestionnaire d'événement en ligne, jeton dans une balise meta."""
+    assert len(SCRIPTS) >= 5 and SCRIPTS[-1] == "ui/js/demarrage.js"
+    assert not _scan().script, "script en ligne dans ui.html"
+    assert not re.search(r"<[a-z][^>]*\son[a-z]+\s*=", HTML, re.I)
+    assert '<meta name="mosaik-token" content="__TOKEN__">' in HTML and "__TOKEN__" not in CSS + JS
+    assert '<link rel="stylesheet" href="ui/mosaik.css' in HTML and "<style" not in HTML

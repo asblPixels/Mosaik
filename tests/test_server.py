@@ -79,6 +79,26 @@ def test_interface_et_securite(server):
     assert info["version"] == VERSION and "tiff" in info["families"] and info["groups"]
     with urllib.request.urlopen(server["base"] + "/fonts/PlusJakartaSans-Regular.woff2") as r:
         assert r.status == 200
+    # page : jeton injecté dans la balise meta, CSP sans script en ligne
+    with urllib.request.urlopen(server["base"] + "/?t=" + server["tok"]) as r:
+        page, csp = r.read().decode("utf-8"), r.headers.get("Content-Security-Policy", "")
+    assert '<meta name="mosaik-token" content="%s">' % server["tok"] in page
+    assert "script-src 'self'" in csp and "script-src 'self' 'unsafe-inline'" not in csp
+    # style et scripts de l'interface : publics (sans jeton ni donnée personnelle), liste blanche de noms
+    for path, mime in (("/ui/mosaik.css", "text/css"), ("/ui/js/base.js", "text/javascript"),
+                       ("/ui/js/demarrage.js", "text/javascript")):
+        with urllib.request.urlopen(server["base"] + path) as r:
+            body = r.read().decode("utf-8")
+            assert r.status == 200 and r.headers["Content-Type"].startswith(mime) and server["tok"] not in body
+    for path in ("/ui/../mosaik.py", "/ui/js/../../mosaik.py", "/ui/inconnu.js", "/ui/mosaik.html"):
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(server["base"] + path)
+        assert e.value.code in (403, 404)
+    code, outils = call(server, "/api/outils")
+    cats = [c["id"] for c in outils["categories"]]
+    assert cats == ["sauver", "reparer", "copier", "formater", "effacer", "surveiller"]
+    assert {o["id"] for c in outils["categories"] for o in c["outils"]} >= {"recuperation", "image", "partitions",
+                                                                              "sante", "effacement", "rapport", "tri"}
 
 
 def _disk(tmp):
