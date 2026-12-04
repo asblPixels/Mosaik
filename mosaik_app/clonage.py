@@ -99,7 +99,7 @@ def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=F
             extra = " ".join("%s=%s" % kv for kv in kw.items())
             job.say(msg + (" | " + extra if extra else ""), status, module)
     im = Imager(src_path, img_path, compress=compress, verify=verify, logger=_Log(),
-                stop=lambda: job.stop_flag, on_map=on_map, on_phase=on_phase)
+                stop=job.should_stop, on_map=on_map, on_phase=on_phase)
     _s = Source(src_path)
     job.map_size = _s.size
     _s.close()

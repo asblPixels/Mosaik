@@ -46,7 +46,7 @@
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
+    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -371,6 +371,25 @@
     <div class="bf" id="vMeta"></div>
   </div>
 </div>
+<div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
+  <div class="box pro-box">
+    <div class="bh"><b id="proTitle">Mosaïk Pro</b>
+      <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="bb">
+      <p id="proMsg"></p>
+      <div class="alert" id="proNote"></div>
+      <ul class="pro-tools" id="proTools"></ul>
+      <div class="pro-key"><input id="proKey" placeholder="Clé de licence" autocomplete="off" spellcheck="false" data-tip="La clé figure dans l'e-mail de confirmation de votre achat.">
+        <button class="btn" id="proActivate" data-tip="Active la clé sur ce PC. Elle fonctionne ensuite hors ligne.">Activer</button></div>
+      <div class="pro-acts">
+        <button class="btn" id="proTrial" hidden data-tip="Tous les outils Pro pendant 15 jours, sans carte bancaire.">Essayer 15 jours</button>
+        <a class="btn ghost" id="proBuy" hidden target="_blank" rel="noopener" data-tip="Ouvre la page d'achat dans votre navigateur.">Acheter</a>
+        <button class="btn ghost" id="proRelease" hidden data-tip="Libère ce PC pour utiliser votre clé sur un autre ordinateur.">Désactiver ce PC</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="promon" id="proMon" hidden role="status" aria-live="polite"></div>
 <div id="tipbox" role="tooltip"></div>
 
 <script src="ui/js/base.js?v=__VERSION__"></script>
@@ -382,6 +401,7 @@
 <script src="ui/js/rapport.js?v=__VERSION__"></script>
 <script src="ui/js/effacement.js?v=__VERSION__"></script>
 <script src="ui/js/tri.js?v=__VERSION__"></script>
+<script src="ui/js/pro.js?v=__VERSION__"></script>
 <script src="ui/js/demarrage.js?v=__VERSION__"></script>
 </body>
 </html>

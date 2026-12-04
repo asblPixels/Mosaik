@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-04 — Plus robuste, code découpé, prêt pour Mosaïk Pro
+
+### Ajouté
+- **Branchement Mosaïk Pro (facultatif)** : si le module privé `mosaik_pro` est livré avec Mosaïk, il ajoute ses outils et ses routes sous `/api/pro/` seulement (il ne peut remplacer aucune route de Basic, et n'injecte aucun HTML ni script dans la page). Un badge « Pro » ouvre la gestion de la licence (essai de 15 jours, clé), et un mini-moniteur CPU / RAM / température s'affiche en bas à droite. Sans `mosaik_pro`, rien ne change : Mosaïk Basic reste gratuit et complet.
+- **Pause de lecture** : une tâche (récupération, image disque, recherche de partitions) peut être mise en pause puis reprise ; un arrêt demandé l'emporte toujours. Utilisé par Mosaïk Pro pour protéger le matériel en cas de surchauffe.
+
 ### Interne
 - **Code découpé pour être plus facile à maintenir**, sans aucun changement de comportement : mêmes commandes (`python mosaik.py …`, `mosaik turbo …`), mêmes options, mêmes fichiers retrouvés. `mosaik.py` n'est plus qu'un point d'entrée ; le code est dans le paquet `mosaik_app/` : configuration, plateforme, lecture de la source, moteur de recherche profonde (`carving/`, un module par famille de formats), The Sleuth Kit, disques, tâche, clonage, récupération, serveur local (`api/`, un contrôleur par domaine : récupération, image, partitions, santé, effacement, rapport, tri, système), cycle de vie (fenêtre, instance unique, watchdog) et lancement (ligne de commande, droits administrateur). Carte du code dans `CONTRIBUTING.md`.
 - **Interface** : le style (`ui/mosaik.css`) et les scripts (`ui/js/`, un fichier par page ou outil) sortent de `ui.html`. Plus aucun script en ligne : la politique de sécurité du contenu passe à `script-src 'self'`, le jeton de session est transmis par une balise `meta`. Les fichiers de `ui/` sont servis sans jeton (liste blanche, aucune donnée personnelle), comme les polices.

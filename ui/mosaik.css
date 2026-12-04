@@ -272,3 +272,13 @@ html[data-theme="dark"] #tipbox{background:#E7ECEF;color:#15191C}
   .tkpis{grid-template-columns:repeat(3,1fr)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Mosaïk Pro (facultatif) : badge, fenêtre de licence, mini-moniteur */
+button.pill{border:0;cursor:pointer;font:inherit}
+.pro-box{width:min(560px,96vw)} .pro-box .bb{padding:16px}
+.pro-tools{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.pro-tools li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pro-key{display:flex;gap:8px;margin:12px 0} .pro-key input{flex:1;min-width:0}
+.pro-acts{display:flex;gap:8px;flex-wrap:wrap}
+.promon{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh3);padding:8px 12px;font-size:12px;font-variant-numeric:tabular-nums;max-width:min(420px,90vw)}
+.promon.avertissement{color:var(--warn);border-color:var(--warn)} .promon.critique{color:var(--bad);border-color:var(--bad);font-weight:600}

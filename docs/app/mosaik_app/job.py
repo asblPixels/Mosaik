@@ -16,6 +16,7 @@ class Job:
     def reset(self):
         self.running = False
         self.stop_flag = False
+        self.paused = False       # pause (surchauffe, Mosaïk Pro) : la lecture attend
         self.phase = "attente"       # attente | clonage | analyse | termine | erreur | arrete
         self.message = ""
         self.source = ""
@@ -60,6 +61,12 @@ class Job:
             self.log.append("[%s] [%-4s] [%s] %s" % (stamp, status, module, msg))
             self.log = self.log[-200:]
 
+    def should_stop(self):
+        """Arrêt demandé ? Attend d'abord tant que la tâche est en pause (un arrêt l'emporte)."""
+        while self.paused and not self.stop_flag:
+            time.sleep(0.25)
+        return self.stop_flag
+
     def status(self, since=0):
         with self.lock:
             el = time.time() - self.started if self.started else 0
@@ -72,7 +79,7 @@ class Job:
                 "files": self.files[since:], "total_files": len(self.files),
                 "counts": self.counts, "bad": self.bad, "out": self.out_dir,
                 "log": self.log[-12:], "kind": self.kind, "step": self.step, "result": self.result,
-                "dups": self.dups,
+                "dups": self.dups, "paused": self.paused,
             }
 
 

@@ -219,6 +219,8 @@ def serve(args):
     if not args.no_browser and not args.port and take_over_previous():
         print("Mosaïk est déjà ouvert : sa fenêtre est remise au premier plan.", flush=True)
         return
+    from . import pro
+    pro.load()
     port = args.port or free_port()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.daemon_threads = True

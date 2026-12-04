@@ -52,7 +52,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
-        out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=lambda: job.stop_flag,
+        out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=job.should_stop,
                                   on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
         job.message = ""
         return len(out)
@@ -134,7 +134,7 @@ def run_scan(cfg, job):
         families = set(cfg.get("types") or FAMILIES.keys())
         gaps = GapSearch(cluster=int(cfg.get("cluster", 4096)),
                          max_gap_clusters=int(cfg.get("max_gap", 1024)))
-        carv = Carvers(src, gaps, stop=lambda: job.stop_flag)
+        carv = Carvers(src, gaps, stop=job.should_stop)
         min_size = int(cfg.get("min_size", 2048))
         aligned = cfg.get("aligned", True)
         sigs = [s for s in SIGNATURES if s[2] in families]
@@ -162,7 +162,7 @@ def run_scan(cfg, job):
             pool = ThreadPoolExecutor(max_workers=1)
             submit = lambda p: pool.submit(fetch, p)
         fut = submit(0)
-        while pos < src.size and not job.stop_flag:
+        while pos < src.size and not job.should_stop():
             if job.on_tick:
                 job.on_tick()
             cur = fut.result()

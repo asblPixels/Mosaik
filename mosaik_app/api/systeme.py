@@ -31,7 +31,8 @@ def _info(q):
 
 @route("GET", "/api/outils")
 def _outils(q):
-    return 200, {"categories": inventaire()}
+    from .. import pro
+    return 200, {"categories": inventaire(), "pro": pro.TOOLS}
 
 
 @route("POST", "/api/quit")

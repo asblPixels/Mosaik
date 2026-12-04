@@ -60,7 +60,7 @@ def partitions_api(path, body):
                 def prog(done, total):
                     JOB.pos = done
                     JOB.mark(0, done, C_EMPTY)
-                cands = partitions.scan(s, deep=bool(body.get("deep")), stop=lambda: JOB.stop_flag, progress=prog)
+                cands = partitions.scan(s, deep=bool(body.get("deep")), stop=JOB.should_stop, progress=prog)
                 for c in cands:
                     JOB.mark(c["start"], c["size"], C_DOC)
                     JOB.say("Trouvé : %s %s à %s (%s) — %s" % (c["fs"], c["label"], human(c["start"]),
