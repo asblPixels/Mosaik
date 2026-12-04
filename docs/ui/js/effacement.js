@@ -8,10 +8,11 @@ async function sLoad(){
   if(!r.supported){ $("sDevs").innerHTML = '<div class="empty">Effacement sécurisé indisponible ici : utilisez la version installée (Windows ou Linux).</div>'; return; }
   show("sWinInfo", !!r.windows);
   if(!r.devices.length){ $("sDevs").innerHTML = '<div class="empty">Aucun disque détecté.</div>'; return; }
+  const clean = v => String(v || "").replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, "").trim();  // n° de série illisible (cartes SD)
   $("sDevs").innerHTML = r.devices.map(d => `<button class="dev${d.problems.length ? " blocked" : ""}" data-p="${esc(d.path)}" data-tip="${esc(d.problems.length ? "Effacement interdit : " + d.problems.join(" ; ") : "Préparer le plan d'effacement de ce disque. Rien n'est effacé à cette étape.")}">
     <span class="di">${svg("disk")}</span><span><b>${d.ssd ? "SSD" : "HDD"} · ${esc(d.model || d.path)}</b>
-    <small>${esc([d.path, human(d.size), d.serial, (d.tran||"").toUpperCase()].filter(Boolean).join(" · "))}</small>
-    ${d.problems.length ? `<span class="w" style="display:block">Interdit : ${esc(d.problems.join(" ; "))}</span>` : ""}</span></button>`).join("");
+    <small>${esc([d.path, human(d.size), clean(d.serial), (d.tran||"").toUpperCase()].filter(Boolean).join(" · "))}</small>
+    ${d.problems.length ? `<span class="w">Interdit :</span><ul class="w">${[...new Set(d.problems)].map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</span></button>`).join("");
   if(r.status && ["effacement","verification"].includes(r.status.state)) sWatch();
 }
 $("sDevs").onclick = e => { const el = e.target.closest(".dev"); if(!el) return;

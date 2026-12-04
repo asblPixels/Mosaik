@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.3] - 2026-12-05
+
+### Corrigé
+- **Effacement sécurisé** : les raisons d'un disque interdit débordaient de sa carte ; elles sont listées une par une, sans doublon, dans la carte. Un numéro de série illisible (cartes SD) n'affiche plus de caractère cassé.
+
 ## [4.3.2] - 2026-12-05
 
 ### Corrigé
