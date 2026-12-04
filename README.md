@@ -435,8 +435,10 @@ The erasure certificate (JSON + TXT) is saved in `~/Mosaik-effacements/`. If an 
 
 ```
 Mosaik/
-├── mosaik.py                 # Engine + local web server + text mode
-├── ui.html                   # Interface (HTML/CSS/JS, no dependency)
+├── mosaik.py                 # Entry point (thin): `python3 mosaik.py`, `mosaik turbo …`
+├── mosaik_app/               # Application: carving engine, recovery, disks, local web server (api/),
+│                             #   window and lifecycle, command line — map in CONTRIBUTING.md
+├── ui.html · ui/             # Interface: structure (ui.html), style (ui/mosaik.css), scripts (ui/js/), no dependency
 ├── turbo/                    # Engines: partitions (MBR/GPT), fs_undelete (NTFS/FAT/exFAT), imager (disk image),
 │                             #   health (SMART), client_report, sanitize (erase); Organise & search
 ├── install.sh / uninstall.sh # Per-user install

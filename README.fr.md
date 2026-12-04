@@ -452,8 +452,10 @@ Sous Windows, le plus simple est l'écran « Effacement sécurisé » de `Mosaik
 
 ```
 Mosaik/
-├── mosaik.py                 # Moteur + serveur web local + mode texte
-├── ui.html                   # Interface (HTML/CSS/JS, sans dépendance)
+├── mosaik.py                 # Point d'entrée (mince) : `python3 mosaik.py`, `mosaik turbo …`
+├── mosaik_app/               # Application : moteur de recherche profonde, récupération, disques, serveur local (api/),
+│                             #   fenêtre et cycle de vie, ligne de commande — carte dans CONTRIBUTING.md
+├── ui.html · ui/             # Interface : structure (ui.html), style (ui/mosaik.css), scripts (ui/js/), sans dépendance
 ├── turbo/                    # Moteurs : partitions (MBR/GPT), fs_undelete (NTFS/FAT/exFAT), imager (image disque),
 │                             #   health (SMART), client_report, sanitize (effacement) ; Organiser & rechercher
 ├── install.sh / uninstall.sh # Installation pour l'utilisateur courant

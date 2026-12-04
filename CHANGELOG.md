@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Interne
+- **Code découpé pour être plus facile à maintenir**, sans aucun changement de comportement : mêmes commandes (`python mosaik.py …`, `mosaik turbo …`), mêmes options, mêmes fichiers retrouvés. `mosaik.py` n'est plus qu'un point d'entrée ; le code est dans le paquet `mosaik_app/` : configuration, plateforme, lecture de la source, moteur de recherche profonde (`carving/`, un module par famille de formats), The Sleuth Kit, disques, tâche, clonage, récupération, serveur local (`api/`, un contrôleur par domaine : récupération, image, partitions, santé, effacement, rapport, tri, système), cycle de vie (fenêtre, instance unique, watchdog) et lancement (ligne de commande, droits administrateur). Carte du code dans `CONTRIBUTING.md`.
+- **Interface** : le style (`ui/mosaik.css`) et les scripts (`ui/js/`, un fichier par page ou outil) sortent de `ui.html`. Plus aucun script en ligne : la politique de sécurité du contenu passe à `script-src 'self'`, le jeton de session est transmis par une balise `meta`. Les fichiers de `ui/` sont servis sans jeton (liste blanche, aucune donnée personnelle), comme les polices.
+- **Petites fenêtres** : sous 900 px de large, la barre latérale devient une barre compacte en haut de la page ; tout reste accessible en faisant défiler la page.
+- **Boîte à outils** : les outils existants sont classés par catégorie (Sauver ; Réparer et vérifier ; Copier, cloner, découper ; Formater et partitionner ; Effacer et détruire ; Surveiller) dans `mosaik_app/outils.py`, et listés par `GET /api/outils`. Aucun nouvel outil.
+- **Version en ligne** : seuls les modules du moteur sont embarqués (ni serveur, ni fenêtre, ni ligne de commande). `tools/build_web.py` accepte de nouveau le dossier `docs/pyodide` lui-même.
+- **Publication** : une fusion sur `main` ne republie plus la version courante. La release n'est créée que si l'étiquette `vVERSION` n'existe pas encore ; sinon « version inchangée : rien n'est publié ». Les fichiers d'une version publiée ne sont plus jamais remplacés.
+- Paquets : `Mosaik.exe` embarque `mosaik_app` et `ui/` ; le paquet Linux, `install.sh` et l'installation Windows (`install-windows.ps1`) copient `mosaik_app/` et `ui/`. La version se lit dans `mosaik_app/config.py`.
+
 ## [4.2.0] - 2026-12-01 — Effacement sécurisé sous Windows
 
 ### Ajouté

@@ -8,7 +8,12 @@ DEST="$HOME/.local/share/mosaik"
 BIN="$HOME/.local/bin"
 mkdir -p "$DEST/assets/fonts" "$BIN" "$HOME/.local/share/applications"
 cp "$SRC/mosaik.py" "$SRC/ui.html" "$DEST/"
-rm -rf "$DEST/turbo" && mkdir -p "$DEST/turbo" && cp "$SRC/turbo/"*.py "$DEST/turbo/"   # mode Organiser & rechercher
+# Code de l'application (paquet mosaik_app), interface (ui/) et moteurs turbo/ : remplacés en entier
+rm -rf "$DEST/mosaik_app" "$DEST/ui" "$DEST/turbo"
+mkdir -p "$DEST/turbo"
+cp -R "$SRC/mosaik_app" "$SRC/ui" "$DEST/"
+cp "$SRC/turbo/"*.py "$DEST/turbo/"   # mode Organiser & rechercher
+find "$DEST/mosaik_app" -name '__pycache__' -type d -prune -exec rm -rf {} +
 cp "$SRC/assets/"*.svg "$SRC/assets/"*.png "$DEST/assets/"
 cp "$SRC/assets/fonts/"* "$DEST/assets/fonts/"
 chmod +x "$DEST/mosaik.py"
