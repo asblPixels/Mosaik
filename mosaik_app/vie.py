@@ -96,10 +96,7 @@ def focus_window():
             if not w.events.loaded.wait(15):
                 return
             w.restore()
-            w.show()
-            w.on_top = True
-            time.sleep(0.3)
-            w.on_top = False
+            w.show()            # pas de « on_top » : il fige WebView2 sous Windows (pywebview 6.2, vu par py-spy)
         except Exception:
             pass
     elif LIFE["url"]:

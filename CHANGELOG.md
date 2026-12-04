@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Corrigé
 - **Effacement sécurisé** : les raisons d'un disque interdit débordaient de sa carte ; elles sont listées une par une, sans doublon, dans la carte. Un numéro de série illisible (cartes SD) n'affiche plus de caractère cassé.
+- **Fenêtre figée (suite)** : la remise au premier plan n'utilise plus « toujours au-dessus », qui bloquait la fenêtre sous Windows.
 
 ## [4.3.2] - 2026-12-05
 
