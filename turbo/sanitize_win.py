@@ -179,17 +179,54 @@ def parse_disk_extents(buf):
 
 
 def parse_geometry_ex(buf):
-    """DISK_GEOMETRY_EX → (taille en octets, octets par secteur)."""
+    """DISK_GEOMETRY_EX → (taille en octets, octets par secteur). Valeurs aberrantes → 0 (inconnu)."""
     if len(buf) < 32:
         return 0, 0
     bps, = struct.unpack_from("<I", buf, 20)
     size, = struct.unpack_from("<q", buf, 24)
-    return size, bps
+    return max(0, size), sector_size_or_zero(bps)
+
+
+def sector_size_or_zero(v):
+    """Taille de secteur plausible (puissance de deux de 512 à 64 Kio), sinon 0."""
+    v = as_int(v)
+    return v if 512 <= v <= 65536 and not v & (v - 1) else 0
+
+
+def as_int(v, default=0):
+    """Entier depuis une valeur PowerShell (nombre, texte, null) ; valeur illisible → default."""
+    if isinstance(v, bool):
+        return int(v)
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        try:
+            return int(float(v))
+        except (TypeError, ValueError, OverflowError):
+            return default
+
+
+def normalize_storage(d):
+    """Sortie JSON de STORAGE_PS → {"disks": [dict…], "bitlocker": [dict…]} ou None.
+    ConvertTo-Json renvoie un objet seul (et non une liste) quand il n'y a qu'un disque ; les
+    éléments qui ne sont pas des objets, ou sans numéro de disque lisible, sont écartés."""
+    if not isinstance(d, dict):
+        return None
+    out = {}
+    for k in ("disks", "bitlocker"):
+        v = d.get(k)
+        v = [] if v is None else (v if isinstance(v, list) else [v])
+        out[k] = [x for x in v if isinstance(x, dict)]
+    out["disks"] = [x for x in out["disks"] if as_int(x.get("Number"), -1) >= 0]
+    return out
 
 
 def parse_pagefiles(values, system_drive="C:"):
-    """Valeurs de registre PagingFiles / ExistingPageFiles → chemins des fichiers d'échange."""
+    """Valeurs de registre PagingFiles / ExistingPageFiles → chemins des fichiers d'échange.
+    Accepte une liste (REG_MULTI_SZ) ou un texte seul (REG_SZ)."""
     out = []
+    if isinstance(values, (str, bytes)):
+        values = [values.decode("utf-16-le", "replace") if isinstance(values, bytes) else values]
     for v in values or ():
         v = str(v).strip()
         if not v:
@@ -380,12 +417,7 @@ class WinBackend:
                 d = json.loads(out[out.index("{"):]) if rc == 0 and "{" in out else None
             except ValueError:
                 d = None
-            if not d:
-                return None
-            for k in ("disks", "bitlocker"):
-                v = d.get(k)
-                d[k] = [] if v is None else (v if isinstance(v, list) else [v])
-            return d
+            return normalize_storage(d) if d else None
         return self._cached("storage", load)
 
     def device_descriptor(self, n):
@@ -632,13 +664,10 @@ def safety_problems(device, protected_paths=(), deep=False, be=None):
     probs = []
     if not be.is_admin():
         probs.append("droits administrateur nécessaires")
-    st = be.storage()
+    st = normalize_storage(be.storage())
     disks = {}
     for d in (st or {}).get("disks") or ():
-        try:
-            disks[int(d.get("Number"))] = d
-        except (TypeError, ValueError):
-            pass
+        disks[as_int(d.get("Number"))] = d
     if not disks:
         probs.append("impossible de vérifier les disques système et de démarrage (Get-Disk indisponible)")
     else:
@@ -651,7 +680,7 @@ def safety_problems(device, protected_paths=(), deep=False, be=None):
             probs.append("disque de démarrage (contient Windows)")
         if as_bool(d.get("IsReadOnly")):
             probs.append("disque en lecture seule (attribut Windows ou protection matérielle)")
-        if not int(d.get("Size") or 0):
+        if as_int(d.get("Size")) <= 0:
             probs.append("aucun support dans ce lecteur")
     sysdrive = (os.environ.get("SystemDrive") or "C:").rstrip("\\") + "\\"
     checks = [(sysdrive, "disque système (contient %s)" % sysdrive),
@@ -688,11 +717,11 @@ def inspect(device, be=None):
     n = disk_number(device)
     if n is None:
         raise _err("seul un disque physique entier (\\\\.\\PhysicalDriveN) peut être effacé")
-    st = be.storage() or {}
-    d = next((x for x in st.get("disks") or () if str(x.get("Number")) == str(n)), {})
+    st = normalize_storage(be.storage()) or {}
+    d = next((x for x in st.get("disks") or () if as_int(x.get("Number"), -1) == n), {})
     size, sector = be.geometry(n)
-    size = size or int(d.get("Size") or 0)
-    sector = sector or int(d.get("LogicalSectorSize") or 512)
+    size = max(0, as_int(size)) or max(0, as_int(d.get("Size")))
+    sector = sector_size_or_zero(sector) or sector_size_or_zero(d.get("LogicalSectorSize")) or 512
     desc = be.device_descriptor(n)
     bus = desc.get("bus") or bus_name(d.get("BusType"))
     penalty = be.seek_penalty(n)
@@ -770,16 +799,13 @@ def commands(info, method):
 def candidates(be=None):
     """Disques physiques proposés (les garde-fous sont réévalués à chaque plan)."""
     be = be or backend()
-    st = be.storage() or {}
+    st = normalize_storage(be.storage()) or {}
     res = []
-    for d in sorted(st.get("disks") or (), key=lambda x: int(x.get("Number") or 0)):
-        try:
-            n = int(d.get("Number"))
-        except (TypeError, ValueError):
-            continue
+    for d in sorted(st.get("disks") or (), key=lambda x: as_int(x.get("Number"))):
+        n = as_int(d.get("Number"))
         pen = be.seek_penalty(n)
         bus = bus_name(d.get("BusType"))
-        res.append({"path": device_path(n), "size": int(d.get("Size") or 0),
+        res.append({"path": device_path(n), "size": max(0, as_int(d.get("Size"))),
                     "model": str(d.get("FriendlyName") or "").strip(), "serial": str(d.get("SerialNumber") or "").strip(),
                     "tran": bus, "ssd": bus == "nvme" or pen is False,
                     "problems": safety_problems(device_path(n), be=be)})
@@ -804,8 +830,9 @@ def read_samples(be, n, offsets, size=4096):
 
 def overwrite(write_at, size, sector, passes, progress=None, should_stop=None, block=BLOCK):
     """Écrit tout le disque, passage par passage, par blocs alignés. Renvoie le nombre d'octets écrits."""
-    sector = max(512, int(sector or 512))
+    sector = sector_size_or_zero(sector) or 512
     block = max(sector, block // sector * sector)
+    size = max(0, as_int(size))
     usable = size - size % sector
     zero = bytes(block)
     total, done, t0 = usable * len(passes), 0, time.time()

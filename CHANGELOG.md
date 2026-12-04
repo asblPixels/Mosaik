@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Corrigé
+- **Fichiers supprimés (NTFS)** : une seule entrée MFT abîmée (attribut aux bornes incohérentes) faisait abandonner tout le volume ; elle est maintenant ignorée et les autres fichiers sont récupérés. Un `$MFT` déchiré est relu dans sa copie miroir (`$MFTMirr`).
+- **Fichiers supprimés** : une taille ou une liste de fragments corrompue pouvait écrire un fichier de plusieurs Go (voire Eo) de zéros sur la destination, ou bloquer le parcours (exFAT, MFT de taille aberrante) ; tailles, fragments et parcours sont désormais bornés par le support réel, le fichier est marqué « partiel ».
+- **Fichiers supprimés (FAT, exFAT)** : un secteur de démarrage incohérent pouvait faire lire toute la FAT annoncée en mémoire (plusieurs Go) ; les paramètres sont vérifiés et la lecture est limitée à la partie présente. Un secteur illisible dans la FAT n'en fait plus perdre la totalité : la seconde copie prend le relais. Les chaînes cycliques, cassées ou hors du volume sont détectées.
+- **Partitions** : un secteur de démarrage tronqué (Btrfs) faisait planter l'analyse ; une chaîne d'EBR en boucle, hors du disque ou illisible, une GPT au nombre d'entrées aberrant ou tronquée sont signalées comme anomalies.
+- **Image disque** : une carte `.map` abîmée empêchait la reprise ; une image `.img.gz` tronquée faisait planter la récupération (les blocs abîmés sont maintenant vus comme des zones illisibles) ; un index `.idx` corrompu donne un message clair.
+- **Disquettes C64 (.d64)** : un répertoire abîmé ne fait plus perdre toute la disquette ; les noms réservés de Windows (`CON`, `NUL`…) sont renommés.
+- **Effacement sous Windows** : une sortie PowerShell inattendue (numéro ou taille illisible, un seul fichier d'échange en texte) ne fait plus planter la liste des disques ; un disque illisible reste refusé.
+
+### Interne
+- Journal des anomalies non bloquantes (`turbo.dense_logger.Issues`) : une ligne WARN par type, agrégée (« 1 532 entrées MFT illisibles (premières : #12, #57…) »), avec la raison. Zones illisibles de l'imageur plafonnées à 10 lignes plus un résumé.
+- Tests de robustesse sur supports abîmés (`tests/test_robustesse_*.py`) : images tronquées, structures corrompues, secteurs illisibles simulés, fuzzing déterministe ; générateurs FAT12/FAT32, partitions logiques et variantes abîmées dans `tests/synth.py`.
+
 ## [4.2.0] - 2026-12-01 — Effacement sécurisé sous Windows
 
 ### Ajouté

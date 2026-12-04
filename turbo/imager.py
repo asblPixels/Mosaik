@@ -103,12 +103,21 @@ class GzImage:
     """Lecture en accès direct d'une image .img.gz produite par compress()."""
 
     def __init__(self, path):
-        with open(path + ".idx", encoding="utf-8") as f:
-            idx = json.load(f)
-        if idx.get("format") != "mosaik-gz-index-1":
+        try:
+            with open(path + ".idx", encoding="utf-8") as f:
+                idx = json.load(f)
+        except (ValueError, UnicodeDecodeError) as e:
+            raise ValueError("Index d'image compressée illisible (%s) : %s.idx" % (e.__class__.__name__, path))
+        if not isinstance(idx, dict) or idx.get("format") != "mosaik-gz-index-1":
             raise ValueError("Index d'image compressée inconnu")
-        self.path, self.block, self.size = path, idx["block"], idx["size"]
-        self.offsets = idx["offsets"] + [idx["end"]]
+        block, size, offsets, end = idx.get("block"), idx.get("size"), idx.get("offsets"), idx.get("end")
+        ints = lambda *v: all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in v)   # noqa: E731
+        if not (ints(block, size, end) and block > 0 and isinstance(offsets, list) and ints(*offsets)
+                and len(offsets) == (size + block - 1) // block
+                and all(a <= b for a, b in zip(offsets, offsets[1:] + [end]))):
+            raise ValueError("Index d'image compressée incohérent : %s.idx" % path)
+        self.path, self.block, self.size = path, block, size
+        self.offsets = offsets + [end]
         self.f = open(path, "rb")
         self.lock = threading.Lock()
         self.cache = {}
@@ -118,9 +127,18 @@ class GzImage:
         with self.lock:
             if i in self.cache:
                 return self.cache[i]
+            if i + 1 >= len(self.offsets):
+                raise OSError(5, "bloc %d absent de l'image compressée" % i)
             self.f.seek(self.offsets[i])
             raw = self.f.read(self.offsets[i + 1] - self.offsets[i])
-            b = zlib.decompress(raw, 31)
+            try:
+                b = zlib.decompress(raw, 31)
+            except zlib.error as e:
+                # image .gz tronquée ou abîmée : le bloc est vu comme une zone illisible (OSError),
+                # les autres blocs restent lisibles
+                raise OSError(5, "bloc %d de l'image compressée illisible (%s)" % (i, e))
+            if len(b) != min(self.block, self.size - i * self.block):
+                raise OSError(5, "bloc %d de l'image compressée de taille inattendue" % i)
             self.cache[i] = b
             self.order.append(i)
             if len(self.order) > 8:
@@ -159,7 +177,10 @@ def verify_gz(path, expected_sha, progress=None, stop=None):
             if not b:
                 break
             while b:
-                sha.update(d.decompress(b))
+                try:
+                    sha.update(d.decompress(b))
+                except zlib.error:
+                    return False
                 if d.eof:
                     b = d.unused_data
                     d = zlib.decompressobj(31)

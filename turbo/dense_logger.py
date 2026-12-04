@@ -75,5 +75,73 @@ class DenseLogger:
             self._file = None
 
 
+def _milliers(n):
+    return "{:,}".format(n).replace(",", " ")
+
+
+class Issues:
+    """Anomalies non bloquantes (structure abîmée, secteur illisible…), agrégées par type.
+
+    Un module qui rencontre une structure abîmée et continue appelle add() ; à la fin, emit()
+    écrit UNE ligne WARN par type, sans inonder le journal :
+      « 1 532 entrées MFT illisibles (premières : #12, #57, #90…) | raison="fixup invalide" ».
+    """
+
+    def __init__(self, module, keep=5, reasons=3):
+        self.module = module
+        self.keep, self.max_reasons = keep, reasons
+        self._kinds = collections.OrderedDict()   # clé -> [singulier, pluriel, nombre, positions, raisons]
+        self._lock = threading.Lock()
+
+    def add(self, key, singular, plural=None, where=None, reason=""):
+        with self._lock:
+            k = self._kinds.get(key)
+            if k is None:
+                k = self._kinds[key] = [singular, plural or singular, 0, [], []]
+            k[2] += 1
+            if where is not None and len(k[3]) < self.keep:
+                k[3].append(str(where))
+            if reason and reason not in k[4] and len(k[4]) < self.max_reasons:
+                k[4].append(str(reason))
+
+    def count(self, key=None):
+        with self._lock:
+            if key is not None:
+                return self._kinds[key][2] if key in self._kinds else 0
+            return sum(k[2] for k in self._kinds.values())
+
+    def __len__(self):
+        return self.count()
+
+    def __contains__(self, key):
+        return key in self._kinds
+
+    def lines(self):
+        """[(message, {métriques})] : une entrée par type d'anomalie."""
+        out = []
+        with self._lock:
+            for singular, plural, n, where, reasons in self._kinds.values():
+                msg = "%s %s" % (_milliers(n), singular if n == 1 else plural)
+                if where:
+                    lbl = "position" if n == 1 else "premières"
+                    msg += " (%s : %s%s)" % (lbl, ", ".join(where), "…" if n > len(where) else "")
+                m = {"raison": " ; ".join(reasons)} if reasons else {}
+                out.append((msg, m))
+        return out
+
+    def emit(self, logger=None, log=None, prefix=""):
+        """Journalise les anomalies. logger : objet .log(statut, module, message, **m) (DenseLogger…) ;
+        log : simple fonction log(texte) (repli, la ligne porte alors le mot « Avertissement »)."""
+        n = 0
+        for msg, m in self.lines():
+            msg = prefix + msg
+            if logger is not None:
+                logger.log("WARN", self.module, msg, **m)
+            elif log is not None:
+                log("Avertissement : " + msg + (" — raison : %s" % m["raison"] if m else ""))
+            n += 1
+        return n
+
+
 def stderr_logger(module="CORE"):
     return DenseLogger(module, sink=lambda l: print(l, file=sys.stderr))

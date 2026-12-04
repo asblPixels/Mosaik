@@ -90,6 +90,8 @@ class SectorMap:
         self.end = min(self.size, int(offset_end) if offset_end is not None else self.size)
         self.current_pos = self.start
         self.blocks = [[0, self.size, "/"]] if self.size else []
+        self.invalid_lines = 0                    # lignes illisibles d'une carte existante (ignorées)
+        self.first_invalid = None
         if path and os.path.exists(path):
             self._load_existing()
 
@@ -109,11 +111,20 @@ class SectorMap:
                     except ValueError:
                         pass
                     continue
-                if len(parts) < 3:
+                try:
+                    if len(parts) < 3:
+                        raise ValueError("ligne incomplète")
+                    pos, ln, st = int(parts[0], 0), int(parts[1], 0), parts[2]
+                    if pos < 0 or ln <= 0 or len(st) != 1:
+                        raise ValueError("valeurs hors limites")
+                except ValueError:
+                    # carte abîmée (coupure pendant l'écriture, fichier modifié) : la zone reste « à lire »
+                    self.invalid_lines += 1
+                    if self.first_invalid is None:
+                        self.first_invalid = line.strip()[:80]
                     continue
-                pos, ln, st = int(parts[0], 0), int(parts[1], 0), parts[2]
                 st = "/" if st in "?*/" else st
-                if st in STATUTS and ln > 0 and pos < self.size:
+                if st in STATUTS and pos < self.size:
                     loaded.append([pos, min(ln, self.size - pos), st])
         loaded.sort()
         blocks, cur = [], 0
@@ -224,6 +235,11 @@ class SectorReader:
             os.close(self.fd)
             raise ValueError("Plage de lecture vide (début=%d, fin=%d)" % (start, end))
         self.map = SectorMap(map_path, self.size, self.ss, start, end)
+        if self.map.invalid_lines:
+            self._log("WARN", "carte de lecture abîmée : %d ligne(s) ignorée(s), zones relues" % self.map.invalid_lines,
+                      carte=map_path, premiere=self.map.first_invalid)
+        self._bad_logged = 0                      # zones illisibles détaillées dans le journal (plafond)
+        self._bad_first = []
         self.out_fd = None
         self._read_bytes = 0
         self._t0 = self._last_save = time.time()
@@ -265,6 +281,19 @@ class SectorReader:
             total = self.map.end - self.map.start
             self.progress(total - st["/"], total)
 
+    LOG_BAD_MAX = 10
+
+    def _note_bad(self, pos, n, e):
+        """Zone illisible : détaillée dans le journal pour les 10 premières, puis comptée ; le total
+        apparaît dans la ligne de fin (« N zones illisibles (premières : …) »)."""
+        self._bad_logged += 1
+        if len(self._bad_first) < 5:
+            self._bad_first.append("0x%X" % pos)
+        if self._bad_logged <= self.LOG_BAD_MAX:
+            self._log("WARN", "zone illisible", debut="0x%X" % pos, octets=n, erreur=e.__class__.__name__)
+        elif self._bad_logged == self.LOG_BAD_MAX + 1:
+            self._log("WARN", "zones illisibles suivantes comptées sans détail (résumé en fin de lecture)")
+
     def _should_stop(self):
         if self.stop and self.stop():
             self.stopped = True
@@ -289,7 +318,7 @@ class SectorReader:
                 except OSError as e:
                     self.map.mark(cur, n, "-")
                     errors += 1
-                    self._log("WARN", "zone illisible", debut="0x%X" % cur, octets=n, erreur=e.__class__.__name__)
+                    self._note_bad(cur, n, e)
                     cur += n
                     if skipping and errors >= 3:
                         cur += skip  # zone sautée : reste '/', relue à la passe suivante
@@ -333,6 +362,9 @@ class SectorReader:
                       "restant": st["/"], "mo_s": round(self._read_bytes / duree / (1 << 20), 2),
                       "duree": round(duree, 2), "interrompu": self.stopped}
         status = "WARN" if (self.stopped or st["-"]) else "OK"
+        if self._bad_logged > self.LOG_BAD_MAX:
+            self._log("WARN", "%d zones illisibles (premières : %s…)" % (self._bad_logged, ", ".join(self._bad_first)),
+                      hs=st["-"])
         msg = "%s interrompue" % label if self.stopped else "%s terminée" % label
         self._log(status, msg, lus=st["+"], hs=st["-"], restant=st["/"],
                   mo_s=self.stats["mo_s"], duree_s=self.stats["duree"])
