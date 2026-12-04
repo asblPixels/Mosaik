@@ -37,6 +37,11 @@ New-Item -ItemType Directory -Force -Path "$Dest\assets\fonts" | Out-Null
 Copy-Item "$Src\mosaik.py","$Src\ui.html","$Src\LICENSE" $Dest -Force
 New-Item -ItemType Directory -Force -Path "$Dest\turbo" | Out-Null
 Copy-Item "$Src\turbo\*.py" "$Dest\turbo" -Force
+# Code de l'application (paquet mosaik_app) et interface (ui) : remplacés en entier
+foreach ($d in @("mosaik_app", "ui")) {
+    if (Test-Path "$Dest\$d") { Remove-Item "$Dest\$d" -Recurse -Force }
+    Copy-Item "$Src\$d" "$Dest\$d" -Recurse -Force -Exclude "__pycache__"
+}
 Copy-Item "$Src\assets\*.svg","$Src\assets\*.png","$Src\assets\*.ico" "$Dest\assets" -Force
 Copy-Item "$Src\assets\fonts\*" "$Dest\assets\fonts" -Force
 

@@ -1,0 +1,310 @@
+# -*- coding: utf-8 -*-
+"""Moteur de récupération : noms d'origine (TSK ou moteur intégré), recherche par signature
+(recherche profonde, recollage des fragments), enregistrement et rapport."""
+
+import datetime
+import os
+import shutil
+import subprocess
+import time
+
+from .config import (APP, VERSION, SECTOR, WEB, WINDOWS, SCAN_CHUNK, MAP_CELLS, CATEGORY, FAMILIES,
+                     C_BAD, C_DATA, C_EMPTY, C_FRAG, C_UNREAD, human)
+from .plateforme import chown_tree
+from .source import Source
+from .carving import Carvers, GapSearch, SIGNATURES
+from .sleuthkit import CONTAINER_EXT, tsk_available, tsk_install_hint, tsk_recover, file_hashes, load_hashdb
+from .disques import smart_health
+from .clonage import clone_image
+
+
+def native_recover(source, out_root, job, hashdb, include_live=False):
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS)."""
+    from turbo import fs_undelete, partitions
+    src = Source(source)
+    try:
+        an = partitions.analyze(src)
+        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]]
+        lines = ["Mosaïk — analyse des partitions (moteur intégré)", "", "Table : %s" % an["scheme"]]
+        for p in an["partitions"]:
+            lines.append("  #%s  %-28s %-10s début %s  taille %s" % (p["index"], p["type"], p.get("fs", ""),
+                                                                    human(p["start"]), human(p["size"])))
+        lines += [""] + ["Anomalie : " + x for x in an["problems"]] + ["Note : " + x for x in an["notes"]]
+        with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+        for pb in an["problems"]:
+            job.say("Partitions : %s" % pb, "WARN", "PART")
+        if not vols:
+            vols = [(0, "volume")]
+        base = os.path.join(out_root, "Noms d'origine")
+
+        def on_file(rec):
+            md5, sha = file_hashes(rec["dest"])
+            job.hashes.setdefault(sha, os.path.basename(rec["dest"]))   # le carving n'enregistrera pas de doublon
+            ext = os.path.splitext(rec["dest"])[1].lower().lstrip(".")
+            with job.lock:
+                job.counts["Noms d'origine"] = job.counts.get("Noms d'origine", 0) + 1
+                job.files.append({"id": len(job.files), "name": os.path.basename(rec["dest"]),
+                                  "cat": "Noms d'origine", "ext": ext, "size": rec["size"], "status": rec["status"],
+                                  "frags": 0, "offset": -1, "note": rec["note"], "path": rec["dest"], "cell": -1,
+                                  "md5": md5, "sha256": sha, "known": bool(hashdb) and (md5 in hashdb or sha in hashdb),
+                                  "origin": rec["path"]})
+            job.message = "Extraction : %s" % rec["path"]
+            if job.on_file:
+                job.on_file(job.files[-1])
+        out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=job.should_stop,
+                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
+        job.message = ""
+        return len(out)
+    finally:
+        src.close()
+
+
+def run_scan(cfg, job):
+    owner = cfg.get("owner")
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    out_root = os.path.join(cfg["out"], "mosaik-" + stamp)
+    os.makedirs(out_root, exist_ok=True)
+    job.out_dir = out_root
+    source = cfg["source"]
+    hashdb = set()
+    try:
+        if cfg.get("hashdb"):
+            hashdb = load_hashdb(os.path.expanduser(cfg["hashdb"]))
+            job.say("Base de hachages chargée : %d empreintes" % len(hashdb))
+        job.hashdb = hashdb
+        container = source.lower().endswith(CONTAINER_EXT)
+        if container:
+            if not shutil.which("img_cat"):
+                raise RuntimeError("Les images E01 / VHD / VMDK / AFF nécessitent The Sleuth Kit (%s)." % tsk_install_hint())
+            cfg["clone"] = False
+        if not WEB and not WINDOWS and source.startswith("/dev/"):
+            health = smart_health(source)
+            if health and health["warnings"]:
+                job.say("SMART : %s — %s" % (" ; ".join(health["warnings"]),
+                        "clonage en cours, bonne décision" if cfg.get("clone")
+                        else "cochez « Le disque est abîmé » pour ne le lire qu'une fois"), "WARN", "SMART")
+            elif health:
+                job.say("SMART : disque en bonne santé%s" % (
+                    " (%s h de fonctionnement)" % health["hours"] if health.get("hours") else ""), "OK", "SMART")
+        if cfg.get("clone"):
+            job.phase = "clonage"
+            img = os.path.join(out_root, "image-disque.img")
+            st = shutil.disk_usage(out_root)
+            _s = Source(source)
+            src_size = _s.size
+            _s.close()
+            if st.free < src_size + 64 * 1024 * 1024:
+                raise RuntimeError("Pas assez de place pour l'image : il faut %s, il reste %s"
+                                   % (human(src_size), human(st.free)))
+            job.started = time.time()
+            clone_image(source, img, job)
+            if job.stop_flag:
+                raise KeyboardInterrupt
+            job.say("Image créée. Les fichiers seront extraits de l'image (le disque n'est plus sollicité).")
+            job.step = ""
+            source = img
+            job.cells = [c if c == C_BAD else C_UNREAD for c in job.cells]
+
+        if cfg.get("tsk", True) and not job.stop_flag and not WEB:
+            job.phase = "noms"
+            job.started = time.time()
+            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz"):
+                job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
+                n = tsk_recover(source, out_root, job, hashdb)
+            else:
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS)", "INFO", "UNDEL")
+                n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
+            job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
+        if container and cfg.get("carve", True) and not job.stop_flag:
+            raw = os.path.join(out_root, "image-brute.img")
+            job.say("Conversion de l'image %s en image brute pour la recherche par signature…" % os.path.basename(source))
+            with open(raw, "wb") as fh:
+                subprocess.run(["img_cat", source], stdout=fh, stderr=subprocess.DEVNULL)
+            source = raw
+        if not cfg.get("carve", True) or job.stop_flag:
+            write_report(out_root, job)
+            chown_tree(out_root, owner)
+            job.phase = "arrete" if job.stop_flag else "termine"
+            job.pos = job.size
+            return
+        job.phase = "analyse"
+        src = Source(source, on_bad=lambda o, n: job.mark(o, n, C_BAD))
+        job.size, job.pos, job.started = src.size, 0, time.time()
+        families = set(cfg.get("types") or FAMILIES.keys())
+        gaps = GapSearch(cluster=int(cfg.get("cluster", 4096)),
+                         max_gap_clusters=int(cfg.get("max_gap", 1024)))
+        carv = Carvers(src, gaps, stop=job.should_stop)
+        min_size = int(cfg.get("min_size", 2048))
+        aligned = cfg.get("aligned", True)
+        sigs = [s for s in SIGNATURES if s[2] in families]
+        by2 = {}
+        for prefix, rel, fam in sigs:
+            key = prefix[:2] if rel == 0 else None
+            by2.setdefault(key, []).append((prefix, rel, fam))
+        job.say("Analyse de %s (%s) — %d formats recherchés" % (source, human(src.size), len(families)))
+        skip_until = 0
+        pos = 0
+        seen = set()
+        # Lecture anticipée : le bloc suivant est lu pendant l'analyse du bloc courant
+        def fetch(p):
+            return src._raw(p, min(SCAN_CHUNK, src.size - p)) if p < src.size else b""
+
+        class _Now:                          # navigateur : pas de fil d'exécution
+            def __init__(self, v): self.v = v
+            def result(self): return self.v
+
+        if WEB:
+            pool = None
+            submit = lambda p: _Now(fetch(p))
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+            pool = ThreadPoolExecutor(max_workers=1)
+            submit = lambda p: pool.submit(fetch, p)
+        fut = submit(0)
+        while pos < src.size and not job.should_stop():
+            if job.on_tick:
+                job.on_tick()
+            cur = fut.result()
+            if not cur:
+                break
+            main = len(cur)
+            fut = submit(pos + main)
+            if not cur.strip(b"\0"):          # zone vide : rien à chercher
+                job.mark(pos, main, C_EMPTY)
+                pos += main
+                job.pos = pos
+                continue
+            job.mark(pos, main, C_DATA)
+            cands = []
+            if aligned:
+                blk = cur
+                start = (-pos) % SECTOR
+                for i in range(start, main, SECTOR):
+                    for prefix, rel, fam in by2.get(blk[i:i + 2], ()):
+                        if blk.startswith(prefix, i):
+                            cands.append((pos + i, fam))
+                    for prefix, rel, fam in by2.get(None, ()):
+                        if blk.startswith(prefix, i + rel):
+                            cands.append((pos + i, fam))
+            else:
+                blk = cur + src._raw(pos + main, 64) if pos + main < src.size else cur
+                for prefix, rel, fam in sigs:
+                    i = blk.find(prefix)
+                    while i != -1 and i < main + rel:
+                        if i - rel >= 0:
+                            cands.append((pos + i - rel, fam))
+                        i = blk.find(prefix, i + 1)
+                cands.sort()
+            for off, fam in cands:
+                if job.stop_flag:
+                    break
+                if off < skip_until or off in seen:
+                    continue
+                seen.add(off)
+                try:
+                    res = getattr(carv, fam)(off)
+                except Exception:
+                    res = None
+                if not res or res.size < min_size:
+                    continue
+                save_file(res, off, src, out_root, job, cfg.get("dedup", True))
+                f0 = res.frags[0]
+                if res.status == "complet" and len(res.frags) == 1:
+                    skip_until = max(skip_until, f0[0] + f0[1])
+                elif res.status == "reconstruit":
+                    skip_until = max(skip_until, f0[0] + f0[1])
+            if len(seen) > 100000:
+                seen = set(x for x in seen if x >= pos)
+            pos += main
+            job.pos = pos
+        if pool:
+            pool.shutdown(wait=True)
+        job.bad = max(job.bad, src.bad_sectors)
+        src.close()
+        write_report(out_root, job)
+        chown_tree(out_root, owner)
+        if job.stop_flag:
+            job.phase = "arrete"
+            job.say("Analyse arrêtée. %d fichier(s) déjà récupéré(s)." % len(job.files))
+        else:
+            job.phase = "termine"
+            job.pos = job.size
+            job.say("Terminé : %d fichier(s) récupéré(s)%s" % (len(job.files), "" if WEB else " dans " + out_root))
+    except KeyboardInterrupt:
+        job.phase = "arrete"
+        chown_tree(out_root, owner)
+    except Exception as e:
+        job.phase = "erreur"
+        job.message = str(e)
+        job.say("Erreur : %s" % e)
+        chown_tree(out_root, owner)
+    finally:
+        job.running = False
+
+
+def save_file(res, off, src, out_root, job, dedup=True):
+    cat, state = CATEGORY.get(res.ext, ("Autres", C_DATA))
+    folder = os.path.join(out_root, cat, res.ext.upper())
+    os.makedirs(folder, exist_ok=True)
+    suffix = {"complet": "", "reconstruit": "_reconstruit", "partiel": "_partiel"}[res.status]
+    name = "%s_%012x%s.%s" % (res.ext, off, suffix, res.ext)
+    path = os.path.join(folder, name)
+    with open(path, "wb") as f:
+        for a, ln in res.frags:
+            p = a
+            while p < a + ln:
+                n = min(4 * 1024 * 1024, a + ln - p)
+                f.write(src.read(p, n))
+                p += n
+        if res.tail:
+            f.write(res.tail)
+    for a, ln in res.frags:
+        job.mark(a, ln, C_FRAG if len(res.frags) > 1 else state)
+    md5, sha = file_hashes(path)
+    if dedup and sha in job.hashes:
+        os.remove(path)
+        for d in (folder, os.path.dirname(folder)):     # dossier resté vide
+            try:
+                os.rmdir(d)
+            except OSError:
+                break
+        with job.lock:
+            job.dups += 1
+        job.say("Doublon écarté : %s identique à %s" % (name, job.hashes[sha]), "DUP")
+        return
+    job.hashes[sha] = name
+    known = md5 in job.hashdb or sha in job.hashdb
+    with job.lock:
+        job.counts[cat] = job.counts.get(cat, 0) + 1
+        job.files.append({
+            "id": len(job.files), "name": name, "cat": cat, "ext": res.ext,
+            "size": res.size, "status": res.status, "frags": len(res.frags),
+            "offset": off, "note": res.note, "path": path,
+            "cell": int(off * MAP_CELLS // max(1, job.size)),
+            "md5": md5, "sha256": sha, "known": known, "origin": "",
+        })
+    if len(res.frags) > 1:
+        job.say("Recollé : %s (%d fragments)" % (name, len(res.frags)))
+    if job.on_file:
+        job.on_file(job.files[-1])
+
+
+def write_report(out_root, job):
+    with open(os.path.join(out_root, "rapport.csv"), "w", encoding="utf-8") as f:
+        f.write("fichier;chemin_origine;type;taille;etat;fragments;position_sur_disque;md5;sha256;connu_base_hachage;dossier\n")
+        for x in job.files:
+            f.write('"%s";"%s";%s;%d;%s;%d;%d;%s;%s;%s;"%s"\n' % (
+                x["name"].replace('"', "'"), x.get("origin", "").replace('"', "'"), x["ext"], x["size"],
+                x["status"], x["frags"], x["offset"], x.get("md5", ""), x.get("sha256", ""),
+                "oui" if x.get("known") else "non", os.path.dirname(x["path"])))
+    with open(os.path.join(out_root, "LISEZMOI.txt"), "w", encoding="utf-8") as f:
+        f.write("Récupération réalisée avec %s %s (Pixel's ASBL)\n" % (APP, VERSION))
+        f.write("Source : %s\nDate : %s\nFichiers : %d\n\n" % (job.source, datetime.datetime.now(), len(job.files)))
+        f.write("États :\n  complet      = fichier retrouvé en un seul morceau, vérifié\n"
+                "  reconstruit  = fichier fragmenté, morceaux recollés (à vérifier en l'ouvrant)\n"
+                "  partiel      = une partie manque ; le début du fichier est souvent utilisable\n\n"
+                "Dossier « Noms d'origine » : fichiers supprimés retrouvés avec leur nom et leur dossier\n"
+                "  (via The Sleuth Kit). chronologie.csv : activité des fichiers, à ouvrir dans un tableur.\n"
+                "Autres dossiers : fichiers retrouvés par signature ; le nom indique le type et la position.\n"
+                "rapport.csv contient les empreintes MD5/SHA-256 de chaque fichier.\n")

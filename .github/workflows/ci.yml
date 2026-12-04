@@ -22,9 +22,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Syntaxe Python
-        run: python -m py_compile mosaik.py tests/test_recuperation.py turbo/partitions.py turbo/fs_undelete.py turbo/imager.py turbo/health.py turbo/client_report.py turbo/sanitize.py turbo/sanitize_win.py
+        run: python -m compileall -q mosaik.py mosaik_app tests/test_recuperation.py turbo/partitions.py turbo/fs_undelete.py turbo/imager.py turbo/health.py turbo/client_report.py turbo/sanitize.py turbo/sanitize_win.py
       - name: Lint
-        run: pip install pyflakes && python -m pyflakes mosaik.py turbo tools
+        run: pip install pyflakes && python -m pyflakes mosaik.py mosaik_app turbo tools
       - name: Shellcheck
         if: runner.os == 'Linux'
         run: shellcheck install.sh uninstall.sh scripts/install-linux.sh

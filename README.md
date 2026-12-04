@@ -9,7 +9,7 @@
 **A visual, free and open-source data recovery workshop for Windows (.exe) and Linux (any distribution)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.2.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.3.0-26EFC5.svg)](CHANGELOG.md)
 [![Online](https://img.shields.io/badge/online-no%20install-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%26%20Windows-blue.svg)](#️-supported-systems)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
@@ -435,8 +435,10 @@ The erasure certificate (JSON + TXT) is saved in `~/Mosaik-effacements/`. If an 
 
 ```
 Mosaik/
-├── mosaik.py                 # Engine + local web server + text mode
-├── ui.html                   # Interface (HTML/CSS/JS, no dependency)
+├── mosaik.py                 # Entry point (thin): `python3 mosaik.py`, `mosaik turbo …`
+├── mosaik_app/               # Application: carving engine, recovery, disks, local web server (api/),
+│                             #   window and lifecycle, command line — map in CONTRIBUTING.md
+├── ui.html · ui/             # Interface: structure (ui.html), style (ui/mosaik.css), scripts (ui/js/), no dependency
 ├── turbo/                    # Engines: partitions (MBR/GPT), fs_undelete (NTFS/FAT/exFAT), imager (disk image),
 │                             #   health (SMART), client_report, sanitize (erase); Organise & search
 ├── install.sh / uninstall.sh # Per-user install

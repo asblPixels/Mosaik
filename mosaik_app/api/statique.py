@@ -1,0 +1,60 @@
+# -*- coding: utf-8 -*-
+"""Fichiers statiques de l'interface.
+
+- Publics (sans jeton) : logo, polices, feuilles de style et scripts de ui/. Ils ne contiennent
+  aucune donnée personnelle ni le jeton : ce sont les mêmes fichiers que sur GitHub. Les servir
+  sans jeton évite de recopier le jeton dans chaque URL (journaux, en-têtes Referer, cache).
+  Seule une liste blanche de noms est servie (aucun chemin arbitraire, pas de « .. »).
+- Protégée (jeton) : la page ui.html, dans laquelle le jeton et la version sont injectés.
+"""
+
+import os
+import re
+
+from .. import etat
+from ..config import HERE, VERSION
+
+FONTS = re.compile(r"^/fonts/((?:Poppins-(?:Light|Regular|Medium|Bold)|InstrumentSans-(?:Regular|SemiBold)|"
+                   r"PlusJakartaSans-(?:Regular|Medium|SemiBold)|JetBrainsMono-(?:Regular|SemiBold))\.woff2)$")
+UI = re.compile(r"^/ui/((?:js/)?[a-z0-9][a-z0-9-]*\.(css|js))$")
+UI_MIME = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8"}
+
+# Aucun script en ligne : tout le JavaScript vient de ui/ (script-src 'self').
+CSP = ("default-src 'self'; img-src 'self' blob:; font-src 'self'; "
+       "style-src 'self' 'unsafe-inline'; script-src 'self'")
+
+
+def _read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def public(path):
+    """Réponse pour un fichier public, ou None si le chemin n'en est pas un."""
+    if path in ("/logo.svg", "/favicon.svg"):
+        try:
+            return 200, _read(os.path.join(HERE, "assets", "mosaik-icon.svg")), "image/svg+xml"
+        except OSError:
+            return 404, b""
+    m = FONTS.match(path)
+    if m:
+        try:
+            return 200, _read(os.path.join(HERE, "assets", "fonts", m.group(1))), "font/woff2", \
+                {"Cache-Control": "max-age=86400"}
+        except OSError:
+            return 404, b""
+    m = UI.match(path)
+    if m:
+        try:
+            return 200, _read(os.path.join(HERE, "ui", *m.group(1).split("/"))), UI_MIME[m.group(2)], \
+                {"Cache-Control": "no-cache"}
+        except OSError:
+            return 404, b""
+    return None
+
+
+def page():
+    """ui.html avec le jeton de la session et la version (servie seulement avec le jeton)."""
+    with open(os.path.join(HERE, "ui.html"), "r", encoding="utf-8") as f:
+        html = f.read().replace("__TOKEN__", etat.TOKEN).replace("__VERSION__", VERSION)
+    return 200, html, "text/html; charset=utf-8", {"Content-Security-Policy": CSP}

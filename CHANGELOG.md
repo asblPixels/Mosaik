@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-04 — Plus robuste, code découpé, prêt pour Mosaïk Pro
+
+### Ajouté
+- **Branchement Mosaïk Pro (facultatif)** : si le module privé `mosaik_pro` est livré avec Mosaïk, il ajoute ses outils et ses routes sous `/api/pro/` seulement (il ne peut remplacer aucune route de Basic, et n'injecte aucun HTML ni script dans la page). Un badge « Pro » ouvre la gestion de la licence (essai de 15 jours, clé), et un mini-moniteur CPU / RAM / température s'affiche en bas à droite. Sans `mosaik_pro`, rien ne change : Mosaïk Basic reste gratuit et complet.
+- **Pause de lecture** : une tâche (récupération, image disque, recherche de partitions) peut être mise en pause puis reprise ; un arrêt demandé l'emporte toujours. Utilisé par Mosaïk Pro pour protéger le matériel en cas de surchauffe.
+
+### Interne
+- **Code découpé pour être plus facile à maintenir**, sans aucun changement de comportement : mêmes commandes (`python mosaik.py …`, `mosaik turbo …`), mêmes options, mêmes fichiers retrouvés. `mosaik.py` n'est plus qu'un point d'entrée ; le code est dans le paquet `mosaik_app/` : configuration, plateforme, lecture de la source, moteur de recherche profonde (`carving/`, un module par famille de formats), The Sleuth Kit, disques, tâche, clonage, récupération, serveur local (`api/`, un contrôleur par domaine : récupération, image, partitions, santé, effacement, rapport, tri, système), cycle de vie (fenêtre, instance unique, watchdog) et lancement (ligne de commande, droits administrateur). Carte du code dans `CONTRIBUTING.md`.
+- **Interface** : le style (`ui/mosaik.css`) et les scripts (`ui/js/`, un fichier par page ou outil) sortent de `ui.html`. Plus aucun script en ligne : la politique de sécurité du contenu passe à `script-src 'self'`, le jeton de session est transmis par une balise `meta`. Les fichiers de `ui/` sont servis sans jeton (liste blanche, aucune donnée personnelle), comme les polices.
+- **Petites fenêtres** : sous 900 px de large, la barre latérale devient une barre compacte en haut de la page ; tout reste accessible en faisant défiler la page.
+- **Boîte à outils** : les outils existants sont classés par catégorie (Sauver ; Réparer et vérifier ; Copier, cloner, découper ; Formater et partitionner ; Effacer et détruire ; Surveiller) dans `mosaik_app/outils.py`, et listés par `GET /api/outils`. Aucun nouvel outil.
+- **Version en ligne** : seuls les modules du moteur sont embarqués (ni serveur, ni fenêtre, ni ligne de commande). `tools/build_web.py` accepte de nouveau le dossier `docs/pyodide` lui-même.
+- **Publication** : une fusion sur `main` ne republie plus la version courante. La release n'est créée que si l'étiquette `vVERSION` n'existe pas encore ; sinon « version inchangée : rien n'est publié ». Les fichiers d'une version publiée ne sont plus jamais remplacés.
+- Paquets : `Mosaik.exe` embarque `mosaik_app` et `ui/` ; le paquet Linux, `install.sh` et l'installation Windows (`install-windows.ps1`) copient `mosaik_app/` et `ui/`. La version se lit dans `mosaik_app/config.py`.
+
 ### Corrigé
 - **Fichiers supprimés (NTFS)** : une seule entrée MFT abîmée (attribut aux bornes incohérentes) faisait abandonner tout le volume ; elle est maintenant ignorée et les autres fichiers sont récupérés. Un `$MFT` déchiré est relu dans sa copie miroir (`$MFTMirr`).
 - **Fichiers supprimés** : une taille ou une liste de fragments corrompue pouvait écrire un fichier de plusieurs Go (voire Eo) de zéros sur la destination, ou bloquer le parcours (exFAT, MFT de taille aberrante) ; tailles, fragments et parcours sont désormais bornés par le support réel, le fichier est marqué « partiel ».

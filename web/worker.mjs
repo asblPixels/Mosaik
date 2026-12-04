@@ -40,9 +40,18 @@ self.onmessage = async (e) => {
   const { file, cfg } = e.data;
   try {
     const py = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href });
-    const code = await (await fetch(new URL("mosaik.py", import.meta.url))).text();
-    py.FS.mkdirTree("/app");
-    py.FS.writeFile("/app/mosaik.py", code);
+    // mosaik.py et les modules du moteur (paquet mosaik_app), listés par tools/build_web.py
+    const PY_FILES = __PY_FILES__;
+    const codes = await Promise.all(PY_FILES.map(async (f) => {
+      const r = await fetch(new URL(f, import.meta.url));
+      if (!r.ok) throw new Error("Module introuvable : " + f);
+      return r.text();
+    }));
+    PY_FILES.forEach((f, i) => {
+      const path = "/app/" + f;
+      py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
+      py.FS.writeFile(path, codes[i]);
+    });
     py.FS.mkdirTree("/img");
     py.FS.mount(py.FS.filesystems.WORKERFS, { files: [file] }, "/img");
     self.sendStatus = (json) => postMessage({ type: "status", status: JSON.parse(json) });
