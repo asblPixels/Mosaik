@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-05 — Destruction certifiée (Mosaïk Pro)
+
+### Ajouté
+- **Destruction certifiée** (avec Mosaïk Pro) : assistant en 4 étapes dans la fenêtre Pro — identification du disque, purge logicielle confirmée par une phrase, destruction physique déclarée, certificat PDF numéroté (NIST SP 800-88, annexe G) à télécharger.
+
+### Interne
+- Test de fermeture de la fenêtre : diagnostic détaillé en cas d'échec (processus, journal, pile Python).
+
 ## [4.3.0] - 2026-12-04 — Plus robuste, code découpé, prêt pour Mosaïk Pro
 
 ### Ajouté

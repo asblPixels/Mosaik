@@ -12,6 +12,7 @@ async function proInit(){
   $("proTrial").addEventListener("click", () => proAct("/api/pro/trial"));
   $("proActivate").addEventListener("click", () => proAct("/api/pro/activate", {key: $("proKey").value.trim()}));
   $("proRelease").addEventListener("click", () => proAct("/api/pro/deactivate"));
+  $("proDest").addEventListener("click", destOpen);
   proRender();
 }
 
@@ -33,6 +34,7 @@ function proRender(){
   $("proMsg").textContent = pro.message || "";
   show("proTrial", pro.state === "aucun");
   show("proRelease", tier === "pro" || tier === "technicien");
+  show("proDest", !!tier);
   $("proBuy").href = /^https:\/\//.test(buy) ? buy : "#";
   show("proBuy", !tier && /^https:\/\//.test(buy));
   const ok = c => tier === "essai" || tier === "technicien" || (tier && tier === c.tier);
@@ -59,3 +61,88 @@ async function proWatch(){
 }
 
 proInit();
+
+/* Destruction certifiée (Pro) : 4 étapes guidées, données fournies par /api/pro/destruction/ecran. */
+const METHODES_PHYS = ["perçage", "broyage", "démagnétisation", "désintégration", "autre"];
+let dest = {etapes: [], i: 0, dossier: "", token: "", timer: 0};
+
+async function destOpen(){
+  try{ dest.etapes = (await api("/api/pro/destruction/ecran")).etapes; }catch(e){ return; }
+  Object.assign(dest, {i: 0, dossier: "", token: ""}); show("proTools", false); show("destBox", true); destStep();
+}
+
+function destVal(k){ const e = $("dest_" + k); return e ? e.value.trim() : ""; }
+function destNote(msg, kind){ alertBox("destNote", msg, kind || "warn"); }
+
+function destStep(){
+  const e = dest.etapes[dest.i];
+  const field = ([k, l, a]) => k === "emetteur" ? "" : `<label class="dest-f" data-tip="${esc(a)}"><span>${esc(l)}</span>` +
+    (k === "methode" ? `<select id="dest_methode" data-tip="${esc(a)}">${METHODES_PHYS.map(m => `<option>${m}</option>`).join("")}</select>`
+     : k === "method" ? `<select id="dest_method" data-tip="${esc(a)}"></select>` : `<input id="dest_${k}" data-tip="${esc(a)}" autocomplete="off" spellcheck="false">`) + `</label>`;
+  $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>${e.champs.map(field).join("")}
+    <div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts" id="destActs"></div>`;
+  const acts = {
+    identification: [["Lire le disque", destIdent]],
+    purge: [["Préparer", () => destPurge("plan")], ["Lancer l'effacement", () => destPurge("start")], ["Purge impossible", () => destPurge("ignorer")]],
+    physique: [["Enregistrer", destPhys]],
+    certificat: [["Émettre le certificat", destCert]],
+  }[e.id];
+  $("destActs").innerHTML = acts.map(([t], i) => `<button class="btn" data-i="${i}" data-tip="${esc(t)}">${esc(t)}</button>`).join("");
+  $("destActs").querySelectorAll("button").forEach(b => b.addEventListener("click", acts[+b.dataset.i][1]));
+}
+
+async function destPost(etape, body){
+  try{ return await api("/api/pro/destruction/" + etape, Object.assign({dossier: dest.dossier}, body)); }
+  catch(e){ destNote((e && e.erreur) || "Erreur inattendue."); return null; }
+}
+function destNext(){ dest.i++; destStep(); }
+
+async function destIdent(){
+  const r = await destPost("identification", {device: destVal("device"), inventaire: destVal("inventaire"), origine: destVal("origine"), photo: destVal("photo")});
+  if(!r) return;
+  dest.dossier = r.dossier; const d = r.identification;
+  destNext();
+  $("destInfo").textContent = `Disque : ${d.modele} · n° ${d.serie} · ${human(d.capacite)}${d.ssd ? " · SSD" : ""}`;
+}
+
+async function destPurge(action){
+  const body = {action};
+  if(action === "plan") body.method = destVal("method") || null;
+  if(action === "start"){ body.token = dest.token; body.confirm = destVal("confirm"); }
+  if(action === "ignorer") body.motif = destVal("motif");
+  const r = await destPost("purge", body);
+  if(!r) return;
+  if(action === "plan"){
+    dest.token = r.token || "";
+    const sel = $("dest_method"), cur = sel.value;
+    sel.innerHTML = (r.choices || []).map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
+    if(cur) sel.value = cur;
+    $("destInfo").textContent = [r.label, r.guarantee, ...(r.problems || []).map(p => "⚠ " + p),
+      r.confirm_phrase ? "Phrase à taper : " + r.confirm_phrase : "", r.zones ? `Zones cachées : HPA ${r.zones.hpa} · DCO ${r.zones.dco}` : ""].filter(Boolean).join("\n");
+    return;
+  }
+  if(r.purge){ clearInterval(dest.timer); destNext(); return; }
+  const p = r.progress;
+  $("destInfo").textContent = (r.message || r.state || "") + (p ? ` · ${p.pct || 0} %` : "");
+  clearInterval(dest.timer);
+  if(r.state === "effacement") dest.timer = setInterval(() => destPurge("status"), 2000);
+}
+
+async function destPhys(){
+  const r = await destPost("physique", {methode: destVal("methode"), precision: destVal("precision"), photo: destVal("photo"),
+    operateur: destVal("operateur"), temoin: destVal("temoin"), date: destVal("date") || undefined});
+  if(r) destNext();
+}
+
+async function destCert(){
+  const r = await destPost("certificat", {destination: destVal("destination")});
+  if(!r) return;
+  destNote("Certificat " + r.numero + " émis et inscrit au registre.", "ok");
+  $("destInfo").textContent = `N° ${r.numero}\nSHA-256 : ${r.sha256}\nFichier : ${r.pdf}`;
+  try{
+    const f = await api("/api/pro/destruction/pdf?numero=" + encodeURIComponent(r.numero));
+    const bin = Uint8Array.from(atob(f.pdf_base64), c => c.charCodeAt(0));
+    $("destActs").innerHTML = `<a class="btn" id="destPdf" data-tip="Enregistre le certificat PDF sur ce PC.">Télécharger le PDF</a>`;
+    $("destPdf").href = URL.createObjectURL(new Blob([bin], {type: "application/pdf"})); $("destPdf").download = f.nom;
+  }catch(e){}
+}
