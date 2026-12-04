@@ -71,9 +71,9 @@ jobs:
           $ui = Invoke-WebRequest -UseBasicParsing ("http://127.0.0.1:18765/" + $url.Query)
           if ($ui.Content -notmatch 'Choisir le disque' -or $ui.Content -notmatch 'id="tipbox"') { throw "Interface 4.0 absente de l'exécutable" }
           # style et scripts de l'interface embarqués (ui/)
-          foreach ($f in @("ui/mosaik.css", "ui/js/base.js", "ui/js/demarrage.js")) {
-            $s = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18765/$f"
-            if ($s.StatusCode -ne 200 -or $s.Content.Length -lt 50) { throw "$f absent de l'exécutable" }
+          foreach ($uf in @("ui/mosaik.css", "ui/js/base.js", "ui/js/demarrage.js")) {
+            $s = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18765/$uf"
+            if ($s.StatusCode -ne 200 -or $s.Content.Length -lt 50) { throw "$uf absent de l'exécutable" }
           }
           $o = Invoke-RestMethod ("http://127.0.0.1:18765/api/outils" + $url.Query)
           if (@($o.categories).Count -ne 6) { throw "Boîte à outils : catégories inattendues" }
