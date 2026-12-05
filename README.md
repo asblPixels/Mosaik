@@ -2,14 +2,14 @@
 
 <img src="assets/mosaik-256.png" width="160" alt="Mosaïk logo">
 
-# Mosaïk 8
+# Mosaïk 9
 
 **Find, recover and permanently erase. Free, open source, no subscription.**
 
 Windows (.exe) and Linux · [🇫🇷 Français](README.fr.md)
 
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-8.0.1-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-9.0.0-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
 ### [⬇ Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe) · [🐧 Linux (.tar.gz)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz) · [🌐 Online version](https://asblpixels.github.io/Mosaik/)
@@ -36,7 +36,7 @@ Mosaïk recovers photos, documents, music and videos lost from a disk, USB stick
 
 | Need | What Mosaïk does |
 |---|---|
-| **Deleted files** | Built-in engine: NTFS, FAT12/16/32, exFAT, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, UDF, ISO 9660, iPod. ext2/3/4 and APFS through The Sleuth Kit, **bundled in the exe**. 30+ file systems recognised (ReFS, ZFS, LVM, LUKS…). |
+| **Deleted files** | Built-in engine: NTFS, FAT12/16/32, exFAT, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS, UDF, ISO 9660, iPod, no external tool. 30+ file systems recognised (ReFS, ZFS, LVM, LUKS…). |
 | **Phones and tablets** | Read-only copy of the files an Android or iPhone/iPad exposes (not raw memory or deleted files). |
 | **Formatted disk or lost partition** | Signature search for 40+ formats (RAW photos, Office, Outlook mail, 7-Zip/RAR…). **Re-assembles** fragmented PNG, JPEG, Office/ZIP and GZIP and checks the result (CRC). Also finds the **NTFS MFT** without a boot sector. |
 | **Clicking or slow drive** | "Image first": healthy areas, then damaged ones, exact resume after a power cut, `.img` or `.img.gz`, SHA-256/MD5 hashes, sector map (ddrescue format). Settings: reverse reading, retries, block size, time limit. |

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.0] - 2026-12-05 — Moteur 100 % intégré
+
+### Ajouté
+- **ext2/ext3/ext4 intégré** : noms, dossiers et dates, et fichiers supprimés retrouvés, y compris sur ext4 grâce aux copies d'inodes restées dans le journal.
+- **APFS intégré** : volumes, instantanés, fichiers compressés zlib/LZVN, fichiers supprimés retrouvés dans les anciens checkpoints ; volumes chiffrés signalés.
+- **Animation d'ouverture** : les secteurs abîmés viennent se ranger en mosaïque (une fois par session, un clic la passe, rien si « réduire les animations »).
+
+### Corrigé
+- **Installeur** : Mosaïk se lance correctement en fin d'installation (demande d'élévation).
+
+### Limites connues
+- ext4 et APFS testés sur images synthétiques et images mke2fs, pas encore sur de vrais disques.
+
 ## [8.0.1] - 2026-12-05
 
 ### Corrigé
