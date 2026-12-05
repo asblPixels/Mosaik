@@ -1,0 +1,60 @@
+name: Banc d'essai (disques virtuels)
+
+# Valide sur de vrais périphériques loop (fichiers creux) ce que les tests unitaires ne peuvent pas
+# prouver : clonage, découpage, formatage, RAID 0/1/5 (mdadm), LUKS, effacement certifié, récupération
+# de fichiers supprimés. Jamais lancé par une pull request : ne bloque donc aucune fusion.
+# Les écritures ne touchent que des loop créées par le banc (garde-fous : tests_bench/outils_bench.py).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"          # chaque lundi, 04 h 17 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Outils système
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mdadm cryptsetup dosfstools exfatprogs ntfs-3g e2fsprogs sleuthkit fdisk util-linux
+          sudo apt-get install -y -q "linux-modules-extra-$(uname -r)" || echo "modules supplémentaires indisponibles"
+          for m in loop md_mod raid0 raid1 raid456 dm_mod dm_crypt vfat exfat ntfs3 fuse; do
+            sudo modprobe "$m" 2>/dev/null && echo "module $m chargé" || echo "module $m absent (scénarios concernés ignorés)"
+          done
+      - name: Dépendances Python
+        run: python -m pip install pytest pillow
+      - name: Syntaxe
+        run: python -m compileall -q tests_bench
+      - name: Banc d'essai (root, loop)
+        env:
+          MOSAIK_BENCH: "1"
+        run: |
+          sudo -E env "PATH=$PATH" MOSAIK_BENCH_JSON="$PWD/bench-resultats.json" \
+            python -m pytest tests_bench -v -rs --tb=short -p no:cacheprovider
+      - name: Résumé du job
+        if: always()
+        run: python -I tests_bench/resume.py bench-resultats.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Nettoyage (loop, RAID et volumes chiffrés restants)
+        if: always()
+        run: |
+          for m in $(ls /dev/mapper 2>/dev/null | grep -E '^(mosaik|bench)_' || true); do sudo cryptsetup close "$m" || true; done
+          for l in $(losetup -a | grep mosaik-bench | cut -d: -f1); do sudo losetup -d "$l" || true; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-resultats
+          path: bench-resultats.json
+          if-no-files-found: ignore
