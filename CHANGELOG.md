@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.0.1] - 2026-12-05
+
+### Corrigé
+- **The Sleuth Kit retiré** de l'exe et plus jamais lancé d'office : `fls.exe` bloquait la récupération sous Windows. Le moteur intégré (NTFS, FAT, exFAT, XFS, Btrfs, F2FS, JFS, HFS/HFS+, MFS, UDF, ISO) fait le travail ; ext2/3/4 et APFS passent par la recherche par signatures (sans noms). Réactivable pour les experts avec `MOSAIK_TSK=1`.
+
 ## [8.0.0] - 2026-12-05 — Tous les supports, toutes les langues
 
 ### Ajouté

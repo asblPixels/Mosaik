@@ -9,12 +9,9 @@ import re
 import shutil
 import subprocess
 
-from .config import HERE, WINDOWS
+from .config import WINDOWS
 
 # The Sleuth Kit livré dans Mosaik.exe (Windows) : utilisé en priorité, sans installation.
-TSK_BUNDLED = os.path.join(HERE, "tsk", "bin")
-if os.path.isdir(TSK_BUNDLED):
-    os.environ["PATH"] = TSK_BUNDLED + os.pathsep + os.environ.get("PATH", "")
 
 
 CONTAINER_EXT = (".e01", ".ex01", ".s01", ".l01", ".vhd", ".vhdx", ".vmdk", ".aff", ".afd", ".afm")
@@ -25,6 +22,10 @@ def tsk_tools():
 
 
 def tsk_available():
+    # The Sleuth Kit n'est plus utilisé d'office (fls.exe bloquait la récupération sous Windows) :
+    # seulement si l'utilisateur le demande avec MOSAIK_TSK=1. Le moteur intégré fait le travail.
+    if os.environ.get("MOSAIK_TSK") != "1":
+        return False
     t = tsk_tools()
     return all(t[x] for x in ("mmls", "fsstat", "fls", "icat"))
 
