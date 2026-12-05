@@ -246,13 +246,13 @@ def test_native_recover_moteur_integre(tmp_path):
     out = tmp_path / "res"
     out.mkdir()
     job = Job()
-    n = recuperation.native_recover(str(img), str(out), job, set(), include_live=False, only=("Btrfs",))
+    n = recuperation.native_recover(str(img), str(out), job, set(), include_live=False, kinds=("Btrfs",))
     assert n == 4 and job.counts.get("Noms d'origine") == 4
     assert not (out / "partitions.txt").exists()          # mode complément : ne touche pas au rapport de partitions
     (tmp_path / "res2").mkdir()
     n2 = recuperation.native_recover(str(img), str(tmp_path / "res2"), Job(), set(), include_live=True)
     assert n2 >= 4 + 7
-    assert recuperation.native_recover(str(img), str(out), Job(), set(), only=("NTFS",)) == 0
+    assert recuperation.native_recover(str(img), str(out), Job(), set(), kinds=("NTFS",)) == 0
 
 
 def test_universal_extrait_btrfs(tmp_path):
