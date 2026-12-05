@@ -130,7 +130,7 @@ $("map").onmousemove = e => {
 };
 $("map").onmouseleave = () => Tip.hide();
 $("stop").onclick = () => api("/api/stop", {});
-$("again").onclick = () => { go("home"); setStep(source ? 2 : 1); loadDevices(); };
+$("again").onclick = () => { go("home"); setStep(2); loadDevices(); };
 $("toReport").onclick = () => go("report");
 function colorLog(lines){
   return lines.map(l => { const m = String(l).match(/\[(OK|FIX|DUP|WARN|ERR|INFO)\s*\]/); return '<span class="' + (m ? m[1] : "") + '">' + esc(l) + "</span>"; }).join("\n");

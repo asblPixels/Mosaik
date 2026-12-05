@@ -339,3 +339,13 @@ body{font-size:14px;letter-spacing:-.005em}
 .panel,.card,html[data-theme="dark"] .panel,html[data-theme="dark"] .card{background:var(--panel);border:0;border-radius:18px;box-shadow:var(--sh2)}
 .btn{border-radius:10px}
 .modal .box{border-radius:20px}
+
+/* Boîte à outils de l'accueil : catégories et tuiles compactes */
+h3.tbx{font:600 13px var(--ui);color:var(--fg2);letter-spacing:.01em;margin:26px 2px 10px}
+h3.tbx:first-child{margin-top:4px}
+#tools .tools{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+#tools .tool{padding:18px;border:0;border-radius:16px;box-shadow:var(--sh2)}
+#tools .tool:hover{transform:translateY(-2px);box-shadow:var(--sh3)}
+#tools .tool .ti{width:40px;height:40px;border-radius:11px}
+#tools .tool b{font-size:15px}
+#tools{display:block}
