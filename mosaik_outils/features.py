@@ -4,6 +4,7 @@ FEATURES = [
     ("ultra_turbo", "Moteur Ultra Turbo (image disque : compression et empreintes sur tous les cœurs)", "Récupération", "pro"),
     ("dechiffrement", "Déverrouillage et déchiffrement (BitLocker, LUKS, VeraCrypt)", "Récupération", "pro"),
     ("raid_nas", "RAID et NAS", "Récupération", "pro"),
+    ("telephones", "Copier depuis un téléphone ou une tablette", "Récupération", "pro"),
     ("clonage", "Clonage de disque", "Disques", "pro"),
     ("partitions", "Découpage et formatage", "Disques", "pro"),
     ("surveillance", "Surveillance CPU, RAM et température", "Système", "pro"),
@@ -13,7 +14,7 @@ FEATURES = [
 ]
 
 # Fonctions déjà livrées (les autres s'affichent « Bientôt »).
-PRETS = {"certificat_logo", "clonage", "dechiffrement", "destruction", "outils", "partitions", "raid_nas", "surveillance", "ultra_turbo"}
+PRETS = {"certificat_logo", "clonage", "dechiffrement", "destruction", "outils", "partitions", "raid_nas", "surveillance", "telephones", "ultra_turbo"}
 
 _TIER = {f[0]: f[3] for f in FEATURES}
 
