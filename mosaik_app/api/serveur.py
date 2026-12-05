@@ -14,7 +14,7 @@ from .routes import find
 # Les contrôleurs s'enregistrent dans la table des routes à l'import.
 from . import recuperation, image, partitions, sante, effacement, rapport, tri, systeme, hexa
 
-CONTROLEURS = (recuperation, image, partitions, sante, effacement, rapport, tri, systeme)
+CONTROLEURS = (recuperation, image, partitions, sante, effacement, rapport, tri, systeme, hexa)
 
 
 class Handler(BaseHTTPRequestHandler):
