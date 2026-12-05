@@ -5,7 +5,7 @@ import os
 import sys
 
 
-VERSION = "7.0.1"
+VERSION = "8.0.0"
 APP = "Mosaïk"
 # Dossier des ressources (ui.html, ui/, assets/) : racine du dépôt, ou dossier de l'exe PyInstaller
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
