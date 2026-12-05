@@ -170,6 +170,51 @@ def ask_quit_while_busy():
     return True
 
 
+WEBVIEW2_GUID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+WEBVIEW2_URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"     # installateur officiel « Evergreen »
+
+
+def webview2_installed():
+    import winreg
+    for root, base in ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients"),
+                       (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\EdgeUpdate\Clients"),
+                       (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\EdgeUpdate\Clients")):
+        try:
+            with winreg.OpenKey(root, base + "\\" + WEBVIEW2_GUID) as k:
+                if winreg.QueryValueEx(k, "pv")[0] not in ("", "0.0.0.0"):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def ensure_webview2():
+    """Windows sans WebView2 (fréquent sur Windows 10) : l'installe depuis Microsoft, une seule fois,
+    après vérification de la signature Microsoft. Sans réseau : repli sur le navigateur."""
+    if webview2_installed():
+        return True
+    import subprocess
+    import tempfile
+    import urllib.request
+    print("WebView2 absent : installation du composant Microsoft pour la fenêtre de Mosaïk…", flush=True)
+    try:
+        path = os.path.join(tempfile.mkdtemp(prefix="mosaik-"), "MicrosoftEdgeWebview2Setup.exe")
+        with urllib.request.urlopen(WEBVIEW2_URL, timeout=60) as r, open(path, "wb") as f:
+            f.write(r.read(20 * 1024 * 1024))
+        ps = ("$s = Get-AuthenticodeSignature -LiteralPath $env:MOSAIK_SETUP; "
+              "if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'O=Microsoft Corporation') { 'ok' }")
+        chk = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True,
+                             timeout=60, env=dict(os.environ, MOSAIK_SETUP=path), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if chk.stdout.strip() != "ok":
+            print("WebView2 : signature Microsoft non valide, installation annulée.", flush=True)
+            return False
+        subprocess.run([path, "/silent", "/install"], timeout=600)
+    except Exception as e:
+        print("WebView2 : installation impossible (%s)." % e, flush=True)
+        return False
+    return webview2_installed()
+
+
 def run_window(url):
     """Ouvre Mosaïk dans sa propre fenêtre d'application (moteur Edge WebView2 sous Windows).
     Bloque jusqu'à la fermeture. Renvoie False si c'est impossible (on passera alors par le navigateur)."""
@@ -180,6 +225,9 @@ def run_window(url):
         faulthandler.enable(file=sys.stdout, all_threads=True)
         import logging
         logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="[fenetre] %(name)s %(levelname)s %(message)s")
+        if WINDOWS and not ensure_webview2():
+            print("WebView2 absent : ouverture dans le navigateur.", flush=True)
+            return False
         import webview
         if WINDOWS:
             from webview.platforms import winforms

@@ -1,14 +1,26 @@
-/* Mosaïk — Pro (facultatif) : licence, outils Pro et mini-moniteur CPU / RAM / température.
-   En version Basic, /api/pro/status n'existe pas : rien de tout cela ne s'affiche. */
+/* Mosaïk — Pro : licence, outils Pro et mini-moniteur CPU / RAM / température.
+   Le menu « Mosaïk Pro » est toujours visible ; en version Basic il présente les outils Pro. */
 let pro = null, proTimer = 0;
+const PRO_LISTE = ["Moteur Ultra Turbo (image disque sur tous les cœurs)", "Déverrouillage BitLocker, LUKS et VeraCrypt (clé connue)",
+  "Destruction certifiée NIST SP 800-88 avec certificat PDF", "Surveillance CPU, RAM et température, pause automatique",
+  "RAID et NAS (bientôt)", "Clonage de disque à disque (bientôt)"];
 
 async function proInit(){
-  if(WEB) return;
-  try{ pro = await api("/api/pro/status"); }catch(e){ return; }
+  const open = () => { $("proModal").classList.add("show"); $("proClose").focus(); };
   const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; show("destBox", false); show("proTools", true); };  // efface aussi une clé saisie
-  $("proBadge").addEventListener("click", () => { $("proModal").classList.add("show"); $("proClose").focus(); });
+  $("navPro").addEventListener("click", open);
+  $("proBadge").addEventListener("click", open);
   $("proClose").addEventListener("click", close);
   document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
+  try{ if(WEB) throw 0; pro = await api("/api/pro/status"); }catch(e){
+    // Version Basic : présentation des outils Pro, sans licence ni clé.
+    $("proMsg").textContent = "Vous utilisez Mosaïk Basic, gratuit et complet. Ces outils avancés sont dans Mosaïk Pro (MosaikPro.exe), avec 15 jours d'essai gratuit :";
+    $("proTools").innerHTML = PRO_LISTE.map(t => `<li><span>${esc(t)}</span><span class="badge">Pro</span></li>`).join("");
+    show(document.querySelector("#proModal .pro-key"), false);
+    $("proNote").innerHTML = 'Mosaïk Pro : <a href="mailto:info@asblpixels.be" data-tip="Écrire à Pixel\x27s ASBL pour obtenir Mosaïk Pro.">info@asblpixels.be</a> — Pixel\'s ASBL.';
+    $("proNote").className = "alert ok show";
+    return;
+  }
   $("proTrial").addEventListener("click", () => proAct("/api/pro/trial"));
   $("proActivate").addEventListener("click", () => proAct("/api/pro/activate", {key: $("proKey").value.trim()}));
   $("proRelease").addEventListener("click", () => proAct("/api/pro/deactivate"));
