@@ -1059,6 +1059,9 @@ def open_volume(reader, offset=0, issues=None, why=None):
         from turbo import fs_jfs
         if fs_jfs.probe(reader, offset):
             return fs_jfs.JfsVolume(reader, offset, issues)
+        from turbo import fs_apfs
+        if fs_apfs.probe(reader, offset):
+            return fs_apfs.ApfsVolume(reader, offset, issues)
     except (ValueError, struct.error, IndexError, OverflowError) as e:
         if why is not None:
             why.append(str(e) or e.__class__.__name__)

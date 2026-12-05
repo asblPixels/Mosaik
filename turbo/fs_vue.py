@@ -57,6 +57,8 @@ class VolumeEntrees:
             return b""
         if e.get("data") is not None:
             return e["data"][offset:fin]
+        if e.get("stream") is not None:      # contenu décodé à la volée (fichiers compressés)
+            return b"".join(e["stream"]())[offset:fin]
         out, pos = bytearray(), 0
         for off, ln in e.get("runs") or []:
             a, b = max(pos, offset), min(pos + ln, fin)

@@ -155,7 +155,7 @@ def run_scan(cfg, job):
                     except (OSError, ValueError) as exc:
                         job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
