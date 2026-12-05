@@ -1035,6 +1035,9 @@ def open_volume(reader, offset=0, issues=None, why=None):
         if len(b) >= 512 and b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
                 b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
             return FatVolume(reader, offset, issues)
+        from turbo import fs_f2fs                     # import tardif : fs_f2fs importe ce module
+        if fs_f2fs.probe(reader, offset):
+            return fs_f2fs.F2fsVolume(reader, offset, issues)
     except (ValueError, struct.error, IndexError, OverflowError) as e:
         if why is not None:
             why.append(str(e) or e.__class__.__name__)
