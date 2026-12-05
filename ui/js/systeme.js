@@ -2,7 +2,7 @@
 /* ═══════════ Version en ligne ═══════════ */
 function setupWeb(){
   document.body.classList.add("web");
-  ["devs","imgRow","quit","navTurbo","navSanit","navReport","navToolsLbl"].forEach(id => show(id, false));
+  ["devs","imgRow","quit","navTurbo","navSanit","navReport","navHisto","navToolsLbl"].forEach(id => show(id, false));
   show("webPick", true);
   $("s1title").textContent = t("js.web.s1title");
   $("s1lead").innerHTML = t("js.web.s1lead");

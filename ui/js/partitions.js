@@ -13,7 +13,7 @@ $("pScan").onclick = async () => {
   try{ await api("/api/partitions/scan", {source, deep:pDeep}); startRun(); }catch(e){ alertBox("pErr", errMsg(e)); }
 };
 function partsHTML(a, cands){
-  const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");
+  const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}${p.fs_message ? `<div class="small muted">${esc(p.fs_message)}</div>` : ""}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");
   let h = `<div class="row" style="margin-bottom:10px"><b>${esc(t("js.parts.table", {s: a.scheme}))}</b><span class="badge ${a.problems.length ? "bad" : "ok"}">${esc(a.problems.length ? t("js.parts.problems", {n: a.problems.length}) : t("js.parts.noproblem"))}</span>${a.gpt_backup ? '<span class="badge info">' + esc(t("js.parts.gptbackup")) + '</span>' : ""}</div>`;
   if(rows) h += `<table class="t"><tr><th>#</th><th>${esc(t("js.parts.type"))}</th><th>${esc(t("js.parts.fs"))}</th><th class="n">${esc(t("js.parts.start"))}</th><th class="n">${esc(t("js.parts.size"))}</th></tr>${rows}</table>`;
   h += a.problems.map(x => `<div class="alert warn show">${esc(x)}</div>`).join("") + a.notes.map(x => `<div class="alert info show">${esc(x)}</div>`).join("");

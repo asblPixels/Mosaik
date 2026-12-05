@@ -30,6 +30,7 @@ const EXTRA = [
   {k:"x-unlock", cat:"sauver", icon:"disk", name:"js.x.unlock.name", desc:"js.x.unlock.desc", tip:"js.x.unlock.tip", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
   {k:"x-clone", cat:"copier", icon:"copy", name:"js.x.clone.name", desc:"js.x.clone.desc", tip:"js.x.clone.tip", run:() => proOpenTool(() => outilOpen("clonage"))},
   {k:"x-parts", cat:"copier", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
+  {k:"x-tel", cat:"sauver", icon:"usb", name:"js.x.tel.name", desc:"js.x.tel.desc", tip:"js.x.tel.tip", run:() => proOpenTool(() => outilOpen("telephones"))},
   {k:"x-raid", cat:"sauver", icon:"disk", name:"js.x.raid.name", desc:"js.x.raid.desc", tip:"js.x.raid.tip", run:() => proOpenTool(() => outilOpen("raid_nas"))},
   {k:"x-outils", cat:"surveiller", icon:"refresh", name:"js.x.outils.name", desc:"js.x.outils.desc", tip:"js.x.outils.tip", run:() => proOpenTool(() => outilOpen("outils"))},
   {k:"x-atelier", cat:"effacer", icon:"report", name:"js.x.atelier.name", desc:"js.x.atelier.desc", tip:"js.x.atelier.tip", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
@@ -76,8 +77,9 @@ async function loadDevices(){
     const title = isPart ? (d.label || d.name) : (d.model || d.name);
     const sub = [d.path, human(d.size), d.fs, isPart ? t("js.dev.partition") : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
     const warn = d.mount ? `<div class="w">⚠ ${esc(t("js.dev.inuse", {m: d.mount}))}${d.mount === "/" ? " " + esc(t("js.dev.system")) : ""}</div>` : "";
-    const tip = t(isPart ? "js.dev.tip_part" : "js.dev.tip_disk", {n: title, s: human(d.size)}) + (d.mount ? " " + t("js.dev.tip_used") : "");
-    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${warn}</span></button>`;
+    const fsm = d.fs_message ? `<div class="fsmsg">${esc(d.fs_message)}</div>` : "";
+    const tip = t(isPart ? "js.dev.tip_part" : "js.dev.tip_disk", {n: title, s: human(d.size), f: d.fs_message ? d.fs_message + ". " : ""}) + (d.mount ? " " + t("js.dev.tip_used") : "");
+    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${fsm}${warn}</span></button>`;
   }).join("");
 }
 $("devs").onclick = e => {

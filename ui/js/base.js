@@ -93,11 +93,11 @@ $("themeBtn").onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3];
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme)); }catch(e){}
 
 /* ═══════════ Navigation ═══════════ */
-const PAGES = ["home","expert","run","turbo","sanit","report","about"];
+const PAGES = ["home","expert","run","turbo","sanit","report","histo","about"];
 function go(p){
   PAGES.forEach(x => show("p-" + x, x === p));
   document.querySelectorAll("#nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === p));
-  if(p === "turbo") tPoll(); if(p === "sanit") sLoad(); if(p === "report") rPrep();
+  if(p === "turbo") tPoll(); if(p === "sanit") sLoad(); if(p === "report") rPrep(); if(p === "histo") hLoad();
   const nb = document.querySelector(`#nav button[data-p="${p}"]`); if(nb) $("crumb").textContent = nb.textContent.trim();
   Tip.hide(); scrollTo(0, 0);
 }

@@ -16,11 +16,12 @@ function proPane(){ $("proModal").classList.add("show"); $("proClose").focus(); 
 async function proWatch(){
   let s;
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
-  const n = v => v == null ? "–" : Math.round(v), m = $("proMon");
-  m.className = "kpi promon " + (s.niveau || "ok");
-  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · <span data-tip="${esc(t("js.mon.cpu.tip"))}">${esc(t("js.mon.cpu"))}</span> <b>${n(s.temp_cpu)} °C</b> · ${esc(t("js.mon.disk"))} <b>${n(s.temp_disque)} °C</b>`
-    + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
-  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + t("js.mon.tip"));
+  const n = v => v == null ? "–" : Math.round(v), m = $("proMon"), niv = s.niveau || "ok";
+  const vit = t(s.en_pause ? "js.mon.pause" : niv === "critique" ? "js.mon.crit" : niv === "avertissement" ? "js.mon.warn" : "js.mon.full");
+  m.className = "kpi promon " + niv;
+  m.innerHTML = `<i class="dot"></i><b class="t-${niv}">${esc(vit)}</b> · CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b>`
+    + ` · ${esc(t("js.mon.cpu"))} <b class="t-${s.niv_cpu || "ok"}">${n(s.temp_cpu)} °C</b> · ${esc(t("js.mon.disk"))} <b class="t-${s.niv_disque || "ok"}">${n(s.temp_disque)} °C</b>`;
+  m.setAttribute("data-tip", (s.message || "") + " " + t("js.mon.legend"));
   show(m, true);
 }
 

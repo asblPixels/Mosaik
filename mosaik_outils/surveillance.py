@@ -7,6 +7,7 @@ import ctypes
 import glob
 import json
 import os
+import sys
 import threading
 import time
 import urllib.request
@@ -15,9 +16,17 @@ WINDOWS = os.name == "nt"
 PROC = "/proc"
 SYS = "/sys/class"
 LHM_URL = "http://127.0.0.1:8085/data.json"
+# LibreHardwareMonitorLib (MPL-2.0) embarquée dans l'exe : dossier lhm/ (voir release.yml)
+LHM_DIR = os.path.join(getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lhm")
+LHM_PERIODE = 10.0
+SRC_LHM_INTEGREE = "LibreHardwareMonitor (intégré)"
 PERIODE = 2.0
 # (avertissement, critique) en °C ; réglables par config.json : {"seuils_temperature": {"hdd": [50, 55]}}
-SEUILS = {"hdd": (50, 55), "ssd": (70, 75), "nvme": (70, 75), "cpu": (90, 95)}
+SEUILS = {"hdd": (50, 55), "ssd": (70, 75), "nvme": (70, 75), "cpu": (80, 90)}
+# Vitesse de lecture par niveau : vert = pleine vitesse, orange = 75 %, rouge = bridée (CPU, RAM et disque soulagés).
+VITESSE = {"ok": 1.0, "avertissement": 0.75, "critique": 0.4}
+RANG = ("ok", "avertissement", "critique")
+PAUSE_MARGE = 5     # au-delà du seuil critique + 5 °C, la tâche se met en pause
 HYSTERESIS = 5
 
 
@@ -124,7 +133,7 @@ PS_TEMP = (
     " $d=@(); try { Get-PhysicalDisk | % { $t = ($_ | Get-StorageReliabilityCounter -EA SilentlyContinue).Temperature;"
     " if ($t) { $d += @{t=[double]$t; m=[string]$_.MediaType; b=[string]$_.BusType} } } } catch {};"
     " @{cpu=@($c); disques=@($d)} | ConvertTo-Json -Compress -Depth 3")
-_WIN = {"at": 0.0, "busy": False, "cpu": (None, None), "disque": (None, None)}
+_WIN = {"at": 0.0, "busy": False, "http": None, "win": (None, None), "disque": (None, None)}
 
 
 def parse_ps_temp(text):
@@ -140,11 +149,83 @@ def parse_ps_temp(text):
     return ((round(max(cpu), 1), "Windows") if cpu else (None, None)), best
 
 
+# Lecture directe des capteurs par la DLL embarquée, sans fenêtre : un relevé toutes les 10 s.
+# Le dossier est passé par l'environnement (jamais interpolé dans le script).
+PS_LHM = (
+    "$ErrorActionPreference='Stop'; try { $d=$env:MOSAIK_LHM_DIR;"
+    " Get-ChildItem -LiteralPath $d -Filter *.dll | % { try { [void][Reflection.Assembly]::LoadFrom($_.FullName) } catch {} };"
+    " Add-Type -Path (Join-Path $d 'LibreHardwareMonitorLib.dll');"
+    " $c=New-Object LibreHardwareMonitor.Hardware.Computer; $c.IsCpuEnabled=$true; $c.Open(); $o=@();"
+    " foreach ($h in $c.Hardware) { $h.Update(); foreach ($s in $h.Sensors) {"
+    " if ($s.SensorType -eq 'Temperature' -and $s.Value -ne $null) { $o += @{n=[string]$s.Name; v=[double]$s.Value} } } };"
+    " $c.Close(); @{lhm=@($o)} | ConvertTo-Json -Compress -Depth 3 } catch { '{}' }")
+_LHM = {"at": 0.0, "busy": False, "cpu": None, "echecs": 0}
+
+
+def parse_lhm_ps(text):
+    """Sortie de PS_LHM -> °C CPU : « CPU Package », sinon max des « CPU Core », sinon max des capteurs valides."""
+    try:
+        d = json.loads(text or "{}") or {}
+        items = d.get("lhm") or []
+        if isinstance(items, dict):
+            items = [items]
+        pkg, cores, autres = [], [], []
+        for x in items:
+            if not isinstance(x, dict):
+                continue
+            v, n = x.get("v"), str(x.get("n", "")).strip().lower()
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 < v < 130:
+                continue
+            (pkg if n == "cpu package" else cores if n.startswith("cpu core") else autres).append(float(v))
+        best = pkg or cores or autres
+        return round(max(best), 1) if best else None
+    except Exception:
+        return None
+
+
+def choisir_temp_cpu(integre, http, windows):
+    """Ordre des sources : DLL intégrée, serveur LibreHardwareMonitor externe, zones thermiques Windows."""
+    if integre is not None:
+        return integre, SRC_LHM_INTEGREE
+    if http is not None:
+        return http, "LibreHardwareMonitor"
+    return windows if windows and windows[0] is not None else (None, None)
+
+
+def _lhm_refresh(dossier=None):
+    dossier = dossier or LHM_DIR
+    val = None
+    try:
+        import subprocess
+        env = dict(os.environ, MOSAIK_LHM_DIR=dossier)
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_LHM],
+                           capture_output=True, text=True, timeout=20, env=env,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        val = parse_lhm_ps(r.stdout.strip())
+    except Exception:
+        val = None
+    _LHM.update(cpu=val, at=time.time(), busy=False, echecs=0 if val is not None else _LHM["echecs"] + 1)
+
+
+def _lhm_integre():
+    """Dernier relevé de la DLL embarquée (None si absente ou en échec), rafraîchi en arrière-plan."""
+    try:
+        if not os.path.isfile(os.path.join(LHM_DIR, "LibreHardwareMonitorLib.dll")):
+            return None
+        attente = LHM_PERIODE if _LHM["echecs"] < 3 else 120.0   # on espace les essais si ça ne marche pas
+        if not _LHM["busy"] and time.time() - _LHM["at"] > attente:
+            _LHM["busy"] = True
+            threading.Thread(target=_lhm_refresh, daemon=True).start()
+        return _LHM["cpu"]
+    except Exception:
+        return None
+
+
 def _win_refresh():
     try:
         with urllib.request.urlopen(LHM_URL, timeout=0.5) as r:
             t = parse_lhm(json.loads(r.read().decode("utf-8")))
-        lhm = (t, "LibreHardwareMonitor") if t is not None else None
+        lhm = t
     except Exception:
         lhm = None
     try:
@@ -155,15 +236,15 @@ def _win_refresh():
         cpu, disque = parse_ps_temp(r.stdout.strip())
     except Exception:
         cpu, disque = (None, None), (None, None)
-    _WIN.update(cpu=lhm or cpu, disque=disque, at=time.time(), busy=False)
+    _WIN.update(http=lhm, win=cpu, disque=disque, at=time.time(), busy=False)
 
 
 def _temps_windows():
-    """Dernier relevé (rafraîchi en arrière-plan toutes les 30 s)."""
+    """Meilleure source disponible (DLL intégrée, 10 s ; autres sources rafraîchies toutes les 30 s)."""
     if not _WIN["busy"] and time.time() - _WIN["at"] > 30:
         _WIN["busy"] = True
         threading.Thread(target=_win_refresh, daemon=True).start()
-    return _WIN["cpu"]
+    return choisir_temp_cpu(_lhm_integre(), _WIN["http"], _WIN["win"])
 
 
 # --- Disque en cours d'analyse (réutilise turbo.health de Basic) -----------
@@ -264,29 +345,43 @@ class Surveillance:
                 "temp_disque": td, "type_disque": kind}
 
     def evaluer(self, r):
-        """Ajoute niveau, message et pilote pause / reprise (hystérésis)."""
+        """Niveau (avec hystérésis), vitesse de lecture et pause de sécurité."""
         temps = [(r.get("temp_cpu"), "cpu"), (r.get("temp_disque"), r.get("type_disque") or "hdd")]
-        niv = [niveau(t, k, self.seuils) for t, k in temps]
-        n = "critique" if "critique" in niv else ("avertissement" if "avertissement" in niv else "ok")
+        brut = max(RANG.index(niveau(t, k, self.seuils)) for t, k in temps)
+        # On ne redescend d'un niveau qu'une fois refroidi de HYSTERESIS °C sous le seuil.
+        bas = max(RANG.index(niveau(None if t is None else t + HYSTERESIS, k, self.seuils)) for t, k in temps)
+        rang = getattr(self, "rang", 0)
+        self.rang = rang = brut if brut >= rang else max(brut, min(rang, bas))
+        n = RANG[rang]
+        vitesse = VITESSE[n]
+        if callable(getattr(self.app, "set_speed", None)):
+            try:
+                self.app.set_speed(vitesse)
+            except Exception:
+                pass
         hook = all(callable(getattr(self.app, m, None)) for m in ("pause_job", "resume_job"))
-        if n == "critique" and not self.en_pause and hook:
+        brulant = any(t is not None and t >= self.seuils[k][1] + PAUSE_MARGE for t, k in temps)
+        if brulant and not self.en_pause and hook:
             try:
                 self.app.pause_job()
                 self.en_pause = True
             except Exception:
                 pass
-        elif self.en_pause and all(t is None or t < self.seuils[k][0] - HYSTERESIS for t, k in temps):
+        elif self.en_pause and all(t is None or t < self.seuils[k][1] for t, k in temps):
             try:
                 self.app.resume_job()
                 self.en_pause = False
             except Exception:
                 pass
-        msg = {"ok": "Températures normales.",
-               "avertissement": "Température élevée : ventilez le PC et le disque.",
-               "critique": "Température critique ! " + (
-                   "Tâche en pause jusqu'au refroidissement." if self.en_pause
-                   else "Arrêtez la tâche en cours et laissez refroidir.")}[n]
-        r.update(niveau=n, message=msg, en_pause=self.en_pause, pause_auto=hook,
+        msg = {"ok": "Pleine vitesse : températures normales.",
+               "avertissement": "Chauffe : vitesse réduite à 75 % pour laisser refroidir.",
+               "critique": "Surchauffe : vitesse bridée à 40 % (processeur, mémoire et disque soulagés)." if hook
+               else "Température critique ! Arrêtez la tâche en cours et laissez refroidir."}[n]
+        if self.en_pause:
+            msg = "Surchauffe forte : tâche en pause jusqu'au refroidissement."
+        r.update(niveau=n, message=msg, en_pause=self.en_pause, pause_auto=hook, vitesse=0 if self.en_pause else vitesse,
+                 niv_cpu=niveau(r.get("temp_cpu"), "cpu", self.seuils),
+                 niv_disque=niveau(r.get("temp_disque"), r.get("type_disque") or "hdd", self.seuils),
                  seuils={k: list(v) for k, v in self.seuils.items()})
         return r
 

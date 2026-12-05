@@ -137,6 +137,7 @@ html[data-theme="dark"] .stepper button.on .n{color:#04221C}
 .dev b{display:block;font-size:14px}
 .dev small{display:block;color:var(--fg2);font-size:12.5px;word-break:break-all}
 .dev .w{color:var(--warn);font-size:12px;font-weight:600;margin-top:4px}
+.dev .fsmsg{color:var(--fg2);font-size:12px;margin-top:3px}
 .dev > span:last-child{min-width:0;overflow-wrap:anywhere} .dev ul.w{margin:2px 0 0;padding-left:16px;font-weight:500}
 .dev.blocked{opacity:.7}
 .drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px;border:2px dashed var(--line2);border-radius:16px;background:var(--panel2);text-align:center;cursor:pointer;width:100%}
@@ -407,3 +408,7 @@ pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
 .side .lang:hover{background:rgba(127,127,127,.2)}
 .side .lang option{color:#111;background:#fff}
 @media (max-width:900px){.side .lang{margin:0}}
+/* Température : vert pleine vitesse, orange 75 %, rouge bridé */
+.promon .t-ok{color:#10B981} .promon .t-avertissement{color:#F59E0B} .promon .t-critique{color:#EF4444}
+.promon .dot{background:#10B981} .promon.avertissement .dot{background:#F59E0B} .promon.critique .dot{background:#EF4444}
+.promon.avertissement,.promon.critique{color:var(--fg)}

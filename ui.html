@@ -44,6 +44,7 @@
     <button data-p="turbo" id="navTurbo" data-tip="Organiser & rechercher : trier des milliers de fichiers récupérés par leur vrai type, isoler les doublons et chercher instantanément." data-i18n-tip="nav.navTurbo.tip"><svg class="ic"><use href="#i-sort"/></svg><span data-i18n="nav.navTurbo">Organiser &amp; rechercher</span></button>
     <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée." data-i18n-tip="nav.navSanit.tip"><svg class="ic"><use href="#i-erase"/></svg><span data-i18n="nav.navSanit">Effacement sécurisé</span></button>
     <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés." data-i18n-tip="nav.navReport.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="nav.navReport">Rapport client</span></button>
+    <button data-p="histo" id="navHisto" data-tip="Historique : toutes les interventions déjà faites, par client, avec recherche, ouverture du rapport et export CSV. Les fiches restent sur cet ordinateur." data-i18n-tip="nav.navHisto.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="nav.navHisto">Historique</span></button>
     <div class="sep"></div>
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération." data-i18n-tip="nav.a_propos.tip"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="nav.a_propos">À propos</span></button>
   </nav>
@@ -388,11 +389,33 @@
       <label class="chk" data-tip="Inclure la dernière analyse de partitions." data-i18n-tip="rap.partitions.tip"><input type="checkbox" id="rParts" checked data-tip="Inclure l'analyse des partitions." data-i18n-tip="rap.rParts.tip"><span><b data-i18n="rap.partitions">Partitions</b><span id="rPartsS" data-i18n="rap.rPartsS">non analysées</span></span></label>
       <label class="chk" data-tip="Inclure la dernière image disque : tailles, zones illisibles, empreintes SHA-256 et MD5, vérification." data-i18n-tip="rap.image_disque.tip"><input type="checkbox" id="rImage" checked data-tip="Inclure l'image disque et ses empreintes." data-i18n-tip="rap.rImage.tip"><span><b data-i18n="rap.image_disque">Image disque</b><span id="rImageS" data-i18n="rap.rImageS">aucune image</span></span></label>
     </div>
+    <div class="checks" style="margin-top:12px">
+      <label class="chk" data-tip="Ajouter au rapport un devis ou une prestation : lignes libres, total et TVA belge 21 % en option." data-i18n-tip="rap.devis_prestation.tip"><input type="checkbox" id="rDevis" data-tip="Ajouter un bloc devis / prestation au rapport." data-i18n-tip="rap.rDevis.tip"><span><b data-i18n="rap.devis_prestation">Devis / prestation</b><span data-i18n="rap.facultatif_lignes_libres_total">facultatif : lignes libres et total</span></span></label>
+      <label class="chk" data-tip="Garder une fiche de cette intervention dans l'historique (sur cet ordinateur seulement)." data-i18n-tip="rap.enregistrer_dans_historique.tip"><input type="checkbox" id="rHisto" checked data-tip="Enregistrer l'intervention dans l'historique." data-i18n-tip="rap.rHisto.tip"><span><b data-i18n="rap.enregistrer_dans_historique">Enregistrer dans l'historique</b><span data-i18n="rap.une_fiche_par_intervention">une fiche par intervention, sur cet ordinateur</span></span></label>
+    </div>
+    <div id="rDevisBox" hidden style="margin-top:12px">
+      <label class="f"><span data-i18n="rap.lignes_devis_une_par">Lignes du devis (une par ligne : description ; quantité ; prix unitaire en €)</span><textarea id="rDevisL" placeholder="Récupération de données ; 1 ; 90&#10;Clé USB 64 Go ; 1 ; 12,50" data-tip="Une ligne par prestation : description ; quantité ; prix unitaire en euros (virgule ou point). La quantité vaut 1 si elle est omise." data-i18n-ph="rap.rDevisL.ph" data-i18n-tip="rap.rDevisL.tip"></textarea></label>
+      <label class="chk" style="margin-top:8px" data-tip="Ajoute la TVA belge de 21 % au total du devis. Laissez décoché si vous n'êtes pas assujetti." data-i18n-tip="rap.tva_belge_21.tip"><input type="checkbox" id="rTva" data-tip="Ajouter la TVA belge de 21 %." data-i18n-tip="rap.rTva.tip"><span><b data-i18n="rap.tva_belge_21">TVA belge 21 %</b><span data-i18n="rap.affichee_hors_tva_tva">affichée hors TVA, TVA, puis total TVA comprise</span></span></label>
+    </div>
     <div class="row" style="margin-top:16px">
       <button class="btn primary" id="rGo" data-tip="Créer le rapport (HTML autonome) et l'ouvrir. Utilisez « Imprimer » dans la page pour l'enregistrer en PDF." data-i18n-tip="rap.rGo.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="rap.rGo">Créer le rapport</span></button>
       <span class="muted small mono" id="rPath"></span>
     </div>
     <div class="alert" id="rErr"></div>
+  </div>
+</section>
+
+<!-- ═══════════ HISTORIQUE ═══════════ -->
+<section id="p-histo" hidden>
+  <div class="head"><h1 data-i18n="histo.historique_des_interventions">Historique des interventions</h1><p data-i18n="histo.une_fiche_par_rapport">Une fiche par rapport client créé. Tout reste sur cet ordinateur : rien n'est envoyé sur internet.</p></div>
+  <div class="panel">
+    <div class="row">
+      <label class="f" style="flex:1"><input type="text" id="hQ" placeholder="Rechercher : client, disque, numéro de série, outil…" data-tip="Tapez un ou plusieurs mots : seules les interventions qui les contiennent restent affichées." data-i18n-ph="histo.hQ.ph" data-i18n-tip="histo.hQ.tip"></label>
+      <a class="btn" id="hCsv" href="#" data-tip="Télécharger la liste affichée au format CSV (ouvrable dans Excel). Les fiches restent sur cet ordinateur." data-i18n="histo.hCsv" data-i18n-tip="histo.hCsv.tip">Exporter en CSV</a>
+    </div>
+    <table class="t" style="margin-top:12px"><thead><tr><th data-i18n="histo.date">Date</th><th data-i18n="rap.client">Client</th><th data-i18n="histo.support">Support</th><th data-i18n="home.outil">Outil</th><th data-i18n="histo.resultat">Résultat</th><th></th></tr></thead><tbody id="hRows"></tbody></table>
+    <p class="muted small" id="hVide" hidden data-i18n="histo.hVide">Aucune intervention enregistrée pour l'instant. Créez un rapport client : sa fiche apparaîtra ici.</p>
+    <p class="muted small mono" id="hDir"></p>
   </div>
 </section>
 
@@ -447,6 +470,7 @@
 <script src="ui/js/progression.js?v=__VERSION__"></script>
 <script src="ui/js/systeme.js?v=__VERSION__"></script>
 <script src="ui/js/rapport.js?v=__VERSION__"></script>
+<script src="ui/js/historique.js?v=__VERSION__"></script>
 <script src="ui/js/effacement.js?v=__VERSION__"></script>
 <script src="ui/js/tri.js?v=__VERSION__"></script>
 <script src="ui/js/pro.js?v=__VERSION__"></script>

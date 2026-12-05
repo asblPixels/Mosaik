@@ -6,7 +6,7 @@ import threading
 import urllib.parse
 
 from .. import etat
-from ..disques import list_devices, same_physical_device
+from ..disques import annoter_fs, list_devices, same_physical_device
 from ..job import JOB
 from ..plateforme import is_admin
 from ..recuperation import run_scan
@@ -74,7 +74,7 @@ def _stop(body):
 
 @route("GET", "/api/devices")
 def _devices(q):
-    return 200, list_devices()
+    return 200, annoter_fs(list_devices())
 
 
 @route("GET", "/api/status")
