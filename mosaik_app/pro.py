@@ -8,7 +8,7 @@ from .job import JOB
 
 TOOLS = []          # cartes d'outils Pro (vide en version Basic)
 LOADED = False
-_CARD = ("id", "name", "category", "tier", "locked", "ready", "tooltip")
+_CARD = ("id", "name", "category", "tier", "locked", "ready", "ecran", "tooltip")
 
 
 def _adapt(method, handler):

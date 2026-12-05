@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-05 — Outils Pro à écran générique
+
+### Ajouté
+- **Outils Mosaïk Pro** : un outil Pro livré s'ouvre depuis la fenêtre Pro (bouton « Ouvrir »), avec ses champs et ses actions décrits par le module Pro ; Basic n'affiche que du texte (aucun HTML venu du module). Premier outil : déverrouillage BitLocker / LUKS avec clé connue. Fermer la fenêtre efface la clé saisie.
+
 ## [4.3.3] - 2026-12-05
 
 ### Corrigé

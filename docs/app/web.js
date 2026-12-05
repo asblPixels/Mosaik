@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const FAMILIES = {"jpg": "Photos JPEG", "png": "Images PNG", "gif": "Images GIF", "bmp": "Images BMP", "pdf": "PDF", "zip": "Office / LibreOffice / ZIP", "riff": "WAV / AVI / WEBP", "mp4": "Vidéos MP4 / MOV / M4A / HEIC / AVIF / CR3", "mp3": "Musique MP3", "sqlite": "Bases SQLite", "tiff": "TIFF et photos RAW (CR2, NEF, ARW, DNG, ORF, RW2, PEF)", "raf": "Photos RAW Fujifilm (RAF)", "psd": "Photoshop (PSD / PSB)", "ole": "Office 97-2003 (DOC, XLS, PPT) et mails MSG", "rtf": "Texte RTF", "pst": "Boîtes Outlook (PST / OST)", "sevenz": "Archives 7-Zip", "rar": "Archives RAR", "gz": "Archives GZIP / TAR.GZ", "bz2": "Archives BZIP2", "xz": "Archives XZ", "ogg": "Ogg (Vorbis, Opus, Theora)", "flac": "Musique FLAC", "asf": "WMV / WMA", "flv": "Vidéos FLV", "mkv": "Vidéos MKV / WebM", "aiff": "Audio AIFF"};
-  const VERSION = "4.3.3";
+  const VERSION = "4.4.0";
   const now = () => new Date().toTimeString().slice(0, 8);
   let worker = null, files = [], extras = [];
   let st = { phase: "attente", running: false, size: 0, pos: 0, speed: 0, eta: 0, elapsed: 0,

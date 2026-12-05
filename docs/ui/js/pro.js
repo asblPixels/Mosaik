@@ -5,7 +5,7 @@ let pro = null, proTimer = 0;
 async function proInit(){
   if(WEB) return;
   try{ pro = await api("/api/pro/status"); }catch(e){ return; }
-  const close = () => $("proModal").classList.remove("show");
+  const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; show("destBox", false); show("proTools", true); };  // efface aussi une clé saisie
   $("proBadge").addEventListener("click", () => { $("proModal").classList.add("show"); $("proClose").focus(); });
   $("proClose").addEventListener("click", close);
   document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
@@ -41,8 +41,10 @@ function proRender(){
   api("/api/outils").then(o => {
     $("proTools").innerHTML = (o.pro || []).map(c => {
       const lk = !ok(c), st = lk ? ["", "Verrouillé"] : c.ready ? ["ok", "Disponible"] : ["warn", "Bientôt"];
-      return `<li data-tip="${esc(c.tooltip || "")}"><span>${esc(c.name)}</span><span class="badge ${st[0]}">${st[1]}</span></li>`;
+      const open = !lk && c.ready && c.ecran ? ` <button class="btn ghost" data-outil="${esc(c.id)}" data-tip="Ouvrir cet outil.">Ouvrir</button>` : "";
+      return `<li data-tip="${esc(c.tooltip || "")}"><span>${esc(c.name)}</span><span><span class="badge ${st[0]}">${st[1]}</span>${open}</span></li>`;
     }).join("");
+    $("proTools").querySelectorAll("[data-outil]").forEach(b => b.addEventListener("click", () => outilOpen(b.dataset.outil)));
   }).catch(() => {});
   clearInterval(proTimer); show("proMon", false);
   if(tier){ proWatch(); proTimer = setInterval(proWatch, 2000); }
@@ -145,4 +147,25 @@ async function destCert(){
     $("destActs").innerHTML = `<a class="btn" id="destPdf" data-tip="Enregistre le certificat PDF sur ce PC.">Télécharger le PDF</a>`;
     $("destPdf").href = URL.createObjectURL(new Blob([bin], {type: "application/pdf"})); $("destPdf").download = f.nom;
   }catch(e){}
+}
+
+/* Écran générique d'un outil Pro : champs et actions décrits par le module Pro (aucun HTML venu de lui). */
+async function outilOpen(id){
+  let e;
+  try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
+  show("proTools", false); show("destBox", true);
+  $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
+    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}" data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
+    + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
+    + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
+  $("destBox").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
+    const valeurs = {};
+    e.champs.forEach(c => valeurs[c.id] = $("out_" + c.id).value);
+    b.disabled = true;
+    let r;
+    try{ r = await api("/api/pro/outil/action", {id, action: b.dataset.act, valeurs}); }catch(x){ r = {ok: false, message: (x && x.erreur) || "Erreur inattendue."}; }
+    b.disabled = false;
+    alertBox("destNote", r.message || "", r.ok ? "ok" : "warn");
+    $("destInfo").textContent = (r.lignes || []).join("\n");
+  }));
 }

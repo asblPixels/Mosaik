@@ -9,7 +9,7 @@
 **Un atelier de récupération de données visuel, gratuit et libre, pour Windows (.exe) et Linux (toutes distributions)**
 
 [![Licence : MIT](https://img.shields.io/badge/Licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-4.3.3-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-4.4.0-26EFC5.svg)](CHANGELOG.md)
 [![En ligne](https://img.shields.io/badge/en%20ligne-sans%20installation-26EFC5.svg)](https://asblpixels.github.io/Mosaik/)
 [![Plateforme](https://img.shields.io/badge/plateforme-Linux%20%26%20Windows-blue.svg)](#️-systèmes-compatibles)
 [![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/)
