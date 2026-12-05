@@ -9,7 +9,7 @@ import struct
 import time
 import zlib
 
-from .fragments import Layout, Carved
+from .fragments import Layout, Carved, fin_estimee
 from .octets import u16be, u32be, u16le, u32le
 
 
@@ -17,7 +17,130 @@ class DocumentsCarvers:
     """Carveurs des documents"""
 
     # ── PDF ─────────────────────────────────────────────────────────────────
+    _PDF_OBJ = re.compile(rb"\s{0,3}(\d{1,10})\s+\d{1,5}\s+obj")
+    _PDF_START = re.compile(rb"startxref\s+(\d{1,12})\s*%%EOF")
+
     def pdf(self, off):
+        """PDF : fin à « %%EOF », puis contrôle de la table xref (chaque objet est-il bien là ?).
+        Si la table ne correspond pas, tentative de recollage de deux fragments (coupure + reprise)."""
+        res = self._pdf_simple(off)
+        if res is None:
+            res = self._pdf_glue(off, None)
+            if res is None:             # ni « %%EOF » ni recollage : on garde ce qui reste, marqué partiel
+                end = fin_estimee(self.src, off + 5)
+                res = Carved("pdf", [(off, end - off)], "partiel", "fin « %%EOF » introuvable") if end - off > 512 else None
+            return res
+        if len(res.frags) != 1:
+            return res
+        size = res.frags[0][1]
+        lay = Layout(self.src, off, size)
+        info = self._pdf_xref(lay.read, size)
+        if info is None or info[1] == []:
+            return res
+        entrees = info[1] or [(0, info[0])]          # None : « startxref » pointe sur autre chose qu'une table
+        bad = [o for n, o in entrees if info[1] is None or not self._pdf_obj_ok(lay.read, o, n)]
+        if not bad:
+            return res
+        glued = self._pdf_glue(off, size)
+        if glued is not None:
+            return glued
+        if len(bad) * 5 > len(entrees):
+            res.status = "partiel"
+        res.note = "table xref incohérente : %d objet(s) sur %d introuvable(s) (fragment manquant ?)" % (len(bad), len(entrees))
+        return res
+
+    def _pdf_obj_ok(self, rd, o, num):
+        m = self._PDF_OBJ.match(rd(o, 40))
+        return bool(m) and int(m.group(1)) == num
+
+    def _pdf_xref(self, rd, size, table=None):
+        """(N, [(numéro d'objet, position)]) d'après le dernier « startxref », ou None.
+        table : texte de la table déjà lu (cas du recollage). La liste est vide pour un flux de références."""
+        if table is None:
+            m = list(self._PDF_START.finditer(rd(max(0, size - 1100), 1100)))
+            if not m:
+                return None
+            n = int(m[-1].group(1))
+            if n >= size:
+                return None
+            table = rd(n, 2 * 1024 * 1024)
+        else:
+            n = None
+        if not table.startswith(b"xref"):
+            return (n, [] if self._PDF_OBJ.match(table[:40]) and b"/XRef" in table[:2048] else None)
+        out, num, left = [], 0, 0
+        for line in table[4:table.find(b"trailer") if b"trailer" in table else len(table)].splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            e = re.match(rb"(\d{10}) (\d{5}) ([nf])$", line)
+            if e:
+                if e.group(3) == b"n" and int(e.group(1)) and left > 0:
+                    out.append((num, int(e.group(1))))
+                num, left = num + 1, left - 1
+                continue
+            h = re.match(rb"(\d+) (\d+)$", line)
+            if not h:
+                return None
+            num, left = int(h.group(1)), int(h.group(2))
+            if len(out) > 50000:
+                break
+        return (n, out)
+
+    def _pdf_glue(self, off, simple_size):
+        """Recolle un PDF en deux fragments : on cherche plus loin un « startxref N / %%EOF » dont la table
+        xref est décalée d'un nombre entier de clusters par rapport à sa place logique N, puis on teste
+        chaque coupure possible (contrôle de tous les objets de la table). Un seul trou (deux fragments)."""
+        s, cs = self.src, self.gaps.cs
+        deadline = time.monotonic() + max(self.gaps.budget, 2.0)
+        p, limit = off + cs, off + 64 * 1024 * 1024
+        while p < limit and time.monotonic() < deadline:
+            if self.stop and self.stop():
+                return None
+            blk = s.read(p, 4 * 1024 * 1024 + 4096)
+            if not blk:
+                break
+            for m in self._PDF_START.finditer(blk):
+                n = int(m.group(1))
+                x = blk.rfind(b"\nxref", 0, m.start())
+                if x < 0:
+                    continue
+                xp = p + x + 1
+                gap = xp - off - n
+                if n < cs or gap <= 0 or gap % cs:
+                    continue
+                nl = blk[m.end():m.end() + 2]
+                total = n + (p + m.end() - xp) + (2 if nl == b"\r\n" else 1 if nl[:1] in (b"\n", b"\r") else 0)
+                info = self._pdf_xref(None, total, table=blk[x + 1:m.start()])
+                if not info or not info[1]:
+                    continue
+                trial = self._pdf_cut(off, info[1], gap, total)
+                if trial is not None:
+                    return Carved("pdf", trial.finish(total), "reconstruit", "recollé en 2 fragments d'après la table xref")
+            if len(blk) < 4 * 1024 * 1024 + 4096:
+                break
+            p += 4 * 1024 * 1024
+        return None
+
+    def _pdf_cut(self, off, entries, gap, total):
+        s, cs = self.src, self.gaps.cs
+        ents = sorted(entries, key=lambda e: e[1])
+        k = next((i for i, (n, o) in enumerate(ents) if not self._pdf_obj_ok(lambda a, b: s.read(off + a, b), o, n)), None)
+        if k is None:
+            return None
+        lo = ents[k - 1][1] if k else 0
+        hi = ents[k][1]
+        c = ((off + max(lo, 1) + cs) // cs) * cs
+        sample = ents if len(ents) <= 4000 else ents[::len(ents) // 4000 + 1]
+        while c - off <= hi:
+            trial = Layout(s, off, total)
+            trial.split(c, c + gap)
+            if all(self._pdf_obj_ok(trial.read, o, n) for n, o in [ents[k]] + sample):
+                return trial
+            c += cs
+        return None
+
+    def _pdf_simple(self, off):
         s = self.src
         if s.read(off, 5) != b"%PDF-":
             return None
@@ -48,7 +171,7 @@ class DocumentsCarvers:
     # ── ZIP / DOCX / XLSX / ODT… : CRC par entrée → reconstruction fiable ───
     def zip(self, off):
         lay = Layout(self.src, off, 2 * 1024 * 1024 * 1024)
-        lo, names, rebuilt, n_entries = 0, [], False, 0
+        lo, names, rebuilt, n_entries, mime = 0, [], False, 0, b""
 
         def entry(l, at):
             h = l.read(at, 30)
@@ -104,10 +227,12 @@ class DocumentsCarvers:
                     if new is None:
                         if n_entries == 0:
                             return None
-                        return Carved(self._zip_ext(names), lay.finish(lo), "partiel", "archive incomplète")
+                        return Carved(self._zip_ext(names, mime), lay.finish(lo), "partiel", "archive incomplète")
                     lay, rebuilt = new, True
                     continue
                 names.append(e[5])
+                if e[5] == b"mimetype" and e[1] == 0 and e[3] < 256:
+                    mime = lay.read(e[6], e[3])
                 n_entries += 1
                 lo = e[6] + e[3]
                 if e[0] & 8:  # descripteur de données
@@ -121,7 +246,7 @@ class DocumentsCarvers:
             elif sig == b"PK\x05\x06":
                 h = lay.read(lo, 22)
                 lo += 22 + (u16le(h, 20) if len(h) == 22 else 0)
-                return Carved(self._zip_ext(names), lay.finish(lo), "reconstruit" if rebuilt else "complet")
+                return Carved(self._zip_ext(names, mime), lay.finish(lo), "reconstruit" if rebuilt else "complet")
             else:
                 if n_entries == 0:
                     return None
@@ -130,7 +255,7 @@ class DocumentsCarvers:
                                        lambda t: t.read(at, 4) in (b"PK\x01\x02", b"PK\x05\x06", b"PK\x03\x04"),
                                        self.stop)
                 if new is None:
-                    return Carved(self._zip_ext(names), lay.finish(lo), "partiel", "archive incomplète")
+                    return Carved(self._zip_ext(names, mime), lay.finish(lo), "partiel", "archive incomplète")
                 lay, rebuilt = new, True
         return None
 
@@ -200,23 +325,77 @@ class DocumentsCarvers:
                     return t
         return None
 
+    ODF = ((b"spreadsheet", "ods"), (b"presentation", "odp"), (b"graphics", "odg"), (b"formula", "odf"),
+           (b"text", "odt"))
+
     @staticmethod
-    def _zip_ext(names):
+    def _zip_ext(names, mime=b""):
         joined = b"\n".join(names)
-        if b"word/" in joined: return "docx"
-        if b"xl/" in joined: return "xlsx"
-        if b"ppt/" in joined: return "pptx"
+        macro = b"vbaProject.bin" in joined
+        if b"word/" in joined: return "docm" if macro else "docx"
+        if b"xl/" in joined: return "xlsm" if macro else ("xlsb" if b"xl/workbook.bin" in joined else "xlsx")
+        if b"ppt/" in joined: return "pptm" if macro else "pptx"
+        if b"visio/" in joined: return "vsdx"
         if b"AndroidManifest.xml" in joined: return "apk"
+        if b"AppxManifest.xml" in joined: return "appx"
+        if b"3D/3dmodel.model" in joined: return "3mf"
+        if b"FixedDocumentSequence" in joined or b"FixedDocSeq" in joined: return "xps"
         if b"META-INF/MANIFEST.MF" in joined: return "jar"
         if names and names[0] == b"mimetype":
+            if b"opendocument" in mime:
+                for k, e in DocumentsCarvers.ODF:
+                    if mime.endswith(k) or b"." + k in mime:
+                        return e
             if b"content.xml" in joined:
                 return "odt"
             return "epub"
         return "zip"
 
     # ── SQLite (historiques, contacts, messageries…) ────────────────────────
+    SQLITE_NATURES = ((b"chat_list", "WhatsApp Android (msgstore.db)"), (b"ZWAMESSAGE", "WhatsApp iOS (ChatStorage.sqlite)"),
+                      (b"chat_message_join", "Messages iPhone (sms.db)"), (b"moz_places", "historique Firefox"),
+                      (b"keyword_search_terms", "historique Chrome / Edge"), (b"fileID", "Manifest.db d'une sauvegarde iPhone"),
+                      (b"ZABCDRECORD", "contacts iPhone"), (b"raw_contacts", "contacts Android"),
+                      (b"CREATE TABLE sms", "SMS Android"), (b"ZTGMESSAGE", "Telegram"), (b"signal", "Signal"))
+
+    @staticmethod
+    def _sqlite_page_ok(pg, ps, npages, first, autovac):
+        """Une page ressemble-t-elle à une page de base SQLite ? Arbre B valide, ou page de débordement /
+        liste libre / vide (dont les 4 premiers octets sont un numéro de page ou zéro)."""
+        b0 = 100 if first else 0
+        t = pg[b0]
+        if t in (2, 5, 10, 13):
+            hdr = 12 if t in (2, 5) else 8
+            fb, n, cs = u16be(pg, b0 + 1), u16be(pg, b0 + 3), u16be(pg, b0 + 5)
+            cs = cs or 65536
+            return (fb == 0 or b0 + hdr <= fb < ps) and b0 + hdr + 2 * n <= ps \
+                and b0 + hdr + 2 * n <= cs <= ps and pg[b0 + 7] <= 60
+        if first:
+            return False
+        return autovac or u32be(pg, 0) <= npages
+
+    @staticmethod
+    def _sqlite_page_vide(ps, pgno, entete=None):
+        """Page feuille de table SQLite d'une seule ligne dont toutes les colonnes sont NULL (rowid = n° de page)."""
+        rowid, v = b"", pgno
+        rowid = bytes([v & 0x7F])
+        v >>= 7
+        while v:
+            rowid = bytes([(v & 0x7F) | 0x80]) + rowid
+            v >>= 7
+        cell = b"\x02" + rowid + b"\x02\x00"
+        b0 = 100 if entete else 0
+        pg = bytearray(ps)
+        if entete:
+            pg[:100] = entete
+        pg[b0:b0 + 8] = bytes([0x0D, 0, 0, 0, 1]) + struct.pack(">H", ps - len(cell)) + b"\x00"
+        pg[b0 + 8:b0 + 10] = struct.pack(">H", ps - len(cell))
+        pg[ps - len(cell):] = cell
+        return bytes(pg)
+
     def sqlite(self, off):
-        h = self.src.read(off, 100)
+        s = self.src
+        h = s.read(off, 100)
         if len(h) < 100 or not h.startswith(b"SQLite format 3\x00"):
             return None
         ps = u16be(h, 16)
@@ -226,7 +405,50 @@ class DocumentsCarvers:
         pages = u32be(h, 28)
         if not pages or u32be(h, 24) != u32be(h, 92) or pages * ps > 4 * 1024 ** 3:
             return None
-        return Carved("sqlite", [(off, pages * ps)], "complet")
+        nature = ""
+        first = s.read(off, ps)
+        for marque, nom in self.SQLITE_NATURES:
+            if marque in first:
+                nature = nom
+                break
+        avail = min(pages, (s.size - off) // ps)
+        cut = avail < pages
+        if avail < 1:
+            return None
+        res = Carved("sqlite", [(off, pages * ps)], "complet", nature)
+        if pages > 262144 and not cut:
+            return res                      # très gros : pas d'analyse page par page
+        # Pages écrasées ou coupées : on les remplace par une page d'arbre B ne contenant qu'une ligne vide
+        # (SQLite refuse de parcourir une page sans cellule) pour que la base s'ouvre et que les lignes des
+        # pages intactes (messages, historique) restent lisibles.
+        bad = []
+        autovac = bool(u32be(h, 52))
+        step = max(1, (4 * 1024 * 1024) // ps)
+        for i0 in range(0, avail, step):
+            blk = s.read(off + i0 * ps, min(step, avail - i0) * ps)
+            for k in range(len(blk) // ps):
+                i = i0 + k
+                if not self._sqlite_page_ok(blk[k * ps:(k + 1) * ps], ps, pages, i == 0, autovac):
+                    bad.append(i)
+        if not bad and not cut:
+            return res
+        if cut:
+            size = avail * ps
+            res = Carved("sqlite", [(off, size)], "reconstruit", nature)
+            res.patches.append((28, struct.pack(">I", avail)))
+        if bad:
+            for i in bad:
+                if i == 0:                      # page 1 : l'en-tête de 100 octets est conservé
+                    res.patches.append((0, self._sqlite_page_vide(ps, 1, h if not cut else
+                                                                  h[:28] + struct.pack(">I", avail) + h[32:])))
+                else:
+                    res.patches.append((i * ps, self._sqlite_page_vide(ps, i + 1)))
+            res.status = "partiel" if len(bad) * 2 > avail else "reconstruit"
+        else:
+            res.status = "reconstruit"
+        res.note = ("%s ; " % nature if nature else "") + "%d page(s) sur %d écrasée(s) ou manquante(s), remplacée(s) par des pages à une ligne vide" \
+            % (len(bad) + (pages - avail), pages)
+        return res
 
     # ── Documents Office 97-2003 (DOC, XLS, PPT), mails Outlook (MSG) : OLE2 ─
     def ole(self, off):

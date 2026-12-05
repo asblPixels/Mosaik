@@ -32,6 +32,7 @@ const EXTRA = [
   {k:"x-unlock", cat:"sauver", icon:"disk", name:"Déverrouiller un disque chiffré", desc:"BitLocker, LUKS, VeraCrypt avec la clé connue ; recherche des clés de récupération.", tip:"Jamais de force brute.", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
   {k:"x-clone", cat:"copier", icon:"copy", name:"Cloner un disque", desc:"Copie un disque sur un autre, secteur par secteur, zones saines d'abord.", tip:"Le disque de destination est entièrement remplacé : confirmation forte demandée.", run:() => proOpenTool(() => outilOpen("clonage"))},
   {k:"x-parts", cat:"copier", icon:"pie", name:"Découper, recoller, formater", desc:"Découpe une image en morceaux (clé FAT32), la recolle avec vérification, formate un volume en NTFS, exFAT ou FAT32.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("partitions"))},
+  {k:"x-tel", cat:"sauver", icon:"usb", name:"Copier depuis un téléphone", desc:"Android (MTP) et iPhone/iPad : copie les photos, vidéos et documents que l'appareil expose. Pas les fichiers supprimés.", tip:"Lecture seule sur l'appareil ; copie reprenable avec empreintes SHA-256 et rapport.", run:() => proOpenTool(() => outilOpen("telephones"))},
   {k:"x-raid", cat:"sauver", icon:"disk", name:"RAID et NAS", desc:"RAID 0, 1, 5 et JBOD reconstruits en lecture seule, même avec un disque manquant ; Synology, QNAP, mdadm, LVM.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("raid_nas"))},
   {k:"x-outils", cat:"surveiller", icon:"refresh", name:"Gestionnaire d'outils", desc:"Outils externes détectés, téléchargés depuis les sites officiels et vérifiés avant installation.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("outils"))},
   {k:"x-atelier", cat:"effacer", icon:"report", name:"Mon atelier (logo des certificats)", desc:"Nom, adresse, TVA, signataire et logo imprimés sur vos certificats de destruction.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
@@ -78,8 +79,9 @@ async function loadDevices(){
     const title = isPart ? (d.label || d.name) : (d.model || d.name);
     const sub = [d.path, human(d.size), d.fs, isPart ? "partition" : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
     const warn = d.mount ? `<div class="w">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount === "/" ? " — c'est le système !" : ""}</div>` : "";
-    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
-    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${warn}</span></button>`;
+    const fsm = d.fs_message ? `<div class="fsmsg">${esc(d.fs_message)}</div>` : "";
+    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (d.fs_message ? d.fs_message + ". " : "") + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
+    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${fsm}${warn}</span></button>`;
   }).join("");
 }
 $("devs").onclick = e => {
@@ -164,7 +166,7 @@ function prepareTool(){
     $("optNames").checked = tool !== "deep" && !WEB; $("optCarve").checked = tool !== "undelete";
     show("namesRow", !WEB); show("cloneRow", !WEB && sourceIsDevice); show("liveRow", !WEB); show("hashRow", !WEB); show("outBox", !WEB);
     syncTypes();
-    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
+    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT, HFS, HFS+, MFS, iPod. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
   }
   if(tool === "parts"){ $("pOut").innerHTML = ""; alertBox("pErr", ""); }
   if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">La santé se lit sur un disque branché, pas sur une image. Revenez à l\'étape 1 et choisissez un disque.</div>'; else if(lastHealth) renderHealth(lastHealth); }
@@ -190,8 +192,8 @@ document.querySelector(".stepper").onclick = e => { const b = e.target.closest("
 $("back3").onclick = () => setStep(2);
 
 /* types de fichiers (groupes) */
-const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","psd","mp4"], docs:["pdf","zip","ole","rtf","sqlite","pst"],
-                 media:["mp3","flac","ogg","aiff","mp4","riff","mkv","asf","flv"], all:null};
+const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","x3f","mrw","psd","mp4"], docs:["pdf","zip","ole","rtf","sqlite","sqlwal","pst","eml","mbox"],
+                 media:["mp3","mpa","flac","ogg","aiff","amr","midi","mp4","mov","mts","mpg","riff","mkv","asf","flv"], all:null};
 function buildTypes(){
   const fam = info.families || {};
   let groups = info.groups && info.groups.length ? info.groups : [["Formats", Object.keys(fam)]];

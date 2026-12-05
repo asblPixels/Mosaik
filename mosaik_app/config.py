@@ -52,6 +52,15 @@ CATEGORY = {
     "tar.gz": ("Archives", C_ARCH), "bz2": ("Archives", C_ARCH), "xz": ("Archives", C_ARCH),
     "ogg": ("Audio", C_AUDIO), "opus": ("Audio", C_AUDIO), "flac": ("Audio", C_AUDIO),
     "aiff": ("Audio", C_AUDIO), "wma": ("Audio", C_AUDIO),
+    # 8.0 : caméras, drones, photos, audio, mails, bases et sauvegardes
+    "mts": ("Vidéos", C_VIDEO), "ts": ("Vidéos", C_VIDEO), "mpg": ("Vidéos", C_VIDEO), "lrv": ("Vidéos", C_VIDEO),
+    "x3f": ("Photos RAW", C_IMAGE), "mrw": ("Photos RAW", C_IMAGE), "amr": ("Audio", C_AUDIO),
+    "mid": ("Audio", C_AUDIO), "eml": ("Mails", C_DOC), "mbox": ("Mails", C_DOC), "wal": ("Documents", C_DOC),
+    "plist": ("Sauvegardes", C_ARCH), "mbdb": ("Sauvegardes", C_ARCH), "kdbx": ("Sauvegardes", C_ARCH),
+    "docm": ("Documents", C_DOC), "xlsm": ("Documents", C_DOC), "xlsb": ("Documents", C_DOC),
+    "pptm": ("Documents", C_DOC), "odg": ("Documents", C_DOC), "odf": ("Documents", C_DOC),
+    "vsdx": ("Documents", C_DOC), "xps": ("Documents", C_DOC), "appx": ("Archives", C_ARCH),
+    "3mf": ("Archives", C_ARCH),
     "wmv": ("Vidéos", C_VIDEO), "flv": ("Vidéos", C_VIDEO), "mkv": ("Vidéos", C_VIDEO),
     "webm": ("Vidéos", C_VIDEO), "ogv": ("Vidéos", C_VIDEO), "m4v": ("Vidéos", C_VIDEO),
 }
@@ -67,15 +76,23 @@ FAMILIES = {
     "gz": "Archives GZIP / TAR.GZ", "bz2": "Archives BZIP2", "xz": "Archives XZ",
     "ogg": "Ogg (Vorbis, Opus, Theora)", "flac": "Musique FLAC", "asf": "WMV / WMA",
     "flv": "Vidéos FLV", "mkv": "Vidéos MKV / WebM", "aiff": "Audio AIFF",
+    # 8.0
+    "mts": "Caméras AVCHD (MTS / M2TS) et TS", "mpg": "Vidéos MPEG (MPG, VOB)",
+    "mov": "QuickTime MOV anciens (sans en-tête ftyp)", "x3f": "Photos RAW Sigma (X3F)",
+    "mrw": "Photos RAW Minolta (MRW)", "amr": "Dictaphone / messages vocaux (AMR)", "midi": "Musique MIDI",
+    "mpa": "MP3 sans étiquette ID3", "eml": "Mails EML", "mbox": "Boîtes mail MBOX",
+    "sqlwal": "Journaux SQLite (WAL : messages récents)", "ibackup": "Sauvegardes iPhone / iTunes (plist, mbdb)",
+    "kdbx": "Coffres de mots de passe KeePass (KDBX)",
 }
 
 # Regroupement des familles dans l'interface (ordre d'affichage)
 FAMILY_GROUPS = [
-    ("Photos et images", ["jpg", "png", "gif", "bmp", "tiff", "raf", "psd"]),
-    ("Vidéos", ["mp4", "riff", "mkv", "asf", "flv"]),
-    ("Musique et audio", ["mp3", "flac", "ogg", "aiff"]),
-    ("Documents", ["pdf", "zip", "ole", "rtf", "sqlite"]),
-    ("Mails", ["pst"]),
+    ("Photos et images", ["jpg", "png", "gif", "bmp", "tiff", "raf", "x3f", "mrw", "psd"]),
+    ("Vidéos", ["mp4", "mov", "mts", "mpg", "riff", "mkv", "asf", "flv"]),
+    ("Musique et audio", ["mp3", "mpa", "flac", "ogg", "aiff", "amr", "midi"]),
+    ("Documents", ["pdf", "zip", "ole", "rtf", "sqlite", "sqlwal"]),
+    ("Mails", ["pst", "eml", "mbox"]),
+    ("Sauvegardes et mots de passe", ["ibackup", "kdbx"]),
     ("Archives", ["sevenz", "rar", "gz", "bz2", "xz"]),
 ]
 

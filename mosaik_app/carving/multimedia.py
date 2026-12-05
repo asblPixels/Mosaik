@@ -40,12 +40,12 @@ class MultimediaCarvers:
         ext = "mp4"
         if brand == b"qt  ": ext = "mov"
         elif brand in (b"M4A ", b"M4B "): ext = "m4a"
-        elif brand in (b"heic", b"heix", b"mif1", b"msf1"): ext = "heic"
+        elif brand in (b"heic", b"heix", b"mif1", b"msf1", b"hevc", b"hevx", b"heim", b"heis"): ext = "heic"
         elif brand.startswith(b"3g"): ext = "3gp"
         elif brand == b"crx ": ext = "cr3"
         elif brand in (b"avif", b"avis"): ext = "avif"
         elif brand == b"M4V ": ext = "m4v"
-        p, seen = off, set()
+        p, seen, moov = off, set(), None
         while True:
             b = s.read(p, 16)
             if len(b) < 8:
@@ -53,6 +53,8 @@ class MultimediaCarvers:
             size, t = u32be(b), b[4:8]
             if t not in self.BOXES:
                 break
+            if t == b"moov" and moov is None:
+                moov = (p, min(u32be(b), 1024 * 1024))
             if size == 1:
                 if len(b) < 16:
                     break
@@ -65,7 +67,16 @@ class MultimediaCarvers:
             p += size
         if b"moov" in seen or b"mdat" in seen or ext in ("heic", "avif"):
             st = "complet" if (b"moov" in seen and b"mdat" in seen) or ext in ("heic", "avif") else "partiel"
-            return Carved(ext, [(off, p - off)], st)
+            note = ""
+            if moov and ext in ("mp4", "mov", "m4v"):       # caméras d'action et drones : repérés dans la boîte moov
+                meta = s.read(moov[0], moov[1])
+                if b"GoPro" in meta or b"GOPRO" in meta:
+                    note = "GoPro"
+                    if brand == b"avc1":
+                        ext, note = "lrv", "GoPro : version basse résolution (LRV)"
+                elif b"DJI" in meta or b"dji" in meta:
+                    note = "DJI (drone / caméra)"
+            return Carved(ext, [(off, p - off)], st, note)
         return None
 
     # ── MP3 avec étiquette ID3 ──────────────────────────────────────────────

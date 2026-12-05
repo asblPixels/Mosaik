@@ -41,6 +41,9 @@ class App:
     def resume_job(self):
         JOB.paused = False
 
+    def set_speed(self, v):
+        JOB.speed = max(0.1, min(1.0, float(v)))
+
     def current_device(self):
         return JOB.source if JOB.running else None
 

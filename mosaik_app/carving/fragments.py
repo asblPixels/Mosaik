@@ -72,10 +72,27 @@ class Carved:
         self.status = status        # "complet" | "reconstruit" | "partiel"
         self.note = note
         self.tail = b""            # octets ajoutés en fin (ex. FFD9 pour un JPEG partiel)
+        self.patches = []          # [(position dans le fichier, octets)] écrits par-dessus (pages SQLite vides…)
 
     @property
     def size(self):
         return sum(l for _, l in self.frags) + len(self.tail)
+
+
+def fin_estimee(src, debut, limit=64 * 1024 * 1024):
+    """Fin probable d'un fichier abîmé dont la taille est inconnue : premier secteur vide ou début
+    d'un autre fichier connu après debut (au plus limit octets). Sert à garder un fichier « partiel »
+    plutôt qu'à l'écarter."""
+    from .octets import looks_like_header
+    q = debut
+    while q < debut + limit:
+        blk = src.read(q, 512)
+        if not blk.strip(b"\0") or (q > debut and looks_like_header(blk)):
+            break
+        q += len(blk)
+        if len(blk) < 512:
+            break
+    return q
 
 
 class GapSearch:

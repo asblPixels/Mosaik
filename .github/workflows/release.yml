@@ -28,12 +28,17 @@ jobs:
         run: echo "version=$(python -c 'import re;print(re.search(r"VERSION = \"(.+?)\"", open("mosaik_app/config.py",encoding="utf-8").read()).group(1))')" >> "$GITHUB_OUTPUT"
       - name: Construire Mosaik.exe (PyInstaller)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           pip install pyinstaller pillow pytest pywebview==6.2.1
           # The Sleuth Kit pour Windows intégré à l'exe (version officielle, empreinte vérifiée).
           curl -sSL -o tsk.zip https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.14.0/sleuthkit-4.14.0-win32.zip
           echo "76a803a0dbbe203cf19c79e583413a2aa470aaf1f6349488f35d3ef7cb779a2a  tsk.zip" | sha256sum -c -
           python -c "import zipfile,shutil;z=zipfile.ZipFile('tsk.zip');[z.extract(n,'tsk_x') for n in z.namelist() if '/bin/' in n or '/licenses/' in n];shutil.move('tsk_x/sleuthkit-4.14.0-win32','tsk')"
+          # LibreHardwareMonitorLib (MPL-2.0) : dernière release officielle, SHA-256 vérifié d'après le
+          # champ `digest` de l'API (échec de la construction si absent ou différent), embarquée dans lhm/.
+          python scripts/telecharger_lhm.py lhm
           # Interface (ui.html, ui/), logo et polices embarqués ; tout le paquet mosaik_app (contrôleurs
           # de l'API importés dynamiquement par le serveur) et tous les moteurs turbo/ (partitions,
           # fichiers supprimés, image disque, santé, rapport client…) collectés explicitement.
@@ -43,6 +48,7 @@ jobs:
             --add-data "ui.html;." \
             --add-data "ui;ui" \
             --add-data "tsk;tsk" \
+            --add-data "lhm;lhm" \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules mosaik_app \
@@ -85,6 +91,14 @@ jobs:
             $s = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18765/$uf"
             if ($s.StatusCode -ne 200 -or $s.Content.Length -lt 50) { throw "$uf absent de l'exécutable" }
           }
+          # Température CPU (vérification non bloquante : une VM de CI n'expose en général aucun capteur)
+          try {
+            $hh = @{ "X-Mosaik-Token" = $url.Query.Substring(3) }
+            Invoke-RestMethod -Headers $hh "http://127.0.0.1:18765/api/pro/surveillance" | Out-Null
+            Start-Sleep -Seconds 15
+            $sv = Invoke-RestMethod -Headers $hh "http://127.0.0.1:18765/api/pro/surveillance"
+            Write-Host "Température CPU (exe) : $($sv.temp_cpu) °C, source : $($sv.source_cpu)"
+          } catch { Write-Host "Température CPU (exe) : vérification ignorée ($($_.Exception.Message))" }
           $o = Invoke-RestMethod ("http://127.0.0.1:18765/api/outils" + $url.Query)
           if (@($o.categories).Count -ne 6) { throw "Boîte à outils : catégories inattendues" }
           # Moteurs embarqués : analyse de partitions et image disque sur une image de test
