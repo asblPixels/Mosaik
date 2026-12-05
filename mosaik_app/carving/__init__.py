@@ -14,12 +14,16 @@ from .images import ImagesCarvers
 from .documents import DocumentsCarvers
 from .multimedia import MultimediaCarvers
 from .archives import ArchivesCarvers
+from .cameras import CamerasCarvers
+from .messagerie import MessagerieCarvers
+from .chiffres import detecter_chiffre
 
 __all__ = ["Layout", "Carved", "GapSearch", "Carvers", "SIGNATURES", "HEADER_SIGS", "looks_like_header",
-           "u16be", "u32be", "u16le", "u32le"]
+           "u16be", "u32be", "u16le", "u32le", "detecter_chiffre"]
 
 
-class Carvers(ImagesCarvers, DocumentsCarvers, MultimediaCarvers, ArchivesCarvers):
+class Carvers(ImagesCarvers, DocumentsCarvers, MultimediaCarvers, ArchivesCarvers, CamerasCarvers,
+              MessagerieCarvers):
     """Un carveur par famille : getattr(carvers, famille)(position) -> Carved ou None."""
 
     def __init__(self, src, gaps, stop=None):

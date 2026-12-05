@@ -72,6 +72,7 @@ class Carved:
         self.status = status        # "complet" | "reconstruit" | "partiel"
         self.note = note
         self.tail = b""            # octets ajoutés en fin (ex. FFD9 pour un JPEG partiel)
+        self.patches = []          # [(position dans le fichier, octets)] écrits par-dessus (pages SQLite vides…)
 
     @property
     def size(self):

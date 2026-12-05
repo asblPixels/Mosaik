@@ -12,7 +12,7 @@ from .config import (APP, VERSION, SECTOR, WEB, WINDOWS, SCAN_CHUNK, MAP_CELLS, 
                      C_BAD, C_DATA, C_EMPTY, C_FRAG, C_UNREAD, human)
 from .plateforme import chown_tree
 from .source import Source
-from .carving import Carvers, GapSearch, SIGNATURES
+from .carving import Carvers, GapSearch, SIGNATURES, detecter_chiffre
 from .sleuthkit import CONTAINER_EXT, tsk_available, tsk_install_hint, tsk_recover, file_hashes, load_hashdb
 from .disques import smart_health
 from .clonage import clone_image
@@ -141,6 +141,8 @@ def run_scan(cfg, job):
         job.phase = "analyse"
         src = Source(source, on_bad=lambda o, n: job.mark(o, n, C_BAD))
         job.size, job.pos, job.started = src.size, 0, time.time()
+        for avis in detecter_chiffre(src):
+            job.say(avis, "WARN", "CRYPT")
         families = set(cfg.get("types") or FAMILIES.keys())
         gaps = GapSearch(cluster=int(cfg.get("cluster", 4096)),
                          max_gap_clusters=int(cfg.get("max_gap", 1024)))
@@ -269,6 +271,9 @@ def save_file(res, off, src, out_root, job, dedup=True):
                 p += n
         if res.tail:
             f.write(res.tail)
+        for at, data in res.patches:
+            f.seek(at)
+            f.write(data)
     for a, ln in res.frags:
         job.mark(a, ln, C_FRAG if len(res.frags) > 1 else state)
     md5, sha = file_hashes(path)
