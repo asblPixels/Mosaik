@@ -178,6 +178,23 @@ def test_arbre_d_extents_sur_deux_niveaux_et_indirections():
 
 
 @need_e2fs
+@pytest.mark.parametrize("opts", [("-O", "orphan_file"), ("-O", "quota")])
+def test_inodes_internes_ignores(opts):
+    img = mkfs(SAMPLE, "ext4", opts, size="16M")
+    vol, _ = open_ext(load(img))
+    assert sorted(e["path"] for e in vol.list_files()) == sorted(p for p, d in SAMPLE.items() if d is not None)
+
+
+def test_inodes_internes_ignores_sans_outil():
+    b = _sb(inodes=64)
+    for o, ino in ((0xE0, 8), (0x240, 3), (0x280, 12)):
+        b[1024 + o:1024 + o + 4] = ino.to_bytes(4, "little")
+    b[1024 + 0x26C:1024 + 0x270] = (13).to_bytes(4, "little")
+    vol = fs_ext.ExtVolume(MemReader(bytes(b)))
+    assert vol.hidden == {8, 3, 12, 13}
+
+
+@need_e2fs
 def test_dates_nanosecondes_et_creation():
     img = mkfs({"a.txt": b"abc"}, "ext4")
     debugfs(img, "sif a.txt mtime 20200102030405", "sif a.txt mtime_extra 2000",

@@ -151,6 +151,8 @@ class ExtVolume:
         if self.ngroups > MAX_GROUPS or not 0 < self.inodes <= self.ngroups * self.ipg:
             raise ValueError("nombre de groupes ou d'inodes ext invalide")
         self.first_ino = max(self.first_ino, 3)
+        # inodes internes au-delà de first_ino : journal, quotas, fichier d'orphelins (orphan_file, mke2fs ≥ 1.47)
+        self.hidden = {_u32(sb, o) for o in (0xE0, 0x240, 0x244, 0x26C, 0x280)} - {0, ROOT_INO}
         self.filetype = bool(self.incompat & INCOMPAT_FILETYPE)
         self.csum = bool(self.ro & (RO_GDT_CSUM | RO_METADATA_CSUM))
         self.label = sb[120:136].split(b"\0")[0].decode("utf-8", "replace")
@@ -804,7 +806,7 @@ class ExtVolume:
                 add(child, ino, raw, 2 if gone else 1)
 
         for ino, raw in self._iter_inodes(stop):
-            if ino < self.first_ino and ino != ROOT_INO:
+            if (ino < self.first_ino and ino != ROOT_INO) or ino in self.hidden:
                 continue
             info = self.parse_inode(raw, ino)
             if info is None:
@@ -845,7 +847,7 @@ class ExtVolume:
             for seq, buf in self.journal_copies(blk):
                 for i in range(ipb):
                     ino = g * self.ipg + k * ipb + i + 1
-                    if ino < self.first_ino or ino > self.inodes or k * ipb + i >= self.ipg:
+                    if ino < self.first_ino or ino > self.inodes or k * ipb + i >= self.ipg or ino in self.hidden:
                         continue
                     info = self.parse_inode(buf[i * self.isize:(i + 1) * self.isize], ino)
                     if info is None or info["mode"] & S_IFMT not in (S_IFREG, S_IFDIR):
