@@ -2,7 +2,7 @@
 /* ═══════════ Version en ligne ═══════════ */
 function setupWeb(){
   document.body.classList.add("web");
-  ["devs","imgRow","quit","navTurbo","navSanit","navReport","navToolsLbl"].forEach(id => show(id, false));
+  ["devs","imgRow","quit","navTurbo","navSanit","navReport","navHisto","navToolsLbl"].forEach(id => show(id, false));
   show("webPick", true);
   $("s1title").textContent = "Quelle image disque voulez-vous analyser ?";
   $("s1lead").innerHTML = "Mosaïk lit l'image <b>sans jamais la modifier</b>, directement sur votre ordinateur : rien n'est envoyé sur internet.";

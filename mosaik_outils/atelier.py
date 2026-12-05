@@ -5,18 +5,20 @@ import shutil
 
 from . import licence, pdf
 
-CHAMPS = ("nom", "adresse", "tva", "signataire")
+CHAMPS = ("nom", "adresse", "tva", "signataire", "email", "telephone")
 LOGO_MAX = 2 * 1024 * 1024
 
 ECRAN = {
     "titre": "Mon atelier — certificats à votre logo",
-    "aide": "Ces informations et votre logo apparaissent sur chaque certificat de destruction. "
+    "aide": "Ces informations et votre logo apparaissent sur chaque certificat de destruction et en tête des rapports clients. "
             "Laissez vide pour garder Pixel's ASBL comme émetteur.",
     "champs": [
         {"id": "nom", "label": "Nom de l'atelier", "aide": "Tel qu'il doit apparaître sur le certificat."},
         {"id": "adresse", "label": "Adresse", "aide": "Rue, numéro, code postal, ville, pays."},
         {"id": "tva", "label": "N° d'entreprise / TVA", "aide": "Ex. BE0123456789."},
         {"id": "signataire", "label": "Signataire", "aide": "Personne responsable qui signe les certificats."},
+        {"id": "email", "label": "E-mail (facultatif)", "aide": "Affiché dans l'en-tête des rapports clients."},
+        {"id": "telephone", "label": "Téléphone (facultatif)", "aide": "Affiché dans l'en-tête des rapports clients."},
         {"id": "logo", "label": "Logo (fichier PNG ou JPEG)", "aide": "Chemin complet du fichier, 2 Mo au plus. Ex. C:\\Users\\moi\\Images\\logo.png"},
     ],
     "actions": [
@@ -70,7 +72,7 @@ def action(nom, v):
             if not a:
                 return {"ok": True, "message": "Émetteur actuel : Pixel's ASBL (réglage par défaut)."}
             return {"ok": True, "message": "Émetteur actuel : %s" % a["nom"],
-                    "lignes": [a["adresse"], a["tva"], "Signataire : " + a["signataire"], "Logo : " + (a["logo"] or "aucun")]}
+                    "lignes": [a["adresse"], a["tva"], a["email"], a["telephone"], "Signataire : " + a["signataire"], "Logo : " + (a["logo"] or "aucun")]}
         if nom == "enregistrer":
             return enregistrer(v)
         if nom == "effacer":
