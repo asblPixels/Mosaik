@@ -1,11 +1,11 @@
-"""Analyse et réparation des tables de partitions (MBR / GPT), à la façon de TestDisk.
+"""Analyse et réparation des tables de partitions (MBR / GPT / APM), à la façon de TestDisk.
 
 Python pur, lecture seule sur la source. Fonctions principales :
-  - analyze(reader)        : lit le MBR, les partitions étendues et la GPT (en-tête principal
-                             ET de secours, contrôles CRC32), détecte le système de fichiers de
-                             chaque partition et liste les anomalies ;
+  - analyze(reader)        : lit le MBR, les partitions étendues, la GPT (en-tête principal
+                             ET de secours, contrôles CRC32) et la table Apple (APM : Mac anciens, iPod),
+                             détecte le système de fichiers de chaque partition et liste les anomalies ;
   - scan(reader, deep)     : recherche des partitions perdues par leurs secteurs de démarrage
-                             (NTFS, FAT12/16/32, exFAT, ext2/3/4) et leurs copies de secours ;
+                             (NTFS, FAT12/16/32, exFAT, ext2/3/4, Btrfs) et leurs copies de secours ;
   - build_mbr / build_gpt  : fabrique une table neuve à partir des partitions choisies ;
   - gpt_from_backup        : reconstruit la GPT principale à partir de la copie de secours ;
   - write_tables(...)      : écrit la table réparée UNIQUEMENT dans un fichier image ou dans
@@ -157,6 +157,11 @@ def _probe_fs(reader, off):
                 return kind, total * bps, b[43:54].decode("latin-1").strip()
     if b[0:6] == b"LUKS\xba\xbe":
         return "LUKS (chiffré)", None, ""
+    if len(b) >= 1024 + 1280 and struct.unpack_from("<I", b, 1024)[0] == 0xF2F52010:
+        lbs, lbps = struct.unpack_from("<II", b, 1024 + 16)[0], struct.unpack_from("<I", b, 1024 + 20)[0]
+        blocks = struct.unpack_from("<Q", b, 1024 + 36)[0]
+        if 12 <= lbs <= 16 and lbps == 9 and blocks:
+            return "F2FS", blocks << lbs, b[1024 + 124:1024 + 124 + 128].decode("utf-16-le", "replace").split("\0")[0]
     if len(b) >= 1024 + 0x78 and b[1024 + 56:1024 + 58] == b"\x53\xef":
         sb = b[1024:]
         blocks = struct.unpack_from("<I", sb, 4)[0]
@@ -169,6 +174,19 @@ def _probe_fs(reader, off):
     if b[0:4] == b"XFSB":
         bs = struct.unpack_from(">I", b, 4)[0]
         return "XFS", struct.unpack_from(">Q", b, 8)[0] * bs, ""
+    if b[1024:1026] == b"BD" and len(b) >= 1024 + 162:            # HFS classique (MDB 0x4244)
+        nal, abs_, st = (struct.unpack_from(">H", b, 1024 + 18)[0], struct.unpack_from(">I", b, 1024 + 20)[0],
+                         struct.unpack_from(">H", b, 1024 + 28)[0])
+        if nal and abs_ >= 512 and abs_ % 512 == 0:
+            label = b[1024 + 37:1024 + 37 + min(b[1024 + 36], 27)].decode("mac_roman", "replace")
+            if b[1024 + 124:1024 + 126] in (b"H+", b"HX"):         # HFS+ dans un conteneur HFS (wrapper)
+                return "HFS+", None, label
+            return "HFS", st * 512 + nal * abs_ + 1024, label
+    if b[1024:1026] == b"\xd2\xd7" and len(b) >= 1024 + 64:        # MFS (disquettes Macintosh de 1984)
+        nal, abs_ = struct.unpack_from(">H", b, 1024 + 18)[0], struct.unpack_from(">I", b, 1024 + 20)[0]
+        if nal and abs_ >= 512 and abs_ % 512 == 0:
+            return "MFS", struct.unpack_from(">H", b, 1024 + 28)[0] * 512 + nal * abs_, \
+                b[1024 + 37:1024 + 37 + min(b[1024 + 36], 27)].decode("mac_roman", "replace")
     if b[1024:1026] in (b"H+", b"HX"):
         return "HFS+", None, ""
     if b[32:36] == b"NXSB":
@@ -177,7 +195,8 @@ def _probe_fs(reader, off):
         return "Linux swap", None, ""
     b2 = _safe_read(reader, off + 0x10000, 0x100)
     if b2[0x40:0x48] == b"_BHRfS_M" and len(b2) >= 0x78:
-        return "Btrfs", struct.unpack_from("<Q", b2, 0x70)[0], ""
+        label = _safe_read(reader, off + 0x10000 + 0x12B, 256).split(b"\0")[0].decode("utf-8", "replace")
+        return "Btrfs", struct.unpack_from("<Q", b2, 0x70)[0], label
     b3 = _safe_read(reader, off + 0x8000, 8)
     if b3[1:6] == b"CD001":
         return "ISO 9660", None, ""
@@ -187,6 +206,61 @@ def _probe_fs(reader, off):
 # ─────────────────────────────────────────────────────────────────────────────
 #  Lecture des tables
 # ─────────────────────────────────────────────────────────────────────────────
+
+APM_TYPES = {
+    "Apple_partition_map": "Table de partitions Apple", "Apple_HFS": "Apple HFS / HFS+", "Apple_HFSX": "Apple HFSX",
+    "Apple_MFS": "Apple MFS", "Apple_UNIX_SVR2": "A/UX (Unix Apple)", "Apple_PRODOS": "Apple ProDOS",
+    "Apple_Driver": "Pilote Apple", "Apple_Driver43": "Pilote Apple (SCSI)", "Apple_Driver_ATA": "Pilote Apple (ATA)",
+    "Apple_Driver_ATAPI": "Pilote Apple (ATAPI)", "Apple_Driver_IOKit": "Pilote Apple (IOKit)",
+    "Apple_Driver_iPod": "Pilote iPod", "Apple_FWDriver": "Pilote FireWire", "Apple_MDFW": "Micrologiciel iPod",
+    "Apple_Loader": "Chargeur Apple", "Apple_Boot": "Amorçage Apple", "Apple_Patches": "Correctifs Apple",
+    "Apple_Scratch": "Zone temporaire Apple", "Apple_Free": "Espace libre", "Apple_Void": "Inutilisée",
+    "Apple_Extra": "Réservée Apple", "DOS_FAT_12": "FAT12", "DOS_FAT_16": "FAT16", "DOS_FAT_32": "FAT32",
+}
+APM_DATA = ("Apple_HFS", "Apple_HFSX", "Apple_MFS", "Apple_UNIX_SVR2", "Apple_PRODOS", "DOS_FAT_12", "DOS_FAT_16",
+            "DOS_FAT_32", "Apple_Scratch")
+APM_MAX_ENTRIES = 128
+
+
+def read_apm(reader):
+    """Table de partitions Apple (APM : Mac PowerPC, iPod, disquettes et disques anciens).
+
+    Bloc 0 : descripteur « ER » (taille de bloc) ; blocs suivants : entrées « PM ». Renvoie None si le
+    support n'en a pas, sinon {block_size, ddm, entries, problems}. Entrée : {index, start, size, name,
+    apm_type, type, status} (octets). Jamais d'exception : une entrée illisible est signalée et la lecture s'arrête."""
+    s0 = _safe_read(reader, 0, SECTOR)
+    if len(s0) < SECTOR:
+        return None
+    ddm = s0[0:2] == b"ER"
+    cands = []
+    for bs in ((struct.unpack_from(">H", s0, 2)[0] if ddm else 0), 512, 2048, 4096):
+        if bs in (512, 1024, 2048, 4096) and bs not in cands:
+            cands.append(bs)
+    for bs in cands:
+        first = _safe_read(reader, bs, SECTOR)
+        if len(first) == SECTOR and first[0:2] == b"PM" and first[2:4] == b"\0\0":
+            break
+    else:
+        return None
+    count = struct.unpack_from(">I", first, 4)[0]
+    out = {"block_size": bs, "ddm": ddm, "entries": [], "problems": []}
+    if not 1 <= count <= APM_MAX_ENTRIES:
+        out["problems"].append("Table Apple (APM) : nombre d'entrées aberrant (%d) ; lecture limitée à %d."
+                               % (count, APM_MAX_ENTRIES))
+        count = min(max(count, 1), APM_MAX_ENTRIES)
+    for i in range(count):
+        e = first if i == 0 else _safe_read(reader, (1 + i) * bs, SECTOR)
+        if len(e) < SECTOR or e[0:2] != b"PM":
+            out["problems"].append("Table Apple (APM) : entrée %d illisible ou sans signature « PM »." % (i + 1))
+            break
+        start, nblk = struct.unpack_from(">II", e, 8)
+        typ = e[48:80].split(b"\0")[0].decode("latin-1")
+        out["entries"].append({"index": i + 1, "start": start * bs, "size": nblk * bs,
+                               "name": e[16:48].split(b"\0")[0].decode("latin-1"), "apm_type": typ,
+                               "type": APM_TYPES.get(typ, typ or "type inconnu"),
+                               "status": struct.unpack_from(">I", e, 88)[0]})
+    return out
+
 
 def _mbr_entries(sec):
     out = []
@@ -307,6 +381,7 @@ def _analyze(reader, probe):
     fs0, _sz, _lb = probe_fs(reader, 0) if probe else (None, None, "")
     entries = _mbr_entries(s0) if res["mbr_signature"] else []
     protective = any(e["type"] == 0xEE for e in entries)
+    apm = read_apm(reader) if (s0[0:2] == b"ER" or not any(e["type"] for e in entries)) and not protective else None
     # GPT : essai en 512 puis 4096 octets par secteur
     gpt = None
     for ss in (512, 4096):
@@ -367,6 +442,16 @@ def _analyze(reader, probe):
             parts.append({"index": e["index"], "start": e["lba"] * ss, "size": e["sectors"] * ss,
                           "type": e["type"], "type_code": e["type_guid"], "name": e["name"], "logical": False,
                           "boot": False})
+    elif apm and apm["entries"]:
+        res["scheme"] = "APM"
+        res["notes"].append("Table de partitions Apple (APM) : blocs de %d octets (Mac anciens, iPod)." % apm["block_size"])
+        res["problems"] += apm["problems"]
+        for e in apm["entries"]:
+            if e["apm_type"] == "Apple_Free" or not e["size"]:
+                continue
+            parts.append({"index": e["index"], "start": e["start"], "size": e["size"], "type": e["type"],
+                          "type_code": e["apm_type"], "name": e["name"], "logical": False, "boot": bool(e["status"] & 0x8),
+                          "system": e["apm_type"] not in APM_DATA})
     elif res["mbr_signature"] and any(e["type"] for e in entries) and not fs0:
         res["scheme"] = "MBR"
         for e in entries:
@@ -402,7 +487,9 @@ def _analyze(reader, probe):
                 p["index"], human(p["start"] + p["size"] - size)))
         if i and p["start"] < parts[i - 1]["start"] + parts[i - 1]["size"]:
             res["problems"].append("Partitions %d et %d se chevauchent." % (parts[i - 1]["index"], p["index"]))
-        if probe and res["scheme"] != "volume":
+        if p.get("system"):                                  # pilote, table, micrologiciel : pas un volume
+            p["fs"], p["label"] = "", ""
+        elif probe and res["scheme"] != "volume":
             fs, fs_size, label = probe_fs(reader, p["start"])
             from turbo import fs_detect
             det = fs_detect.detect(reader, p["start"], p["size"] if p["size"] > 0 else None)
@@ -435,7 +522,7 @@ def _strip(g):
 # ─────────────────────────────────────────────────────────────────────────────
 
 _FS_KIND = {"NTFS": "ntfs", "exFAT": "exfat", "FAT32": "fat32", "FAT16": "fat16", "FAT12": "fat12",
-            "ext2": "linux", "ext3": "linux", "ext4": "linux"}
+            "ext2": "linux", "ext3": "linux", "ext4": "linux", "Btrfs": "linux"}
 
 
 def _candidate(reader, off, how):

@@ -38,7 +38,7 @@ import os
 import struct
 
 # Modules de lecture chargés à la demande (nom du module dans le paquet turbo). Ajouter ici les nouveaux.
-MODULES_LECTEURS = ["fs_optique"]
+MODULES_LECTEURS = ["fs_optique", "fs_apple", "fs_f2fs", "fs_jfs"]
 
 # Systèmes dont la lecture avec noms est déjà assurée par turbo.fs_undelete (supprimés compris).
 LECTURE_NATIVE = ("ntfs", "exfat", "fat12", "fat16", "fat32")
@@ -53,6 +53,7 @@ TABLE = {
     "nilfs2": ("NILFS2 (Linux)", True), "udf": ("UDF (DVD / Blu-ray / clé)", True),
     "iso9660": ("ISO 9660 (CD / DVD)", True), "minix": ("Minix", True), "jfs": ("JFS (IBM)", True),
     "reiserfs": ("ReiserFS", True), "reiser4": ("Reiser4", True), "hfs": ("HFS (Mac ancien)", True),
+    "mfs": ("MFS (disquette Macintosh 1984)", True),
     "hfsplus": ("HFS+ (Mac)", True), "apfs": ("APFS (Mac)", True),
     "swap": ("Espace d'échange Linux (swap)", False), "lvm2": ("LVM2 (volume physique)", False),
     "mdraid": ("RAID logiciel Linux (mdadm)", False), "luks": ("LUKS (chiffré)", False),
@@ -239,8 +240,12 @@ def _d_simple(b, reader, off, taille):
         return "xfs", {"taille": (_u(">Q", b, 8) or 0) * bs, "etiquette": _txt(b[108:120])}
     if len(b) >= 1024 + 8 and b[1024:1028] == b"\x10\x20\xf5\xf2":
         return "f2fs", {}
-    if len(b) >= 1100 and b[1024:1026] == b"BD" and _u(">H", b, 1024 + 0x7C) != 0x482B:
+    if len(b) >= 1100 and b[1024:1026] == b"BD":
+        if _u(">H", b, 1024 + 0x7C) in (0x482B, 0x4858):          # HFS+ dans un conteneur HFS (wrapper)
+            return "hfsplus", {"variante": "HFS+", "conteneur": "HFS"}
         return "hfs", {}
+    if len(b) >= 1100 and b[1024:1026] == b"\xd2\xd7" and (_u(">I", b, 1024 + 20) or 1) % 512 == 0:
+        return "mfs", {}
     if len(b) >= 1026 and b[1024:1026] in (b"H+", b"HX"):
         return "hfsplus", {"variante": "HFSX" if b[1025:1026] == b"X" else "HFS+"}
     if len(b) >= 36 and b[32:36] == b"NXSB":
