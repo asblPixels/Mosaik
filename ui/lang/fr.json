@@ -464,7 +464,7 @@
  "js.go.parts.btn": "Analyser la table",
  "js.go.health.btn": "Lire la santé",
  "js.names.tsk": "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie.",
- "js.names.builtin": "Moteur intégré : NTFS, FAT12/16/32, exFAT, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, iPod. Installez The Sleuth Kit pour APFS.",
+ "js.names.builtin": "Moteur intégré : NTFS, FAT12/16/32, exFAT, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS, iPod, UDF, ISO 9660.",
  "js.health.needdisk": "La santé se lit sur un disque branché, pas sur une image. Revenez à l'étape 1 et choisissez un disque.",
  "js.image.hint": "Astuce : vous avez choisi une image. L'outil « Image disque » sert surtout à copier un disque branché.",
  "js.hint.pick": "Choisissez d'abord un disque.",
