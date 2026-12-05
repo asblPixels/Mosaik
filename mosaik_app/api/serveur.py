@@ -12,9 +12,9 @@ from ..config import VERSION
 from . import statique
 from .routes import find
 # Les contrôleurs s'enregistrent dans la table des routes à l'import.
-from . import recuperation, image, partitions, sante, effacement, rapport, historique, tri, systeme, hexa
+from . import recuperation, image, partitions, sante, effacement, rapport, historique, tri, tri_aide, systeme, hexa
 
-CONTROLEURS = (recuperation, image, partitions, sante, effacement, rapport, historique, tri, systeme, hexa)
+CONTROLEURS = (recuperation, image, partitions, sante, effacement, rapport, historique, tri, tri_aide, systeme, hexa)
 
 
 class Handler(BaseHTTPRequestHandler):

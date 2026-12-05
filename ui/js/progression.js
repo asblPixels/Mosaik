@@ -91,15 +91,15 @@ function renderFiles(){
   const cats = ["Tous", ...new Set(files.map(f => f.cat)), "Recollés", "À vérifier"].concat(files.some(f => f.known) ? ["Connus (base)"] : []);
   $("tabs").innerHTML = cats.map(c => `<button class="tab ${c === filter ? "on" : ""}" data-c="${esc(c)}" data-tip="${esc(t("js.f.show.tip", {c: filterLbl(c)}))}">${esc(filterLbl(c))}</button>`).join("");
   const list = files.filter(f => filter === "Tous" || f.cat === filter || (filter === "Recollés" && f.status === "reconstruit")
-    || (filter === "À vérifier" && ["partiel","probable","écrasé ?"].includes(f.status)) || (filter === "Connus (base)" && f.known));
+    || (filter === "À vérifier" && ["partiel","probable","écrasé ?"].includes(f.status)) || (filter === "Connus (base)" && f.known)).filter(f => !triJob || triJob.passe(String(f.id)));
   const shown = list.slice(-400).reverse();
   $("gallery").innerHTML = shown.length ? shown.map(f => {
     const th = PREVIEW.includes(f.ext) ? `<img loading="lazy" src="${fileUrl(f)}" alt="">` : esc(f.ext.toUpperCase());
     const fr = f.frags > 1 ? " · " + t("js.file.frags", {n: f.frags}) : "";
     const stc = f.status === "écrasé ?" ? "ecrase" : esc(f.status);
-    const tip = t("js.file.tip", {n: f.origin || f.name, s: human(f.size) + fr, st: stl(f.status)}) + (f.note ? " (" + f.note + ")" : "") + " " + t("js.file.tip2");
+    const tip = t("js.file.tip", {n: f.origin || f.name, s: human(f.size) + fr, st: stl(f.status)}) + (f.note ? " (" + f.note + ")" : "") + (triJob ? triJob.tip(String(f.id)) : "") + " " + t("js.file.tip2");
     return `<button class="file" data-id="${f.id}" data-cell="${f.cell}" data-tip="${esc(tip)}"><span class="th">${th}</span>
-      <span class="m"><span class="nm" style="display:block">${esc(f.origin ? f.origin.split("/").pop() : f.name)}</span>${human(f.size)}${fr}<br><span class="st ${stc}">${esc(stl(f.status))}</span>${f.known ? ' <span class="st">' + esc(t("js.file.known")) + '</span>' : ""}</span></button>`;
+      <span class="m"><span class="nm" style="display:block">${esc(f.origin ? f.origin.split("/").pop() : f.name)}</span>${human(f.size)}${fr}<br><span class="st ${stc}">${esc(stl(f.status))}</span>${f.known ? ' <span class="st">' + esc(t("js.file.known")) + '</span>' : ""}${triJob ? triJob.badges(String(f.id)) : ""}</span></button>`;
   }).join("") : '<div class="empty">' + esc(t("js.file.none")) + '</div>';
   $("gallery").querySelectorAll("img").forEach(i => i.onerror = () => { i.replaceWith(document.createTextNode(i.closest(".file") ? "IMG" : "")); });
 }

@@ -464,7 +464,7 @@
  "js.go.parts.btn": "De tabel analyseren",
  "js.go.health.btn": "Gezondheid uitlezen",
  "js.names.tsk": "Met The Sleuth Kit: NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… en een tijdlijn.",
- "js.names.builtin": "Ingebouwde engine: NTFS, FAT12/16/32, exFAT. Installeer The Sleuth Kit voor ext2/3/4, HFS+, APFS.",
+ "js.names.builtin": "Ingebouwde engine: NTFS, FAT12/16/32, exFAT, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, iPod. Installeer The Sleuth Kit voor ext2/3/4, APFS.",
  "js.health.needdisk": "De gezondheid wordt op een aangesloten schijf uitgelezen, niet op een image. Ga terug naar stap 1 en kies een schijf.",
  "js.image.hint": "Tip: u hebt een image gekozen. Het hulpmiddel “Schijfimage” dient vooral om een aangesloten schijf te kopiëren.",
  "js.hint.pick": "Kies eerst een schijf.",

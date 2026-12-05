@@ -280,6 +280,7 @@
       </div>
     </div>
     <div class="tabs" id="tabs"></div>
+    <div id="triJBarre" style="margin:10px 0"></div>
     <div class="gallery" id="gallery"><div class="empty" data-i18n="run.les_fichiers_apparaitront_ici">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
   </div>
 </section>
@@ -334,6 +335,12 @@
     <div class="row" style="margin-top:10px"><input type="text" class="grow" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M" data-tip="Recherche instantanée dans l'index : plusieurs mots, ext:pdf, cat:Images, taille >10M ou <500K." data-i18n-ph="tri.tQ.ph" data-i18n-tip="tri.tQ.tip">
       <a class="btn" id="tReport" href="#" target="_blank" hidden data-tip="Ouvrir le rapport HTML du tri dans un nouvel onglet." data-i18n="tri.tReport" data-i18n-tip="tri.tReport.tip">Rapport du tri</a></div>
     <div id="tRes" style="margin-top:10px"></div>
+  </div>
+  <div class="panel" id="triIPanel">
+    <h3>4. Aide au tri des photos</h3>
+    <p class="muted small">Repère les doublons visuels, regroupe par date de prise de vue et par appareil, puis range des <b>copies</b> dans des dossiers Année/Mois. Les originaux ne sont jamais déplacés ni supprimés.</p>
+    <div id="triIBarre" style="margin-top:10px"></div>
+    <div id="triIListe" style="margin-top:10px"></div>
   </div>
 </section>
 
@@ -473,6 +480,7 @@
 <script src="ui/js/historique.js?v=__VERSION__"></script>
 <script src="ui/js/effacement.js?v=__VERSION__"></script>
 <script src="ui/js/tri.js?v=__VERSION__"></script>
+<script src="ui/js/tri-aide.js?v=__VERSION__"></script>
 <script src="ui/js/pro.js?v=__VERSION__"></script>
 <script src="ui/js/hub.js?v=__VERSION__"></script>
 <script src="ui/js/demarrage.js?v=__VERSION__"></script>

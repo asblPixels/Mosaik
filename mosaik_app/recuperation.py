@@ -12,30 +12,56 @@ from .config import (APP, VERSION, SECTOR, WEB, WINDOWS, SCAN_CHUNK, MAP_CELLS, 
                      C_BAD, C_DATA, C_EMPTY, C_FRAG, C_UNREAD, human)
 from .plateforme import chown_tree
 from .source import Source
-from .carving import Carvers, GapSearch, SIGNATURES
+from .carving import Carvers, GapSearch, SIGNATURES, detecter_chiffre
 from .sleuthkit import CONTAINER_EXT, tsk_available, tsk_install_hint, tsk_recover, file_hashes, load_hashdb
 from .disques import smart_health
 from .clonage import clone_image
 
 
-def native_recover(source, out_root, job, hashdb, include_live=False):
-    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS)."""
+def apple_native(source):
+    """Vrai si la source relève du moteur intégré plutôt que de TSK : table Apple (APM), HFS classique,
+    HFS+ en conteneur, MFS ou volume FAT d'iPod (titres rendus aux fichiers de iPod_Control/Music)."""
+    try:
+        from turbo import partitions
+        src = Source(source)
+        try:
+            an = partitions.analyze(src)
+        finally:
+            src.close()
+    except Exception:
+        return False
+    return an["scheme"] == "APM" or any(
+        p.get("fs") in ("HFS", "MFS")
+        or ((p.get("fs") or "").startswith("FAT") and "ipod" in (p.get("label") or "").lower())
+        for p in an["partitions"])
+
+
+def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None):
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS).
+    kinds : si fourni (ex. ("XFS", "Btrfs")), seuls les volumes de ces systèmes de fichiers sont traités
+    (complément à The Sleuth Kit pour ce qu'il ne lit pas)."""
     from turbo import fs_undelete, partitions
     src = Source(source)
     try:
         an = partitions.analyze(src)
-        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]]
+        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]
+                if not p.get("system")]
         lines = ["Mosaïk — analyse des partitions (moteur intégré)", "", "Table : %s" % an["scheme"]]
         for p in an["partitions"]:
             lines.append("  #%s  %-28s %-10s début %s  taille %s" % (p["index"], p["type"], p.get("fs", ""),
                                                                     human(p["start"]), human(p["size"])))
         lines += [""] + ["Anomalie : " + x for x in an["problems"]] + ["Note : " + x for x in an["notes"]]
-        with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
-        for pb in an["problems"]:
-            job.say("Partitions : %s" % pb, "WARN", "PART")
+        if not kinds:
+            with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            for pb in an["problems"]:
+                job.say("Partitions : %s" % pb, "WARN", "PART")
         if not vols:
             vols = [(0, "volume")]
+        if kinds:
+            vols = [v for v in vols if getattr(fs_undelete.open_volume(src, v[0]), "kind", None) in kinds]
+            if not vols:
+                return 0
         base = os.path.join(out_root, "Noms d'origine")
 
         def on_file(rec):
@@ -52,7 +78,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
-        if not any(fs_undelete.open_volume(src, off) for off, _ in vols):
+        if not kinds and not any(fs_undelete.open_volume(src, off) for off, _ in vols):
             # Aucun système de fichiers lisible (reformaté, partition supprimée) : on cherche les MFT NTFS restées sur le disque.
             job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues sur tout le disque…", "INFO", "MFT")
             lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop)
@@ -60,7 +86,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
                 job.say("MFT NTFS retrouvée : volume à l'octet %d, clusters de %d octets" % (start, cs), "OK", "MFT")
                 vols.append((start, "ntfs_retrouve%d" % k, (cs, mft, rs)))
         out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=job.should_stop,
-                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
+                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"), kinds=kinds)
         job.message = ""
         return len(out)
     finally:
@@ -119,11 +145,17 @@ def run_scan(cfg, job):
         if cfg.get("tsk", True) and not job.stop_flag and not WEB:
             job.phase = "noms"
             job.started = time.time()
-            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz"):
+            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz") \
+                    and not apple_native(source):
                 job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
                 n = tsk_recover(source, out_root, job, hashdb)
+                if not container:      # The Sleuth Kit ne lit ni XFS ni Btrfs : le moteur intégré prend le relais
+                    try:
+                        n += native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")), kinds=("XFS", "Btrfs"))
+                    except (OSError, ValueError) as exc:
+                        job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
@@ -141,6 +173,8 @@ def run_scan(cfg, job):
         job.phase = "analyse"
         src = Source(source, on_bad=lambda o, n: job.mark(o, n, C_BAD))
         job.size, job.pos, job.started = src.size, 0, time.time()
+        for avis in detecter_chiffre(src):
+            job.say(avis, "WARN", "CRYPT")
         families = set(cfg.get("types") or FAMILIES.keys())
         gaps = GapSearch(cluster=int(cfg.get("cluster", 4096)),
                          max_gap_clusters=int(cfg.get("max_gap", 1024)))
@@ -269,6 +303,9 @@ def save_file(res, off, src, out_root, job, dedup=True):
                 p += n
         if res.tail:
             f.write(res.tail)
+        for at, data in res.patches:
+            f.seek(at)
+            f.write(data)
     for a, ln in res.frags:
         job.mark(a, ln, C_FRAG if len(res.frags) > 1 else state)
     md5, sha = file_hashes(path)
