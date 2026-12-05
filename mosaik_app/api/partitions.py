@@ -41,6 +41,7 @@ def partitions_api(path, body):
         finally:
             s.close()
         etat.LAST["partitions"] = res
+        etat.noter_avant("partitions", res, src)
         return 200, res
     if path == "/api/partitions/scan":
         b = _busy()
@@ -67,6 +68,7 @@ def partitions_api(path, body):
                                                                 human(c["size"]), c["found_by"]), "OK", "PART")
                 JOB.result = {"analysis": an, "candidates": cands}
                 etat.LAST["partitions"] = an
+                etat.noter_avant("partitions", an, src)
                 JOB.phase = "arrete" if JOB.stop_flag else "termine"
                 JOB.pos = JOB.size
             except Exception as e:

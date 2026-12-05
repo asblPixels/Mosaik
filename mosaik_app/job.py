@@ -9,6 +9,18 @@ from .config import MAP_CELLS, C_UNREAD, PRIORITY
 
 
 class Job:
+    @property
+    def phase(self):
+        return self._phase
+
+    @phase.setter
+    def phase(self, v):
+        self._phase = v
+        if v in ("termine", "erreur", "arrete"):
+            self.ended = time.time()      # fin de la tâche : sert à la durée du rapport client
+        elif v in ("attente", "clonage", "analyse"):
+            self.ended = 0.0
+
     def __init__(self):
         self.lock = threading.Lock()
         self.reset()
@@ -16,6 +28,7 @@ class Job:
     def reset(self):
         self.running = False
         self.stop_flag = False
+        self.speed, self._t = 1.0, 0.0  # vitesse de lecture (1 = pleine, bridée en cas de chauffe)
         self.paused = False       # pause (surchauffe, Mosaïk Pro) : la lecture attend
         self.phase = "attente"       # attente | clonage | analyse | termine | erreur | arrete
         self.message = ""
@@ -23,6 +36,7 @@ class Job:
         self.size = 0
         self.pos = 0
         self.started = 0.0
+        self.ended = 0.0          # fin de la tâche (0 tant qu'elle n'est pas terminée)
         self.cells = [C_UNREAD] * MAP_CELLS
         self.files = []
         self.counts = {}
@@ -65,6 +79,10 @@ class Job:
         """Arrêt demandé ? Attend d'abord tant que la tâche est en pause (un arrêt l'emporte)."""
         while self.paused and not self.stop_flag:
             time.sleep(0.25)
+        now = time.monotonic()
+        if self.speed < 1 and self._t:     # bridage : repos proportionnel au travail fait depuis le dernier appel
+            time.sleep(min(2.0, (now - self._t) * (1 / max(self.speed, 0.1) - 1)))
+        self._t = time.monotonic()
         return self.stop_flag
 
     def status(self, since=0):
@@ -79,7 +97,7 @@ class Job:
                 "files": self.files[since:], "total_files": len(self.files),
                 "counts": self.counts, "bad": self.bad, "out": self.out_dir,
                 "log": self.log[-12:], "kind": self.kind, "step": self.step, "result": self.result,
-                "dups": self.dups, "paused": self.paused,
+                "dups": self.dups, "paused": self.paused, "vitesse": self.speed,
             }
 
 

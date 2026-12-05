@@ -112,6 +112,26 @@ def list_devices():
     return [d for d in devs if d["size"] > 0 and not d["name"].startswith(("zram", "ram"))]
 
 
+def annoter_fs(devs):
+    """Ajoute à chaque disque / partition le système de fichiers reconnu par signature (turbo.fs_detect) :
+    `fs_reconnu`, `lecture_noms` et `fs_message` (« Reconnu : X — lecture avec noms : oui/non (…) »).
+    Lecture seule, quelques ko par volume ; une erreur sur un volume n'empêche pas les autres."""
+    from turbo import fs_detect
+    for d in devs:
+        try:
+            r = fs_detect.detect(d["path"])
+        except Exception:
+            r = None
+        if r is None:
+            continue
+        d["fs_reconnu"], d["lecture_noms"], d["fs_message"] = r["nom"] if r["cle"] else "", r["lecture_noms"], r["message"]
+        if not r["cle"] and not r.get("erreur") and d.get("fs"):
+            d["fs_reconnu"] = d["fs"]
+            d["fs_message"] = ("Reconnu par le système : %s — lecture avec noms : non "
+                               "(récupération par signatures disponible)" % d["fs"])
+    return devs
+
+
 # ── Outils externes de référence, utilisés automatiquement s'ils sont installés ──
 TOOLS = {"ddrescue": ("ddrescue",), "smartctl": ("smartctl",), "sleuthkit": ("fls", "fls.exe"),
          "7z": ("7z", "7zz", "7za"), "nvme": ("nvme",), "hdparm": ("hdparm",), "blkdiscard": ("blkdiscard",),
