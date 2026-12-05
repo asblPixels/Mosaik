@@ -21,6 +21,18 @@ const TOOLS = [
    tip:"Lit les compteurs internes du disque (secteurs réalloués, en attente, usure SSD, température…) et vous dit s'il faut faire une image avant tout. Rien n'est écrit.", device:true},
 ];
 
+// Boîte à outils : toutes les fonctions visibles d'un coup, par catégorie (aucun menu à ouvrir).
+const CATS = [["sauver copier reparer", "Sauver, copier, réparer"], ["effacer", "Effacer et détruire"],
+  ["surveiller trier", "Surveiller, trier, rendre compte"]];
+const proOpenTool = fn => { if(typeof pro !== "undefined" && pro && pro.tier){ $("proModal").classList.add("show"); fn(); } else $("navPro").click(); };
+const EXTRA = [
+  {k:"x-tri", cat:"trier", icon:"sort", name:"Organiser & rechercher", desc:"Des milliers de fichiers récupérés triés par vrai type, doublons isolés, recherche instantanée.", tip:"Ouvre l'outil de tri.", run:() => go("turbo")},
+  {k:"x-sanit", cat:"effacer", icon:"erase", name:"Effacement sécurisé", desc:"Avant de donner ou recycler un disque : effacement total, vérifié, avec certificat.", tip:"Irréversible : confirmation forte demandée.", run:() => go("sanit")},
+  {k:"x-dest", cat:"effacer", icon:"erase", pro:true, name:"Destruction certifiée", desc:"Purge, destruction physique déclarée et certificat PDF numéroté (NIST SP 800-88).", tip:"Mosaïk Pro.", run:() => proOpenTool(destOpen)},
+  {k:"x-unlock", cat:"sauver", icon:"disk", pro:true, name:"Déverrouiller un disque chiffré", desc:"BitLocker, LUKS, VeraCrypt avec la clé connue ; recherche des clés de récupération.", tip:"Mosaïk Pro. Jamais de force brute.", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
+  {k:"x-report", cat:"surveiller", icon:"report", name:"Rapport client", desc:"Une page claire à imprimer ou en PDF : santé du disque, image et fichiers récupérés.", tip:"Ouvre le rapport client.", run:() => go("report")},
+  {k:"x-mon", cat:"surveiller", icon:"activity", pro:true, name:"Surveillance et Ultra Turbo", desc:"Température, CPU et RAM en direct avec pause automatique ; image disque sur tous les cœurs.", tip:"Mosaïk Pro : actifs automatiquement.", run:() => $("navPro").click()},
+];
 const ICONS = {disk:"disk", usb:"usb", file:"file"};
 function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
 
@@ -43,7 +55,7 @@ async function init(){
   else{
     loadDevices();
   }
-  renderTools();
+  renderTools(); setStep(2);          // l'accueil ouvre directement la boîte à outils
   setTimeout(tCmd, 0);
   const st = await api("/api/status");
   if(st.running || st.phase !== "attente"){ show("navRun", true); if(st.running){ startPolling(); go("run"); } }
@@ -83,7 +95,8 @@ function setSource(p, label, isDev){
   $("st2").disabled = false; $("st1").classList.add("done");
   if(tool) $("st3").disabled = false;
   miniHealth();
-  renderTools(); setStep(2);
+  renderTools();
+  if(tool && TOOLS.some(t => t.k === tool)){ prepareTool(); setStep(3); } else setStep(2);
 }
 async function miniHealth(){
   const el = $("healthMini"); el.style.display = "none"; lastHealth = null;
@@ -100,7 +113,7 @@ async function miniHealth(){
 function renderTools(){
   const avail = t => !WEB || t.k === "deep";
   const bad = lastHealth && (lastHealth.verdict === "critique" || lastHealth.verdict === "surveiller");
-  $("tools").innerHTML = TOOLS.filter(avail).map(t => {
+  const tiles = TOOLS.filter(avail).map(t => {
     let badge = t.badge || "";
     if(bad && t.k === "image") badge = "Conseillé : disque fragile";
     if(bad && t.k === "recup") badge = "";
@@ -108,13 +121,24 @@ function renderTools(){
     const caps = t.caps ? `<span class="caps">${t.caps.map(c => `<i>${esc(c)}</i>`).join("")}</span>` : "";
     const cls = (t.hero ? "tool hero" : "tool") + (tool === t.k ? " sel" : "");
     const b = badge ? `<span class="badge ${t.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && t.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
-    return `<button class="${cls}" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${caps}${b}</button>`;
+    return [t.cat, `<button class="${cls}" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${caps}${b}</button>`];
+  }).concat(WEB ? [] : EXTRA.map(t => [t.cat, `<button class="tool" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${t.pro ? '<span class="badge brand">Pro</span>' : ""}</button>`]));
+  $("tools").innerHTML = CATS.map(([c, title]) => {
+    const h = tiles.filter(x => c.split(" ").includes(x[0])).map(x => x[1]).join("");
+    return h ? `<h3 class="tbx">${esc(title)}</h3><div class="tools">${h}</div>` : "";
   }).join("");
   const soon = [];
   if(WEB) soon.push("Image disque, partitions, santé du disque, effacement et rapport client : disponibles dans la version installée (Windows ou Linux).");
   $("soonBox").innerHTML = soon.map(s => `<div class="soon">${svg("info")}<span>${esc(s)}</span></div>`).join("");
 }
-$("tools").onclick = e => { const b = e.target.closest(".tool"); if(!b) return; tool = b.dataset.k; renderTools(); prepareTool(); setStep(3); };
+$("tools").onclick = e => {
+  const b = e.target.closest(".tool"); if(!b) return;
+  const x = EXTRA.find(t => t.k === b.dataset.k);
+  if(x){ x.run(); return; }
+  tool = b.dataset.k; renderTools(); prepareTool();
+  $("st2s").textContent = (TOOLS.find(t => t.k === tool) || {}).name || "";
+  if(source){ setStep(3); } else { $("s1title").textContent = "Sur quel disque ?"; setStep(1); }
+};
 
 /* ═══════════ Étape 3 : réglages et lancement ═══════════ */
 const TOOLTXT = {
@@ -153,6 +177,7 @@ function checkGo(){
 ["optNames","optCarve"].forEach(id => $(id).addEventListener("change", () => { syncTypes(); checkGo(); }));
 function syncTypes(){ show("typesWrap", $("optCarve").checked); show("liveRow", !WEB && $("optNames").checked); }
 function setStep(n){
+  if(n === 3 && !tool) n = 2;
   step = n; show("s1", n === 1); show("s2", n === 2); show("s3", n === 3);
   ["st1","st2","st3"].forEach((id, i) => { $(id).classList.toggle("on", i + 1 === n); $(id).setAttribute("aria-selected", i + 1 === n); });
 }

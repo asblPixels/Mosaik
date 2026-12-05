@@ -71,7 +71,7 @@ def wait(srv, limit=60):
 
 def test_interface_et_securite(server):
     code, html = call(server, "/?t=" + server["tok"], tok=False)
-    assert code == 200 and "Choisir le disque" in html and "__TOKEN__" not in html and VERSION in html
+    assert code == 200 and "Que voulez-vous faire" in html and "__TOKEN__" not in html and VERSION in html
     with pytest.raises(urllib.error.HTTPError) as e:
         call(server, "/api/info", tok=False)
     assert e.value.code == 403
