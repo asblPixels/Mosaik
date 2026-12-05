@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mosaïk — récupération de fichiers</title>
+<title data-i18n="meta.mosaik_recuperation_fichiers">Mosaïk — récupération de fichiers</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="mosaik-token" content="__TOKEN__">
 <link rel="stylesheet" href="ui/mosaik.css?v=__VERSION__">
@@ -33,112 +33,114 @@
 </svg>
 
 <div class="app">
-<aside class="side" aria-label="Navigation">
-  <div class="brand"><img src="logo.svg" alt="Logo Mosaïk"><div><b>Mosa<span>ï</span>k</b><small>Récupération de données</small></div></div>
+<aside class="side" aria-label="Navigation" data-i18n-aria="nav.navigation.aria">
+  <div class="brand"><img src="logo.svg" alt="Logo Mosaïk"><div><b>Mosa<span>ï</span>k</b><small data-i18n="nav.recuperation_donnees">Récupération de données</small></div></div>
   <nav class="nav" id="nav">
-    <button data-p="home" class="on" data-tip="Accueil : choisissez un disque, puis un outil, puis lancez. Le parcours guidé en 3 étapes."><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
-    <button data-p="expert" data-tip="Mode avancé : tous les réglages sur une seule page (méthodes, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). Pour les habitués."><svg class="ic"><use href="#i-disk"/></svg>Mode avancé</button>
-    <button data-p="run" id="navRun" hidden data-tip="Suivre la tâche en cours ou revoir la dernière : progression, mosaïque du disque et fichiers retrouvés."><svg class="ic"><use href="#i-activity"/></svg>Tâche en cours<i class="live" id="navLive" hidden></i></button>
+    <button data-p="home" class="on" data-tip="Accueil : choisissez un disque, puis un outil, puis lancez. Le parcours guidé en 3 étapes." data-i18n-tip="nav.accueil.tip"><svg class="ic"><use href="#i-home"/></svg><span data-i18n="nav.accueil">Accueil</span></button>
+    <button data-p="expert" data-tip="Mode avancé : tous les réglages sur une seule page (méthodes, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). Pour les habitués." data-i18n-tip="nav.mode_avance.tip"><svg class="ic"><use href="#i-disk"/></svg><span data-i18n="nav.mode_avance">Mode avancé</span></button>
+    <button data-p="run" id="navRun" hidden data-tip="Suivre la tâche en cours ou revoir la dernière : progression, mosaïque du disque et fichiers retrouvés." data-i18n-tip="nav.navRun.tip"><svg class="ic"><use href="#i-activity"/></svg><span data-i18n="nav.navRun">Tâche en cours</span><i class="live" id="navLive" hidden></i></button>
     <div class="sep"></div>
-    <div class="lbl" id="navToolsLbl">Outils</div>
-    <button data-p="turbo" id="navTurbo" data-tip="Organiser & rechercher : trier des milliers de fichiers récupérés par leur vrai type, isoler les doublons et chercher instantanément."><svg class="ic"><use href="#i-sort"/></svg>Organiser &amp; rechercher</button>
-    <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée."><svg class="ic"><use href="#i-erase"/></svg>Effacement sécurisé</button>
-    <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés."><svg class="ic"><use href="#i-report"/></svg>Rapport client</button>
-    <button data-p="histo" id="navHisto" data-tip="Historique : toutes les interventions déjà faites, par client, avec recherche, ouverture du rapport et export CSV. Les fiches restent sur cet ordinateur."><svg class="ic"><use href="#i-report"/></svg>Historique</button>
+    <div class="lbl" id="navToolsLbl" data-i18n="nav.navToolsLbl">Outils</div>
+    <button data-p="turbo" id="navTurbo" data-tip="Organiser & rechercher : trier des milliers de fichiers récupérés par leur vrai type, isoler les doublons et chercher instantanément." data-i18n-tip="nav.navTurbo.tip"><svg class="ic"><use href="#i-sort"/></svg><span data-i18n="nav.navTurbo">Organiser &amp; rechercher</span></button>
+    <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée." data-i18n-tip="nav.navSanit.tip"><svg class="ic"><use href="#i-erase"/></svg><span data-i18n="nav.navSanit">Effacement sécurisé</span></button>
+    <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés." data-i18n-tip="nav.navReport.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="nav.navReport">Rapport client</span></button>
+    <button data-p="histo" id="navHisto" data-tip="Historique : toutes les interventions déjà faites, par client, avec recherche, ouverture du rapport et export CSV. Les fiches restent sur cet ordinateur." data-i18n-tip="nav.navHisto.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="nav.navHisto">Historique</span></button>
     <div class="sep"></div>
-    <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
+    <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération." data-i18n-tip="nav.a_propos.tip"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="nav.a_propos">À propos</span></button>
   </nav>
   <div class="foot">
     <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
+    <select id="langSel" class="lang" aria-label="Langue" data-i18n-aria="nav.lang.aria" data-tip="Langue de l'interface : français, anglais ou néerlandais. Votre choix est mémorisé." data-i18n-tip="nav.lang.tip">
+      <option value="fr">Français</option><option value="en">English</option><option value="nl">Nederlands</option></select>
     <div class="row2">
-      <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
-      <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
+      <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé." data-i18n-tip="nav.themeBtn.tip"><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl" data-i18n="nav.themeLbl">Auto</span></button>
+      <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés." data-i18n-tip="nav.quit.tip"><svg class="ic"><use href="#i-x"/></svg><span data-i18n="nav.quit">Quitter</span></button>
     </div>
   </div>
 </aside>
 
 <main class="main" id="main">
-<header class="topbar" aria-label="État">
-  <span class="crumb" id="crumb">Accueil</span><span class="grow"></span>
-  <span class="kpi" id="kTask" data-tip="Tâche en cours : étape, avancement et vitesse. Cliquez pour l'ouvrir."><i class="dot"></i><span id="kTaskTxt">Aucune tâche</span></span>
+<header class="topbar" aria-label="État" data-i18n-aria="top.etat.aria">
+  <span class="crumb" id="crumb" data-i18n="nav.accueil">Accueil</span><span class="grow"></span>
+  <span class="kpi" id="kTask" data-tip="Tâche en cours : étape, avancement et vitesse. Cliquez pour l'ouvrir." data-i18n-tip="top.kTask.tip"><i class="dot"></i><span id="kTaskTxt" data-i18n="top.kTaskTxt">Aucune tâche</span></span>
   <span class="kpi promon" id="proMon" hidden role="status" aria-live="polite"></span>
-  <span class="kpi ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture."><i class="dot"></i>Lecture seule</span>
+  <span class="kpi ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture." data-i18n-tip="top.lecture_seule.tip"><i class="dot"></i><span data-i18n="top.lecture_seule">Lecture seule</span></span>
 </header>
 
 <!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
 <section id="p-expert" class="hub" hidden>
   <div class="hub-top">
-    <label class="hub-dev" data-tip="Disque, partition ou image à analyser. Tout est lu sans jamais rien y écrire.">
-      <span>Disque</span><select id="hDev"><option value="">Choisissez un disque…</option></select></label>
-    <input id="hImg" placeholder="… ou chemin d'une image : .img .dd .E01 .vhd .vmdk" data-tip="Montage d'image disque : collez le chemin d'un fichier image pour l'analyser comme un disque." spellcheck="false">
-    <button class="btn ghost" id="hRefresh" data-tip="Relire la liste des disques branchés."><svg class="ic"><use href="#i-refresh"/></svg></button>
-    <div class="hub-smart" id="hSmart" data-tip="Santé S.M.A.R.T. du disque choisi, lue en direct."><span class="kpi"><i class="dot"></i>Santé : choisissez un disque</span></div>
-    <label class="tg wb" data-tip="Bloqueur d'écriture logiciel : les analyses ouvrent le disque en lecture seule. Seuls l'effacement, le clonage et le formatage écrivent, après une confirmation forte."><input type="checkbox" checked disabled><span class="sw"></span><span><b>Lecture seule</b><small class="help">Write-Blocker actif pour toute analyse</small></span></label>
+    <label class="hub-dev" data-tip="Disque, partition ou image à analyser. Tout est lu sans jamais rien y écrire." data-i18n-tip="expert.disque.tip">
+      <span data-i18n="expert.disque">Disque</span><select id="hDev"><option value="" data-i18n="expert.choisissez_disque">Choisissez un disque…</option></select></label>
+    <input id="hImg" placeholder="… ou chemin d'une image : .img .dd .E01 .vhd .vmdk" data-tip="Montage d'image disque : collez le chemin d'un fichier image pour l'analyser comme un disque." spellcheck="false" data-i18n-ph="expert.hImg.ph" data-i18n-tip="expert.hImg.tip">
+    <button class="btn ghost" id="hRefresh" data-tip="Relire la liste des disques branchés." data-i18n-tip="expert.hRefresh.tip"><svg class="ic"><use href="#i-refresh"/></svg></button>
+    <div class="hub-smart" id="hSmart" data-tip="Santé S.M.A.R.T. du disque choisi, lue en direct." data-i18n-tip="expert.hSmart.tip"><span class="kpi"><i class="dot"></i><span data-i18n="expert.sante_choisissez_disque">Santé : choisissez un disque</span></span></div>
+    <label class="tg wb" data-tip="Bloqueur d'écriture logiciel : les analyses ouvrent le disque en lecture seule. Seuls l'effacement, le clonage et le formatage écrivent, après une confirmation forte." data-i18n-tip="expert.lecture_seule.tip"><input type="checkbox" checked disabled><span class="sw"></span><span><b data-i18n="top.lecture_seule">Lecture seule</b><small class="help" data-i18n="expert.write_blocker_actif_pour">Write-Blocker actif pour toute analyse</small></span></label>
   </div>
   <div class="hub-grid">
-    <aside class="hub-ctl" aria-label="Panneau de contrôle">
-      <details class="blk" open><summary data-tip="Ouvrir ou replier ce groupe de réglages.">Méthode d'analyse</summary>
-      <label class="tg" data-tip="Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes."><input type="checkbox" id="hNames" checked><span class="sw"></span><span><b>Scan rapide (système de fichiers)</b><small class="help">Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes.</small></span></label>
-      <label class="tg" data-tip="Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque."><input type="checkbox" id="hCarve" checked><span class="sw"></span><span><b>Scan profond par signatures (Raw Carving)</b><small class="help">Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque.</small></span></label>
-      <label class="tg" data-tip="Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques)."><input type="checkbox" id="hDeep"><span class="sw"></span><span><b>Secteur par secteur (non aligné)</b><small class="help">Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques).</small></span></label>
-        <button class="btn ghost wide" id="hParts" data-tip="Analyse la table MBR/GPT et cherche les partitions perdues.">Rechercher les partitions perdues</button>
+    <aside class="hub-ctl" aria-label="Panneau de contrôle" data-i18n-aria="expert.panneau_controle.aria">
+      <details class="blk" open><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.methode_analyse" data-i18n-tip="expert.methode_analyse.tip">Méthode d'analyse</summary>
+      <label class="tg" data-tip="Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes." data-i18n-tip="expert.scan_rapide_systeme_fichiers.tip"><input type="checkbox" id="hNames" checked><span class="sw"></span><span><b data-i18n="expert.scan_rapide_systeme_fichiers">Scan rapide (système de fichiers)</b><small class="help" data-i18n="expert.fichiers_supprimes_avec_leur">Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes.</small></span></label>
+      <label class="tg" data-tip="Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque." data-i18n-tip="expert.scan_profond_par_signatures.tip"><input type="checkbox" id="hCarve" checked><span class="sw"></span><span><b data-i18n="expert.scan_profond_par_signatures">Scan profond par signatures (Raw Carving)</b><small class="help" data-i18n="expert.retrouve_les_fichiers_meme">Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque.</small></span></label>
+      <label class="tg" data-tip="Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques)." data-i18n-tip="expert.secteur_par_secteur_non.tip"><input type="checkbox" id="hDeep"><span class="sw"></span><span><b data-i18n="expert.secteur_par_secteur_non">Secteur par secteur (non aligné)</b><small class="help" data-i18n="expert.activez_des_fichiers_manquent">Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques).</small></span></label>
+        <button class="btn ghost wide" id="hParts" data-tip="Analyse la table MBR/GPT et cherche les partitions perdues." data-i18n="expert.hParts" data-i18n-tip="expert.hParts.tip">Rechercher les partitions perdues</button>
       </details>
-      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages.">Types de fichiers</summary>
-        <div class="presets"><button class="chip" data-hp="photos" data-tip="Photos et RAW.">Photos/RAW</button><button class="chip" data-hp="docs" data-tip="Documents, archives, bases de données, mails.">Documents</button><button class="chip" data-hp="media" data-tip="Vidéos et musique.">Vidéos/Audio</button><button class="chip" data-hp="all" data-tip="Tous les formats connus.">Tout</button></div>
+      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.types_fichiers" data-i18n-tip="expert.methode_analyse.tip">Types de fichiers</summary>
+        <div class="presets"><button class="chip" data-hp="photos" data-tip="Photos et RAW." data-i18n="expert.photos_raw" data-i18n-tip="expert.photos_raw.tip">Photos/RAW</button><button class="chip" data-hp="docs" data-tip="Documents, archives, bases de données, mails." data-i18n="expert.documents" data-i18n-tip="expert.documents.tip">Documents</button><button class="chip" data-hp="media" data-tip="Vidéos et musique." data-i18n="expert.videos_audio" data-i18n-tip="expert.videos_audio.tip">Vidéos/Audio</button><button class="chip" data-hp="all" data-tip="Tous les formats connus." data-i18n="expert.tout" data-i18n-tip="expert.tout.tip">Tout</button></div>
         <div class="htypes" id="hTypes"></div>
-        <input id="hExt" placeholder="Extensions précises : pdf, docx, cr2…" data-tip="Ne garder que ces formats (séparés par des virgules)." spellcheck="false">
-        <small class="help">Moins de formats = analyse plus rapide et résultats plus clairs.</small>
+        <input id="hExt" placeholder="Extensions précises : pdf, docx, cr2…" data-tip="Ne garder que ces formats (séparés par des virgules)." spellcheck="false" data-i18n-ph="expert.hExt.ph" data-i18n-tip="expert.hExt.tip">
+        <small class="help" data-i18n="expert.moins_formats_analyse_plus">Moins de formats = analyse plus rapide et résultats plus clairs.</small>
       </details>
-      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages.">Erreurs matérielles</summary>
-      <label class="tg" data-tip="Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image."><input type="checkbox" id="hClone"><span class="sw"></span><span><b>Ignorer les secteurs défectueux (image d'abord)</b><small class="help">Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image.</small></span></label>
-      <label class="tg" data-tip="Lit le disque de la fin vers le début. Activez si la lecture bloque ou ralentit dès le début du disque (zone abîmée en tête)."><input type="checkbox" id="hReverse"><span class="sw"></span><span><b>Lecture inversée</b><small class="help">Activez si le disque bloque dès le début : la fin est lue d'abord.</small></span></label>
+      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.erreurs_materielles" data-i18n-tip="expert.methode_analyse.tip">Erreurs matérielles</summary>
+      <label class="tg" data-tip="Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image." data-i18n-tip="expert.ignorer_les_secteurs_defectueux.tip"><input type="checkbox" id="hClone"><span class="sw"></span><span><b data-i18n="expert.ignorer_les_secteurs_defectueux">Ignorer les secteurs défectueux (image d'abord)</b><small class="help" data-i18n="expert.activez_disque_cliquette_ralentit">Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image.</small></span></label>
+      <label class="tg" data-tip="Lit le disque de la fin vers le début. Activez si la lecture bloque ou ralentit dès le début du disque (zone abîmée en tête)." data-i18n-tip="expert.lecture_inversee.tip"><input type="checkbox" id="hReverse"><span class="sw"></span><span><b data-i18n="expert.lecture_inversee">Lecture inversée</b><small class="help" data-i18n="expert.activez_disque_bloque_des">Activez si le disque bloque dès le début : la fin est lue d'abord.</small></span></label>
         <div class="nums">
-          <label data-tip="Nombre de relectures d'un secteur illisible. Plus = plus de chances, mais plus d'usure.">Relectures<input type="number" id="hRetries" min="1" max="10" value="2"></label>
-          <label data-tip="Taille des blocs lus d'un coup. Petits blocs = plus précis autour des zones abîmées ; gros blocs = plus rapide.">Taille des blocs<select id="hChunk"><option value="65536">64 Ko</option><option value="262144">256 Ko</option><option value="1048576" selected>1 Mo</option><option value="4194304">4 Mo</option></select></label>
-          <label data-tip="Temps maximal passé sur les zones abîmées avant d'abandonner (délai d'expiration).">Temps max. zones abîmées<select id="hScrape"><option value="0">Aucun</option><option value="300">5 min</option><option value="600" selected>10 min</option><option value="3600">1 h</option></select></label>
+          <label data-tip="Nombre de relectures d'un secteur illisible. Plus = plus de chances, mais plus d'usure." data-i18n-tip="expert.relectures.tip"><span data-i18n="expert.relectures">Relectures</span><input type="number" id="hRetries" min="1" max="10" value="2"></label>
+          <label data-tip="Taille des blocs lus d'un coup. Petits blocs = plus précis autour des zones abîmées ; gros blocs = plus rapide." data-i18n-tip="expert.taille_des_blocs.tip"><span data-i18n="expert.taille_des_blocs">Taille des blocs</span><select id="hChunk"><option value="65536" data-i18n="expert.64_ko">64 Ko</option><option value="262144" data-i18n="expert.256_ko">256 Ko</option><option value="1048576" selected data-i18n="expert.1_mo">1 Mo</option><option value="4194304" data-i18n="expert.4_mo">4 Mo</option></select></label>
+          <label data-tip="Temps maximal passé sur les zones abîmées avant d'abandonner (délai d'expiration)." data-i18n-tip="expert.temps_max_zones_abimees.tip"><span data-i18n="expert.temps_max_zones_abimees">Temps max. zones abîmées</span><select id="hScrape"><option value="0" data-i18n="expert.aucun">Aucun</option><option value="300" data-i18n="expert.5_min">5 min</option><option value="600" selected data-i18n="expert.10_min">10 min</option><option value="3600" data-i18n="expert.1_h">1 h</option></select></label>
         </div>
-        <small class="help">Ces réglages s'appliquent quand « image d'abord » est activé.</small>
+        <small class="help" data-i18n="expert.ces_reglages_appliquent_quand">Ces réglages s'appliquent quand « image d'abord » est activé.</small>
       </details>
-      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages.">Options avancées</summary>
-        <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule.">Reconstruction RAID virtuel</button>
-        <button class="btn ghost wide" id="hHex" data-tip="Affiche les octets bruts du disque, secteur par secteur (lecture seule).">Analyse hexadécimale</button>
-        <button class="btn ghost wide" id="hUnlock" data-tip="BitLocker, LUKS, VeraCrypt avec la clé connue.">Déverrouiller un volume chiffré</button>
-      <label class="tg" data-tip="Une seule copie de chaque fichier identique."><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b>Écarter les doublons</b><small class="help">Une seule copie de chaque fichier identique.</small></span></label>
-      <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)."><input type="checkbox" id="hLive"><span class="sw"></span><span><b>Inclure les fichiers non supprimés</b><small class="help">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
-        <label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé.">Dossier de sortie<input id="hOut" spellcheck="false"></label>
+      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.options_avancees" data-i18n-tip="expert.methode_analyse.tip">Options avancées</summary>
+        <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule." data-i18n="expert.hRaid" data-i18n-tip="expert.hRaid.tip">Reconstruction RAID virtuel</button>
+        <button class="btn ghost wide" id="hHex" data-tip="Affiche les octets bruts du disque, secteur par secteur (lecture seule)." data-i18n="expert.hHex" data-i18n-tip="expert.hHex.tip">Analyse hexadécimale</button>
+        <button class="btn ghost wide" id="hUnlock" data-tip="BitLocker, LUKS, VeraCrypt avec la clé connue." data-i18n="expert.hUnlock" data-i18n-tip="expert.hUnlock.tip">Déverrouiller un volume chiffré</button>
+      <label class="tg" data-tip="Une seule copie de chaque fichier identique." data-i18n-tip="expert.ecarter_les_doublons.tip"><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b data-i18n="expert.ecarter_les_doublons">Écarter les doublons</b><small class="help" data-i18n="expert.une_seule_copie_chaque">Une seule copie de chaque fichier identique.</small></span></label>
+      <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)." data-i18n-tip="expert.inclure_les_fichiers_non.tip"><input type="checkbox" id="hLive"><span class="sw"></span><span><b data-i18n="expert.inclure_les_fichiers_non">Inclure les fichiers non supprimés</b><small class="help" data-i18n="expert.recupere_aussi_les_fichiers">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
+        <label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé." data-i18n-tip="expert.dossier_sortie.tip"><span data-i18n="expert.dossier_sortie">Dossier de sortie</span><input id="hOut" spellcheck="false"></label>
       </details>
-      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages.">Autres outils</summary>
+      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.autres_outils" data-i18n-tip="expert.methode_analyse.tip">Autres outils</summary>
         <div class="xtools" id="hTools"></div>
       </details>
-      <div class="hub-go"><button class="btn primary wide" id="hGo" disabled data-tip="Lance l'analyse avec les options ci-dessus.">Lancer l'analyse</button>
+      <div class="hub-go"><button class="btn primary wide" id="hGo" disabled data-tip="Lance l'analyse avec les options ci-dessus." data-i18n="expert.hGo" data-i18n-tip="expert.hGo.tip">Lancer l'analyse</button>
         <div class="alert" id="hErr"></div></div>
     </aside>
   </div>
 </section>
 
 <section id="p-home">
-  <div class="head"><h1>Que voulez-vous faire ?</h1><p>Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
-  <div class="stepper" role="tablist" aria-label="Étapes">
-    <button class="on" id="st2" data-s="2" role="tab" data-tip="Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu."><span class="n">1</span><span><b>Outil</b><small id="st2s">Choisissez ci-dessous</small></span></button>
-    <button id="st1" data-s="1" role="tab" data-tip="Étape 2 : choisir le disque, la clé USB, la carte mémoire ou l'image disque."><span class="n">2</span><span><b>Disque</b><small id="st1s">Aucun disque choisi</small></span></button>
-    <button id="st3" data-s="3" role="tab" disabled data-tip="Étape 3 : vérifier les réglages et lancer. Vous suivez ensuite la progression en direct."><span class="n">3</span><span><b>Lancer</b><small id="st3s">—</small></span></button>
+  <div class="head"><h1 data-i18n="home.que_voulez_vous_faire">Que voulez-vous faire ?</h1><p data-i18n="home.tous_les_outils_sont">Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
+  <div class="stepper" role="tablist" aria-label="Étapes" data-i18n-aria="home.etapes.aria">
+    <button class="on" id="st2" data-s="2" role="tab" data-tip="Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu." data-i18n-tip="home.st2.tip"><span class="n">1</span><span><b data-i18n="home.outil">Outil</b><small id="st2s" data-i18n="home.st2s">Choisissez ci-dessous</small></span></button>
+    <button id="st1" data-s="1" role="tab" data-tip="Étape 2 : choisir le disque, la clé USB, la carte mémoire ou l'image disque." data-i18n-tip="home.st1.tip"><span class="n">2</span><span><b data-i18n="expert.disque">Disque</b><small id="st1s" data-i18n="home.st1s">Aucun disque choisi</small></span></button>
+    <button id="st3" data-s="3" role="tab" disabled data-tip="Étape 3 : vérifier les réglages et lancer. Vous suivez ensuite la progression en direct." data-i18n-tip="home.st3.tip"><span class="n">3</span><span><b data-i18n="home.lancer">Lancer</b><small id="st3s">—</small></span></button>
   </div>
 
   <!-- Étape 1 -->
   <div id="s1" class="panel">
-    <h3 id="s1title">Quel disque voulez-vous analyser ?</h3>
-    <p class="muted" id="s1lead" style="margin:2px 0 16px">Choisissez le <b>disque entier</b> si la partition a été supprimée ou reformatée. Les disques utilisés par le système sont signalés.</p>
+    <h3 id="s1title" data-i18n="home.s1title">Quel disque voulez-vous analyser ?</h3>
+    <p class="muted" id="s1lead" style="margin:2px 0 16px" data-i18n-html="home.s1lead">Choisissez le <b>disque entier</b> si la partition a été supprimée ou reformatée. Les disques utilisés par le système sont signalés.</p>
     <div id="webPick" hidden>
-      <label class="drop" id="drop" data-tip="Déposez ici une image disque (.img, .dd, .raw, .iso…) ou cliquez pour la choisir. Elle est lue sur votre ordinateur : rien n'est envoyé sur internet.">
-        <input type="file" id="imgFile" hidden data-tip="Choisir une image disque sur votre ordinateur.">
+      <label class="drop" id="drop" data-tip="Déposez ici une image disque (.img, .dd, .raw, .iso…) ou cliquez pour la choisir. Elle est lue sur votre ordinateur : rien n'est envoyé sur internet." data-i18n-tip="home.drop.tip">
+        <input type="file" id="imgFile" hidden data-tip="Choisir une image disque sur votre ordinateur." data-i18n-tip="home.imgFile.tip">
         <svg class="ic" style="width:34px;height:34px"><use href="#i-file"/></svg>
-        <b>Déposez une image disque ici</b><span class="muted small">ou cliquez pour la choisir · .img .dd .raw .iso .bin</span>
+        <b data-i18n="home.deposez_une_image_disque">Déposez une image disque ici</b><span class="muted small" data-i18n="home.cliquez_pour_choisir_img">ou cliquez pour la choisir · .img .dd .raw .iso .bin</span>
       </label>
     </div>
-    <div class="devs" id="devs"><div class="empty">Recherche des disques…</div></div>
+    <div class="devs" id="devs"><div class="empty" data-i18n="home.recherche_des_disques">Recherche des disques…</div></div>
     <div class="row" id="imgRow" style="margin-top:14px">
-      <input type="text" class="grow" id="imgPath" placeholder="… ou le chemin d'une image disque : .img, .dd, .img.gz, .E01, .vhd, .vmdk" data-tip="Analyser une image disque plutôt qu'un disque branché : tapez son chemin complet. Recommandé pour un disque abîmé : faites d'abord une image avec l'outil « Image disque ».">
-      <button class="btn" id="refresh" data-tip="Relire la liste des disques, par exemple après avoir branché une clé USB ou un disque externe."><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button>
+      <input type="text" class="grow" id="imgPath" placeholder="… ou le chemin d'une image disque : .img, .dd, .img.gz, .E01, .vhd, .vmdk" data-tip="Analyser une image disque plutôt qu'un disque branché : tapez son chemin complet. Recommandé pour un disque abîmé : faites d'abord une image avec l'outil « Image disque »." data-i18n-ph="home.imgPath.ph" data-i18n-tip="home.imgPath.tip">
+      <button class="btn" id="refresh" data-tip="Relire la liste des disques, par exemple après avoir branché une clé USB ou un disque externe." data-i18n-tip="home.refresh.tip"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="home.refresh">Actualiser</span></button>
     </div>
     <div id="healthMini" class="alert" style="display:none"></div>
   </div>
@@ -153,63 +155,63 @@
   <div id="s3" hidden>
     <!-- Récupération (complète / supprimés / profonde) -->
     <div id="o-recup" class="panel" hidden>
-      <h3 id="oRecupTitle">Récupération</h3>
+      <h3 id="oRecupTitle" data-i18n="home.oRecupTitle">Récupération</h3>
       <p class="muted small" id="oRecupLead" style="margin:2px 0 14px"></p>
       <div class="checks" id="methodBox">
-        <label class="chk" id="namesRow" data-tip="Lit le système de fichiers (NTFS, FAT, exFAT ; ext2/3/4 et autres avec The Sleuth Kit) pour retrouver les fichiers supprimés avec leur nom, leur dossier et leur date d'origine. Rapide : quelques minutes."><input type="checkbox" id="optNames" checked data-tip="Activer la récupération par le système de fichiers (noms et dossiers d'origine)."><span><b>Fichiers supprimés avec leur nom</b><span id="namesHint">Noms, dossiers et dates d'origine.</span></span></label>
-        <label class="chk" data-tip="Parcourt tout le disque à la recherche des signatures de fichiers (début de photo, de PDF…). Retrouve les fichiers même après un formatage, et recolle ceux qui sont fragmentés. Plus long : lit tout le disque."><input type="checkbox" id="optCarve" checked data-tip="Activer la recherche par signature sur tout le disque (carving profond)."><span><b>Recherche profonde par signature</b><span>Après un formatage ou une partition perdue ; recolle les fichiers fragmentés.</span></span></label>
-        <label class="chk" id="cloneRow" data-tip="Pour un disque qui claque, ralentit ou affiche des erreurs : Mosaïk en fait d'abord une image (zones saines d'abord, carte des secteurs) puis récupère depuis l'image. Le disque n'est lu qu'une fois. Il faut autant de place libre que la taille du disque."><input type="checkbox" id="optClone" data-tip="Copier d'abord le disque abîmé vers une image, puis récupérer depuis l'image."><span><b>Le disque est abîmé</b><span>Le copier d'abord, une seule lecture. <span class="badge ok" id="ddrBadge" hidden>GNU ddrescue ✓</span></span></span></label>
-        <label class="chk" data-tip="Ne garde qu'un exemplaire des fichiers identiques octet pour octet (empreinte SHA-256). Les doublons sont comptés mais pas enregistrés : gain de place et de temps de tri."><input type="checkbox" id="optDedup" checked data-tip="Écarter les fichiers identiques (déduplication par empreinte SHA-256)."><span><b>Écarter les doublons</b><span>Un seul exemplaire de chaque fichier identique.</span></span></label>
-        <label class="chk" id="liveRow" data-tip="Récupère aussi les fichiers encore présents (non supprimés). Utile quand Windows ou Linux n'arrive plus à ouvrir la partition mais que sa structure est lisible. Ne concerne que le moteur intégré (NTFS, FAT, exFAT)."><input type="checkbox" id="optLive" data-tip="Inclure les fichiers existants, pas seulement les supprimés."><span><b>Copier aussi les fichiers existants</b><span>Partition illisible par le système mais structure intacte.</span></span></label>
+        <label class="chk" id="namesRow" data-tip="Lit le système de fichiers (NTFS, FAT, exFAT ; ext2/3/4 et autres avec The Sleuth Kit) pour retrouver les fichiers supprimés avec leur nom, leur dossier et leur date d'origine. Rapide : quelques minutes." data-i18n-tip="home.namesRow.tip"><input type="checkbox" id="optNames" checked data-tip="Activer la récupération par le système de fichiers (noms et dossiers d'origine)." data-i18n-tip="home.optNames.tip"><span><b data-i18n="home.fichiers_supprimes_avec_leur">Fichiers supprimés avec leur nom</b><span id="namesHint" data-i18n="home.namesHint">Noms, dossiers et dates d'origine.</span></span></label>
+        <label class="chk" data-tip="Parcourt tout le disque à la recherche des signatures de fichiers (début de photo, de PDF…). Retrouve les fichiers même après un formatage, et recolle ceux qui sont fragmentés. Plus long : lit tout le disque." data-i18n-tip="home.recherche_profonde_par_signature.tip"><input type="checkbox" id="optCarve" checked data-tip="Activer la recherche par signature sur tout le disque (carving profond)." data-i18n-tip="home.optCarve.tip"><span><b data-i18n="home.recherche_profonde_par_signature">Recherche profonde par signature</b><span data-i18n="home.apres_formatage_une_partition">Après un formatage ou une partition perdue ; recolle les fichiers fragmentés.</span></span></label>
+        <label class="chk" id="cloneRow" data-tip="Pour un disque qui claque, ralentit ou affiche des erreurs : Mosaïk en fait d'abord une image (zones saines d'abord, carte des secteurs) puis récupère depuis l'image. Le disque n'est lu qu'une fois. Il faut autant de place libre que la taille du disque." data-i18n-tip="home.cloneRow.tip"><input type="checkbox" id="optClone" data-tip="Copier d'abord le disque abîmé vers une image, puis récupérer depuis l'image." data-i18n-tip="home.optClone.tip"><span><b data-i18n="home.disque_est_abime">Le disque est abîmé</b><span><span data-i18n="home.copier_abord_une_seule">Le copier d'abord, une seule lecture.</span> <span class="badge ok" id="ddrBadge" hidden data-i18n="home.ddrBadge">GNU ddrescue ✓</span></span></span></label>
+        <label class="chk" data-tip="Ne garde qu'un exemplaire des fichiers identiques octet pour octet (empreinte SHA-256). Les doublons sont comptés mais pas enregistrés : gain de place et de temps de tri." data-i18n-tip="home.ecarter_les_doublons.tip"><input type="checkbox" id="optDedup" checked data-tip="Écarter les fichiers identiques (déduplication par empreinte SHA-256)." data-i18n-tip="home.optDedup.tip"><span><b data-i18n="expert.ecarter_les_doublons">Écarter les doublons</b><span data-i18n="home.seul_exemplaire_chaque_fichier">Un seul exemplaire de chaque fichier identique.</span></span></label>
+        <label class="chk" id="liveRow" data-tip="Récupère aussi les fichiers encore présents (non supprimés). Utile quand Windows ou Linux n'arrive plus à ouvrir la partition mais que sa structure est lisible. Ne concerne que le moteur intégré (NTFS, FAT, exFAT)." data-i18n-tip="home.liveRow.tip"><input type="checkbox" id="optLive" data-tip="Inclure les fichiers existants, pas seulement les supprimés." data-i18n-tip="home.optLive.tip"><span><b data-i18n="home.copier_aussi_les_fichiers">Copier aussi les fichiers existants</b><span data-i18n="home.partition_illisible_par_systeme">Partition illisible par le système mais structure intacte.</span></span></label>
       </div>
       <div id="typesWrap">
-        <h2 class="sec">Types de fichiers recherchés par signature</h2>
+        <h2 class="sec" data-i18n="home.types_fichiers_recherches_par">Types de fichiers recherchés par signature</h2>
         <div class="row" style="margin-bottom:10px">
-          <button class="link" data-preset="photos" data-tip="Ne chercher que les photos et images, y compris les photos RAW des appareils photo (CR2, NEF, ARW, DNG…). Plus rapide.">Photos seulement</button>
-          <button class="link" data-preset="docs" data-tip="Ne chercher que les documents : PDF, Word, Excel, PowerPoint (récents et 97-2003), LibreOffice, RTF, bases SQLite, mails Outlook.">Documents et mails</button>
-          <button class="link" data-preset="media" data-tip="Ne chercher que la musique et les vidéos.">Musique et vidéos</button>
-          <button class="link" data-preset="all" data-tip="Tout rechercher : tous les formats connus de Mosaïk.">Tout</button>
+          <button class="link" data-preset="photos" data-tip="Ne chercher que les photos et images, y compris les photos RAW des appareils photo (CR2, NEF, ARW, DNG…). Plus rapide." data-i18n="home.photos_seulement" data-i18n-tip="home.photos_seulement.tip">Photos seulement</button>
+          <button class="link" data-preset="docs" data-tip="Ne chercher que les documents : PDF, Word, Excel, PowerPoint (récents et 97-2003), LibreOffice, RTF, bases SQLite, mails Outlook." data-i18n="home.documents_mails" data-i18n-tip="home.documents_mails.tip">Documents et mails</button>
+          <button class="link" data-preset="media" data-tip="Ne chercher que la musique et les vidéos." data-i18n="home.musique_videos" data-i18n-tip="home.musique_videos.tip">Musique et vidéos</button>
+          <button class="link" data-preset="all" data-tip="Tout rechercher : tous les formats connus de Mosaïk." data-i18n="expert.tout" data-i18n-tip="home.tout.tip">Tout</button>
         </div>
         <div class="groups" id="types"></div>
       </div>
       <details class="adv" id="advBox">
-        <summary data-tip="Réglages pour techniciens. Les valeurs par défaut conviennent dans la plupart des cas." tabindex="0">Réglages avancés</summary>
+        <summary data-tip="Réglages pour techniciens. Les valeurs par défaut conviennent dans la plupart des cas." tabindex="0" data-i18n="home.reglages_avances" data-i18n-tip="home.reglages_avances.tip">Réglages avancés</summary>
         <div class="in">
-          <label class="chk" data-tip="Cherche aussi les débuts de fichiers entre les secteurs. Utile pour les anciennes cartes mémoire et les images de disquettes. Environ deux fois plus lent."><input type="checkbox" id="deep" data-tip="Activer la recherche hors des limites de secteur."><span><b>Recherche entre les secteurs</b><span>Plus lent.</span></span></label>
-          <label class="f">Taille de cluster (octets)<input type="number" id="cluster" value="4096" step="512" min="512" data-tip="Granularité utilisée pour recoller les fichiers fragmentés. 4096 convient à NTFS, ext4 et la plupart des cartes ; 32768 pour certaines cartes SD en FAT32."></label>
-          <label class="f">Distance max. entre fragments (clusters)<input type="number" id="gap" value="1024" min="1" max="65536" data-tip="Jusqu'où chercher la suite d'un fichier coupé. Plus grand = davantage de fichiers recollés, mais analyse plus lente."></label>
-          <label class="f">Ignorer les fichiers plus petits que (octets)<input type="number" id="minsize" value="2048" min="0" data-tip="Écarte les vignettes et les miettes. Mettez 0 pour tout garder."></label>
-          <label class="f" id="hashRow">Base de hachages (NSRL, md5sum…)<input type="text" id="hashdb" placeholder="facultatif : /chemin/NSRLFile.txt" data-tip="Facultatif : liste d'empreintes de fichiers connus (logiciels, système). Ces fichiers sont signalés « connus » pour être écartés facilement."></label>
+          <label class="chk" data-tip="Cherche aussi les débuts de fichiers entre les secteurs. Utile pour les anciennes cartes mémoire et les images de disquettes. Environ deux fois plus lent." data-i18n-tip="home.recherche_entre_les_secteurs.tip"><input type="checkbox" id="deep" data-tip="Activer la recherche hors des limites de secteur." data-i18n-tip="home.deep.tip"><span><b data-i18n="home.recherche_entre_les_secteurs">Recherche entre les secteurs</b><span data-i18n="home.plus_lent">Plus lent.</span></span></label>
+          <label class="f"><span data-i18n="home.taille_cluster_octets">Taille de cluster (octets)</span><input type="number" id="cluster" value="4096" step="512" min="512" data-tip="Granularité utilisée pour recoller les fichiers fragmentés. 4096 convient à NTFS, ext4 et la plupart des cartes ; 32768 pour certaines cartes SD en FAT32." data-i18n-tip="home.cluster.tip"></label>
+          <label class="f"><span data-i18n="home.distance_max_entre_fragments">Distance max. entre fragments (clusters)</span><input type="number" id="gap" value="1024" min="1" max="65536" data-tip="Jusqu'où chercher la suite d'un fichier coupé. Plus grand = davantage de fichiers recollés, mais analyse plus lente." data-i18n-tip="home.gap.tip"></label>
+          <label class="f"><span data-i18n="home.ignorer_les_fichiers_plus">Ignorer les fichiers plus petits que (octets)</span><input type="number" id="minsize" value="2048" min="0" data-tip="Écarte les vignettes et les miettes. Mettez 0 pour tout garder." data-i18n-tip="home.minsize.tip"></label>
+          <label class="f" id="hashRow"><span data-i18n="home.hashRow">Base de hachages (NSRL, md5sum…)</span><input type="text" id="hashdb" placeholder="facultatif : /chemin/NSRLFile.txt" data-tip="Facultatif : liste d'empreintes de fichiers connus (logiciels, système). Ces fichiers sont signalés « connus » pour être écartés facilement." data-i18n-ph="home.hashdb.ph" data-i18n-tip="home.hashdb.tip"></label>
         </div>
       </details>
       <div id="outBox">
-        <h2 class="sec">Où ranger les fichiers retrouvés ?</h2>
-        <input type="text" id="out" data-tip="Dossier de destination. Il doit être sur un AUTRE disque que celui analysé (clé USB, disque externe) : Mosaïk refuse d'écrire sur le disque à récupérer.">
+        <h2 class="sec" data-i18n="home.ranger_les_fichiers_retrouves">Où ranger les fichiers retrouvés ?</h2>
+        <input type="text" id="out" data-tip="Dossier de destination. Il doit être sur un AUTRE disque que celui analysé (clé USB, disque externe) : Mosaïk refuse d'écrire sur le disque à récupérer." data-i18n-tip="home.out.tip">
       </div>
     </div>
 
     <!-- Image disque -->
     <div id="o-image" class="panel" hidden>
-      <h3>Image disque secteur par secteur</h3>
-      <p class="muted small" style="margin:2px 0 14px">Les zones saines sont lues d'abord, les zones abîmées ensuite, jamais deux fois. La carte des secteurs (.map, format ddrescue) permet de <b>reprendre après une interruption</b> : relancez avec la même source et la même destination.</p>
-      <label class="f">Dossier de destination (sur un autre disque)<input type="text" id="imgDest" data-tip="Où enregistrer l'image. Il faut autant d'espace libre que la taille du disque. Jamais sur le disque copié."></label>
+      <h3 data-i18n="home.image_disque_secteur_par">Image disque secteur par secteur</h3>
+      <p class="muted small" style="margin:2px 0 14px" data-i18n-html="home.les_zones_saines_sont">Les zones saines sont lues d'abord, les zones abîmées ensuite, jamais deux fois. La carte des secteurs (.map, format ddrescue) permet de <b>reprendre après une interruption</b> : relancez avec la même source et la même destination.</p>
+      <label class="f"><span data-i18n="home.dossier_destination_sur_autre">Dossier de destination (sur un autre disque)</span><input type="text" id="imgDest" data-tip="Où enregistrer l'image. Il faut autant d'espace libre que la taille du disque. Jamais sur le disque copié." data-i18n-tip="home.imgDest.tip"></label>
       <div class="checks" style="margin-top:12px">
-        <label class="chk" data-tip="Compresse l'image en .img.gz (gzip standard, lisible par tous les outils). Mosaïk peut ensuite récupérer directement depuis l'image compressée. Un disque à moitié vide prend beaucoup moins de place. Plus lent."><input type="checkbox" id="imgGz" data-tip="Compresser l'image en .img.gz avec index d'accès direct."><span><b>Compresser l'image (.img.gz)</b><span>Gain de place ; lisible par gunzip et par Mosaïk.</span></span></label>
-        <label class="chk" data-tip="Relit l'image terminée et compare son empreinte SHA-256 à celle calculée pendant la copie. Garantit que l'image est fidèle à ce qui a été lu."><input type="checkbox" id="imgVerify" checked data-tip="Vérifier l'image par son empreinte SHA-256."><span><b>Vérifier l'image</b><span>Empreinte SHA-256 relue et comparée.</span></span></label>
+        <label class="chk" data-tip="Compresse l'image en .img.gz (gzip standard, lisible par tous les outils). Mosaïk peut ensuite récupérer directement depuis l'image compressée. Un disque à moitié vide prend beaucoup moins de place. Plus lent." data-i18n-tip="home.compresser_image_img.tip"><input type="checkbox" id="imgGz" data-tip="Compresser l'image en .img.gz avec index d'accès direct." data-i18n-tip="home.imgGz.tip"><span><b data-i18n="home.compresser_image_img">Compresser l'image (.img.gz)</b><span data-i18n="home.gain_place_lisible_par">Gain de place ; lisible par gunzip et par Mosaïk.</span></span></label>
+        <label class="chk" data-tip="Relit l'image terminée et compare son empreinte SHA-256 à celle calculée pendant la copie. Garantit que l'image est fidèle à ce qui a été lu." data-i18n-tip="home.verifier_image.tip"><input type="checkbox" id="imgVerify" checked data-tip="Vérifier l'image par son empreinte SHA-256." data-i18n-tip="home.imgVerify.tip"><span><b data-i18n="home.verifier_image">Vérifier l'image</b><span data-i18n="home.empreinte_sha_256_relue">Empreinte SHA-256 relue et comparée.</span></span></label>
       </div>
     </div>
 
     <!-- Partitions -->
     <div id="o-parts" class="panel" hidden>
-      <h3>Partitions : analyse et réparation</h3>
-      <p class="muted small" style="margin:2px 0 14px">Lit la table (MBR ou GPT), contrôle sa cohérence et retrouve les partitions perdues. Une réparation n'est <b>jamais</b> écrite sur le disque : elle s'applique à une copie (image) ou s'exporte en fichiers.</p>
+      <h3 data-i18n="home.partitions_analyse_reparation">Partitions : analyse et réparation</h3>
+      <p class="muted small" style="margin:2px 0 14px" data-i18n-html="home.lit_table_mbr_gpt">Lit la table (MBR ou GPT), contrôle sa cohérence et retrouve les partitions perdues. Une réparation n'est <b>jamais</b> écrite sur le disque : elle s'applique à une copie (image) ou s'exporte en fichiers.</p>
       <div class="row">
-        <button class="btn primary" id="pAnalyze" data-tip="Lit la table de partitions actuelle et signale les anomalies (CRC, copie de secours GPT, chevauchements, dépassements). Lecture seule, quelques secondes."><svg class="ic"><use href="#i-pie"/></svg>Analyser la table</button>
-        <div class="seg" id="pDepth" role="group" aria-label="Profondeur de recherche">
-          <button class="on" data-d="0" data-tip="Recherche rapide : examine les positions habituelles des partitions (alignement 1 Mio et 63 secteurs) et les copies de secours. Quelques secondes à quelques minutes.">Rapide</button>
-          <button data-d="1" data-tip="Recherche profonde : examine chaque secteur du disque. Retrouve les partitions créées par d'anciens outils. Lit tout le disque.">Profonde</button>
+        <button class="btn primary" id="pAnalyze" data-tip="Lit la table de partitions actuelle et signale les anomalies (CRC, copie de secours GPT, chevauchements, dépassements). Lecture seule, quelques secondes." data-i18n-tip="home.pAnalyze.tip"><svg class="ic"><use href="#i-pie"/></svg><span data-i18n="home.pAnalyze">Analyser la table</span></button>
+        <div class="seg" id="pDepth" role="group" aria-label="Profondeur de recherche" data-i18n-aria="home.pDepth.aria">
+          <button class="on" data-d="0" data-tip="Recherche rapide : examine les positions habituelles des partitions (alignement 1 Mio et 63 secteurs) et les copies de secours. Quelques secondes à quelques minutes." data-i18n="home.rapide" data-i18n-tip="home.rapide.tip">Rapide</button>
+          <button data-d="1" data-tip="Recherche profonde : examine chaque secteur du disque. Retrouve les partitions créées par d'anciens outils. Lit tout le disque." data-i18n="home.profonde" data-i18n-tip="home.profonde.tip">Profonde</button>
         </div>
-        <button class="btn" id="pScan" data-tip="Recherche les partitions perdues (NTFS, FAT, exFAT, ext2/3/4) par leurs secteurs de démarrage et leurs copies de secours, avec suivi de la progression."><svg class="ic"><use href="#i-search"/></svg>Rechercher les partitions perdues</button>
+        <button class="btn" id="pScan" data-tip="Recherche les partitions perdues (NTFS, FAT, exFAT, ext2/3/4) par leurs secteurs de démarrage et leurs copies de secours, avec suivi de la progression." data-i18n-tip="home.pScan.tip"><svg class="ic"><use href="#i-search"/></svg><span data-i18n="expert.hParts">Rechercher les partitions perdues</span></button>
       </div>
       <div id="pOut" style="margin-top:16px"></div>
       <div class="alert" id="pErr"></div>
@@ -217,15 +219,15 @@
 
     <!-- Santé -->
     <div id="o-health" class="panel" hidden>
-      <h3>Santé du disque</h3>
-      <p class="muted small" style="margin:2px 0 14px">Mosaïk lit les compteurs internes du disque (SMART) et vous explique simplement ce qu'ils signifient. Rien n'est écrit.</p>
-      <button class="btn primary" id="hRead" data-tip="Lire la santé du disque choisi. Avec smartmontools (smartctl) le diagnostic est complet ; sous Windows, Mosaïk utilise aussi les compteurs du système."><svg class="ic"><use href="#i-heart"/></svg>Lire la santé du disque</button>
+      <h3 data-i18n="home.sante_disque">Santé du disque</h3>
+      <p class="muted small" style="margin:2px 0 14px" data-i18n="home.mosaik_lit_les_compteurs">Mosaïk lit les compteurs internes du disque (SMART) et vous explique simplement ce qu'ils signifient. Rien n'est écrit.</p>
+      <button class="btn primary" id="hRead" data-tip="Lire la santé du disque choisi. Avec smartmontools (smartctl) le diagnostic est complet ; sous Windows, Mosaïk utilise aussi les compteurs du système." data-i18n-tip="home.hRead.tip"><svg class="ic"><use href="#i-heart"/></svg><span data-i18n="home.hRead">Lire la santé du disque</span></button>
       <div id="hOut" style="margin-top:16px"></div>
     </div>
 
     <div class="launch" id="launchBar">
-      <button class="btn ghost" id="back3" data-tip="Revenir au choix de l'outil.">← Changer d'outil</button>
-      <button class="btn primary big" id="go" disabled data-tip="Lancer l'outil choisi sur ce disque. Le disque source est ouvert en lecture seule : rien n'y est écrit."><svg class="ic"><use href="#i-play"/></svg><span id="goLbl">Lancer</span></button>
+      <button class="btn ghost" id="back3" data-tip="Revenir au choix de l'outil." data-i18n="home.back3" data-i18n-tip="home.back3.tip">← Changer d'outil</button>
+      <button class="btn primary big" id="go" disabled data-tip="Lancer l'outil choisi sur ce disque. Le disque source est ouvert en lecture seule : rien n'y est écrit." data-i18n-tip="home.go.tip"><svg class="ic"><use href="#i-play"/></svg><span id="goLbl" data-i18n="home.lancer">Lancer</span></button>
       <span class="muted small" id="goHint"></span>
     </div>
     <div class="alert" id="err"></div>
@@ -234,104 +236,104 @@
 
 <!-- ═══════════ PROGRESSION ═══════════ -->
 <section id="p-run" hidden>
-  <div class="head"><h1 id="runTitle">Récupération en cours</h1><p id="runSrc" class="mono small"></p></div>
+  <div class="head"><h1 id="runTitle" data-i18n="run.runTitle">Récupération en cours</h1><p id="runSrc" class="mono small"></p></div>
   <div class="panel" style="margin-bottom:16px">
     <div class="row" style="justify-content:space-between">
       <span class="phase" id="phase">…</span>
       <div class="row">
-        <button class="btn danger" id="stop" data-tip="Arrêter proprement. Les fichiers déjà récupérés sont gardés ; une image disque interrompue pourra reprendre où elle s'est arrêtée."><svg class="ic"><use href="#i-stop"/></svg>Arrêter</button>
-        <button class="btn" id="again" hidden data-tip="Revenir à l'accueil pour lancer une autre tâche.">Nouvelle tâche</button>
-        <button class="btn" id="toReport" hidden data-tip="Préparer le rapport client de cette session (HTML imprimable en PDF).">Rapport client</button>
+        <button class="btn danger" id="stop" data-tip="Arrêter proprement. Les fichiers déjà récupérés sont gardés ; une image disque interrompue pourra reprendre où elle s'est arrêtée." data-i18n-tip="run.stop.tip"><svg class="ic"><use href="#i-stop"/></svg><span data-i18n="run.stop">Arrêter</span></button>
+        <button class="btn" id="again" hidden data-tip="Revenir à l'accueil pour lancer une autre tâche." data-i18n="run.again" data-i18n-tip="run.again.tip">Nouvelle tâche</button>
+        <button class="btn" id="toReport" hidden data-tip="Préparer le rapport client de cette session (HTML imprimable en PDF)." data-i18n="nav.navReport" data-i18n-tip="run.toReport.tip">Rapport client</button>
       </div>
     </div>
     <div class="bar"><div id="barIn"></div></div>
     <div class="row muted small" style="justify-content:space-between"><span id="done">–</span><span id="pct">0 %</span></div>
   </div>
   <div class="kpis">
-    <div class="kpi main"><span>Vitesse</span><b id="speed">–</b></div>
-    <div class="kpi"><span>Temps restant</span><b id="eta">–</b></div>
-    <div class="kpi"><span>Fichiers trouvés</span><b id="nfiles">0</b></div>
-    <div class="kpi"><span>Doublons écartés</span><b id="ndups">0</b></div>
-    <div class="kpi"><span>Secteurs illisibles</span><b id="nbad">0</b></div>
+    <div class="kpi main"><span data-i18n="run.vitesse">Vitesse</span><b id="speed">–</b></div>
+    <div class="kpi"><span data-i18n="run.temps_restant">Temps restant</span><b id="eta">–</b></div>
+    <div class="kpi"><span data-i18n="run.fichiers_trouves">Fichiers trouvés</span><b id="nfiles">0</b></div>
+    <div class="kpi"><span data-i18n="run.doublons_ecartes">Doublons écartés</span><b id="ndups">0</b></div>
+    <div class="kpi"><span data-i18n="run.secteurs_illisibles">Secteurs illisibles</span><b id="nbad">0</b></div>
   </div>
   <div id="resultBox"></div>
   <div class="runwrap">
     <div class="panel">
-      <h3>Mosaïque du disque</h3>
-      <p class="muted small" style="margin:2px 0 10px">Chaque case est une portion du disque ; survolez-la pour la détailler.</p>
-      <canvas id="map" width="960" height="640" tabindex="0" data-tip="Mosaïque du disque : chaque case représente une portion du disque et se colore selon ce qui y est trouvé. Survolez une case pour voir sa position et son contenu." aria-label="Mosaïque du disque"></canvas>
+      <h3 data-i18n="run.mosaique_disque">Mosaïque du disque</h3>
+      <p class="muted small" style="margin:2px 0 10px" data-i18n="run.chaque_case_est_une">Chaque case est une portion du disque ; survolez-la pour la détailler.</p>
+      <canvas id="map" width="960" height="640" tabindex="0" data-tip="Mosaïque du disque : chaque case représente une portion du disque et se colore selon ce qui y est trouvé. Survolez une case pour voir sa position et son contenu." aria-label="Mosaïque du disque" data-i18n-aria="run.map.aria" data-i18n-tip="run.map.tip"></canvas>
       <div class="legend" id="legend"></div>
     </div>
     <div class="panel">
-      <h3>Journal</h3>
-      <p class="muted small" style="margin:2px 0 10px">Une ligne par événement : OK, FIX (recollé), DUP (doublon), WARN, ERR.</p>
-      <div class="log" id="log" tabindex="0" data-tip="Journal détaillé de la tâche, en direct. À joindre à un signalement de problème (il ne contient aucun fichier personnel)."></div>
+      <h3 data-i18n="run.journal">Journal</h3>
+      <p class="muted small" style="margin:2px 0 10px" data-i18n="run.une_ligne_par_evenement">Une ligne par événement : OK, FIX (recollé), DUP (doublon), WARN, ERR.</p>
+      <div class="log" id="log" tabindex="0" data-tip="Journal détaillé de la tâche, en direct. À joindre à un signalement de problème (il ne contient aucun fichier personnel)." data-i18n-tip="run.log.tip"></div>
       <div id="cats" class="row small" style="margin-top:10px"></div>
     </div>
   </div>
   <div class="panel" style="margin-top:16px" id="filesPanel">
     <div class="row" style="justify-content:space-between">
-      <h3>Fichiers retrouvés</h3>
+      <h3 data-i18n="run.fichiers_retrouves">Fichiers retrouvés</h3>
       <div class="row">
         <span class="muted small mono" id="outPath"></span>
-        <button class="btn" id="zipAll" hidden data-tip="Télécharger tous les fichiers retrouvés en une seule archive .zip, avec le rapport.">Tout télécharger (.zip)</button>
+        <button class="btn" id="zipAll" hidden data-tip="Télécharger tous les fichiers retrouvés en une seule archive .zip, avec le rapport." data-i18n="run.zipAll" data-i18n-tip="run.zipAll.tip">Tout télécharger (.zip)</button>
       </div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div id="triJBarre" style="margin:10px 0"></div>
-    <div class="gallery" id="gallery"><div class="empty">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
+    <div class="gallery" id="gallery"><div class="empty" data-i18n="run.les_fichiers_apparaitront_ici">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
   </div>
 </section>
 
 <!-- ═══════════ ORGANISER & RECHERCHER ═══════════ -->
 <section id="p-turbo" hidden>
-  <div class="head"><h1>Organiser &amp; rechercher</h1><p>Du chaos à une arborescence propre : type réel identifié par le contenu, extensions corrigées, doublons isolés, recherche instantanée.</p></div>
+  <div class="head"><h1 data-i18n="nav.navTurbo">Organiser &amp; rechercher</h1><p data-i18n="tri.chaos_une_arborescence_propre">Du chaos à une arborescence propre : type réel identifié par le contenu, extensions corrigées, doublons isolés, recherche instantanée.</p></div>
   <div class="panel">
-    <div class="row" style="justify-content:space-between"><h3>1. Source</h3>
-      <div class="seg" id="tMode" role="group" aria-label="Mode">
-        <button class="on" data-x="0" data-tip="Mode standard : réglages automatiques, convient dans la plupart des cas.">Standard</button>
-        <button data-x="1" data-tip="Mode Bit-à-Bit (expert) : taille de secteur, plages d'octets, essais, fichier .map de reprise, vérification du système de fichiers.">Bit-à-Bit</button>
+    <div class="row" style="justify-content:space-between"><h3 data-i18n="tri.1_source">1. Source</h3>
+      <div class="seg" id="tMode" role="group" aria-label="Mode" data-i18n-aria="tri.tMode.aria">
+        <button class="on" data-x="0" data-tip="Mode standard : réglages automatiques, convient dans la plupart des cas." data-i18n="tri.standard" data-i18n-tip="tri.standard.tip">Standard</button>
+        <button data-x="1" data-tip="Mode Bit-à-Bit (expert) : taille de secteur, plages d'octets, essais, fichier .map de reprise, vérification du système de fichiers." data-i18n="tri.bit_bit" data-i18n-tip="tri.bit_bit.tip">Bit-à-Bit</button>
       </div></div>
-    <p class="muted small">Dossier de fichiers récupérés, disque, partition, image, volume chiffré ou partage réseau. Tout est ouvert en <b>lecture seule</b>.</p>
-    <input type="text" id="tSrc" placeholder="/chemin/du/dossier  ·  /dev/sdb1  ·  image.img  ·  smb://serveur/partage" data-tip="Ce qu'il faut trier : le plus souvent le dossier où Mosaïk (ou PhotoRec) a déposé des milliers de fichiers. Un disque, une image ou un partage réseau fonctionne aussi.">
-    <input type="text" id="tKey" style="margin-top:10px" placeholder="Phrase secrète si le volume est chiffré (LUKS, BitLocker, VeraCrypt) — facultatif" autocomplete="off" data-tip="Seulement pour un volume chiffré. La phrase n'est jamais enregistrée ni affichée ; le volume est ouvert en lecture seule.">
+    <p class="muted small" data-i18n-html="tri.dossier_fichiers_recuperes_disque">Dossier de fichiers récupérés, disque, partition, image, volume chiffré ou partage réseau. Tout est ouvert en <b>lecture seule</b>.</p>
+    <input type="text" id="tSrc" placeholder="/chemin/du/dossier  ·  /dev/sdb1  ·  image.img  ·  smb://serveur/partage" data-tip="Ce qu'il faut trier : le plus souvent le dossier où Mosaïk (ou PhotoRec) a déposé des milliers de fichiers. Un disque, une image ou un partage réseau fonctionne aussi." data-i18n-ph="tri.tSrc.ph" data-i18n-tip="tri.tSrc.tip">
+    <input type="text" id="tKey" style="margin-top:10px" placeholder="Phrase secrète si le volume est chiffré (LUKS, BitLocker, VeraCrypt) — facultatif" autocomplete="off" data-tip="Seulement pour un volume chiffré. La phrase n'est jamais enregistrée ni affichée ; le volume est ouvert en lecture seule." data-i18n-ph="tri.tKey.ph" data-i18n-tip="tri.tKey.tip">
     <div id="tXp" hidden style="margin-top:14px">
       <div class="grid2">
-        <label class="f">Taille de secteur<select id="tSector" data-tip="Taille d'un secteur du support : 512 (classique), 4096 (disques récents « 4Kn ») ou 65536 (lecture par gros blocs)."><option>512</option><option>4096</option><option>65536</option></select></label>
-        <label class="f">Offset de début<input type="text" id="tOff0" class="mono" value="0" data-tip="Position de départ de la lecture, en octets : décimal (128000), hexadécimal (0x1F400) ou avec unité (4k, 1M, 2G)."><span class="mono small" id="tOff0v"></span></label>
-        <label class="f">Offset de fin (vide = fin du support)<input type="text" id="tOff1" class="mono" placeholder="ex. 0x1F400000 ou 2G" data-tip="Position de fin de la lecture. Laissez vide pour lire jusqu'au bout."><span class="mono small" id="tOff1v"></span></label>
-        <label class="f">Essais par secteur illisible<input type="number" id="tRetries" value="1" min="0" max="20" data-tip="Nombre de nouvelles tentatives sur un secteur illisible. Plus d'essais = plus de chances, mais plus d'usure pour un disque mourant."></label>
-        <label class="f">Fichier .map de reprise (format ddrescue)<input type="text" id="tMap" class="mono" placeholder="laisser vide = automatique" data-tip="Carte des secteurs déjà lus : permet de reprendre une lecture interrompue. Compatible GNU ddrescue."></label>
-        <label class="f">Tâches parallèles (vide = auto)<input type="number" id="tWorkers" min="1" max="64" placeholder="auto" data-tip="Nombre de fichiers traités en même temps. Automatique : selon le processeur et le support (moins sur disque mécanique et clé USB)."></label>
+        <label class="f"><span data-i18n="tri.taille_secteur">Taille de secteur</span><select id="tSector" data-tip="Taille d'un secteur du support : 512 (classique), 4096 (disques récents « 4Kn ») ou 65536 (lecture par gros blocs)." data-i18n-tip="tri.tSector.tip"><option>512</option><option>4096</option><option>65536</option></select></label>
+        <label class="f"><span data-i18n="tri.offset_debut">Offset de début</span><input type="text" id="tOff0" class="mono" value="0" data-tip="Position de départ de la lecture, en octets : décimal (128000), hexadécimal (0x1F400) ou avec unité (4k, 1M, 2G)." data-i18n-tip="tri.tOff0.tip"><span class="mono small" id="tOff0v"></span></label>
+        <label class="f"><span data-i18n="tri.offset_fin_vide_fin">Offset de fin (vide = fin du support)</span><input type="text" id="tOff1" class="mono" placeholder="ex. 0x1F400000 ou 2G" data-tip="Position de fin de la lecture. Laissez vide pour lire jusqu'au bout." data-i18n-ph="tri.tOff1.ph" data-i18n-tip="tri.tOff1.tip"><span class="mono small" id="tOff1v"></span></label>
+        <label class="f"><span data-i18n="tri.essais_par_secteur_illisible">Essais par secteur illisible</span><input type="number" id="tRetries" value="1" min="0" max="20" data-tip="Nombre de nouvelles tentatives sur un secteur illisible. Plus d'essais = plus de chances, mais plus d'usure pour un disque mourant." data-i18n-tip="tri.tRetries.tip"></label>
+        <label class="f"><span data-i18n="tri.fichier_map_reprise_format">Fichier .map de reprise (format ddrescue)</span><input type="text" id="tMap" class="mono" placeholder="laisser vide = automatique" data-tip="Carte des secteurs déjà lus : permet de reprendre une lecture interrompue. Compatible GNU ddrescue." data-i18n-ph="tri.tMap.ph" data-i18n-tip="tri.tMap.tip"></label>
+        <label class="f"><span data-i18n="tri.taches_paralleles_vide_auto">Tâches parallèles (vide = auto)</span><input type="number" id="tWorkers" min="1" max="64" placeholder="auto" data-tip="Nombre de fichiers traités en même temps. Automatique : selon le processeur et le support (moins sur disque mécanique et clé USB)." data-i18n-ph="tri.tWorkers.ph" data-i18n-tip="tri.tWorkers.tip"></label>
       </div>
       <div class="checks" style="margin-top:12px">
-        <label class="chk" data-tip="Lit le support secteur par secteur puis cherche les fichiers par signature, sans passer par le système de fichiers. Pour un support illisible ou formaté."><input type="checkbox" id="tSectors" data-tip="Forcer la lecture secteur par secteur."><span><b>Forcer la lecture secteur par secteur</b><span>Support illisible ou système de fichiers détruit.</span></span></label>
-        <label class="chk" data-tip="Relit uniquement les zones marquées illisibles (-) dans le fichier .map, pour gratter les derniers secteurs."><input type="checkbox" id="tRetryBad" data-tip="Relancer uniquement les zones illisibles du .map."><span><b>Relancer uniquement les zones HS</b><span>D'après le fichier .map.</span></span></label>
-        <label class="chk" data-tip="Recherche par signature et recollage des fragments sur les zones lues secteur par secteur."><input type="checkbox" id="tCarve" checked data-tip="Activer la recherche par signature."><span><b>Recherche par signature</b><span>Et recollage des fragments.</span></span></label>
-        <label class="chk" data-tip="Vérifie le système de fichiers sans rien modifier (fsck en lecture seule)."><input type="checkbox" id="tCheck" data-tip="Vérifier le système de fichiers sans le modifier."><span><b>Vérifier le système de fichiers</b><span>Sans rien modifier.</span></span></label>
-        <label class="chk" data-tip="Répare le système de fichiers. Refusé sur un disque : uniquement sur une IMAGE (copie), jamais sur l'original."><input type="checkbox" id="tRepair" data-tip="Réparer le système de fichiers (sur une image uniquement)."><span><b>Réparer</b><span>Uniquement sur une image, jamais sur un disque.</span></span></label>
-        <label class="chk" data-tip="Extrait aussi les fichiers supprimés encore présents dans le système de fichiers (The Sleuth Kit)."><input type="checkbox" id="tDeleted" checked data-tip="Inclure les fichiers supprimés."><span><b>Inclure les fichiers supprimés</b><span>Extraction The Sleuth Kit.</span></span></label>
+        <label class="chk" data-tip="Lit le support secteur par secteur puis cherche les fichiers par signature, sans passer par le système de fichiers. Pour un support illisible ou formaté." data-i18n-tip="tri.forcer_lecture_secteur_par.tip"><input type="checkbox" id="tSectors" data-tip="Forcer la lecture secteur par secteur." data-i18n-tip="tri.tSectors.tip"><span><b data-i18n="tri.forcer_lecture_secteur_par">Forcer la lecture secteur par secteur</b><span data-i18n="tri.support_illisible_systeme_fichiers">Support illisible ou système de fichiers détruit.</span></span></label>
+        <label class="chk" data-tip="Relit uniquement les zones marquées illisibles (-) dans le fichier .map, pour gratter les derniers secteurs." data-i18n-tip="tri.relancer_uniquement_les_zones.tip"><input type="checkbox" id="tRetryBad" data-tip="Relancer uniquement les zones illisibles du .map." data-i18n-tip="tri.tRetryBad.tip"><span><b data-i18n="tri.relancer_uniquement_les_zones">Relancer uniquement les zones HS</b><span data-i18n="tri.apres_fichier_map">D'après le fichier .map.</span></span></label>
+        <label class="chk" data-tip="Recherche par signature et recollage des fragments sur les zones lues secteur par secteur." data-i18n-tip="tri.recherche_par_signature.tip"><input type="checkbox" id="tCarve" checked data-tip="Activer la recherche par signature." data-i18n-tip="tri.tCarve.tip"><span><b data-i18n="tri.recherche_par_signature">Recherche par signature</b><span data-i18n="tri.recollage_des_fragments">Et recollage des fragments.</span></span></label>
+        <label class="chk" data-tip="Vérifie le système de fichiers sans rien modifier (fsck en lecture seule)." data-i18n-tip="tri.verifier_systeme_fichiers.tip"><input type="checkbox" id="tCheck" data-tip="Vérifier le système de fichiers sans le modifier." data-i18n-tip="tri.tCheck.tip"><span><b data-i18n="tri.verifier_systeme_fichiers">Vérifier le système de fichiers</b><span data-i18n="tri.sans_rien_modifier">Sans rien modifier.</span></span></label>
+        <label class="chk" data-tip="Répare le système de fichiers. Refusé sur un disque : uniquement sur une IMAGE (copie), jamais sur l'original." data-i18n-tip="tri.reparer.tip"><input type="checkbox" id="tRepair" data-tip="Réparer le système de fichiers (sur une image uniquement)." data-i18n-tip="tri.tRepair.tip"><span><b data-i18n="tri.reparer">Réparer</b><span data-i18n="tri.uniquement_sur_une_image">Uniquement sur une image, jamais sur un disque.</span></span></label>
+        <label class="chk" data-tip="Extrait aussi les fichiers supprimés encore présents dans le système de fichiers (The Sleuth Kit)." data-i18n-tip="tri.inclure_les_fichiers_supprimes.tip"><input type="checkbox" id="tDeleted" checked data-tip="Inclure les fichiers supprimés." data-i18n-tip="tri.tDeleted.tip"><span><b data-i18n="tri.inclure_les_fichiers_supprimes">Inclure les fichiers supprimés</b><span data-i18n="tri.extraction_the_sleuth_kit">Extraction The Sleuth Kit.</span></span></label>
       </div>
       <div class="cmd" id="tCmd"></div>
     </div>
   </div>
   <div class="panel">
-    <h3>2. Tri &amp; indexation</h3>
-    <input type="text" id="tDest" style="margin-top:10px" placeholder="Dossier de destination (sur un autre disque)" data-tip="Où créer l'arborescence triée (Catégorie/extension) et l'index de recherche. Sur un autre disque que la source.">
-    <label class="chk" style="margin-top:10px" data-tip="Déplace les fichiers au lieu de les copier (instantané sur le même disque). Possible seulement quand la source est un dossier."><input type="checkbox" id="tMove" data-tip="Déplacer au lieu de copier."><span><b>Déplacer au lieu de copier</b><span>Dossier source uniquement.</span></span></label>
+    <h3 data-i18n="tri.2_tri_indexation">2. Tri &amp; indexation</h3>
+    <input type="text" id="tDest" style="margin-top:10px" placeholder="Dossier de destination (sur un autre disque)" data-tip="Où créer l'arborescence triée (Catégorie/extension) et l'index de recherche. Sur un autre disque que la source." data-i18n-ph="tri.tDest.ph" data-i18n-tip="tri.tDest.tip">
+    <label class="chk" style="margin-top:10px" data-tip="Déplace les fichiers au lieu de les copier (instantané sur le même disque). Possible seulement quand la source est un dossier." data-i18n-tip="tri.deplacer_lieu_copier.tip"><input type="checkbox" id="tMove" data-tip="Déplacer au lieu de copier." data-i18n-tip="tri.tMove.tip"><span><b data-i18n="tri.deplacer_lieu_copier">Déplacer au lieu de copier</b><span data-i18n="tri.dossier_source_uniquement">Dossier source uniquement.</span></span></label>
     <div class="row" style="margin-top:14px">
-      <button class="btn primary" id="tGo" data-tip="Lancer le tri : identification du vrai type, correction des extensions, isolement des doublons, index SQLite et rapport.">Lancer le tri</button>
-      <button class="btn danger" id="tStop" hidden data-tip="Arrêter le tri. Ce qui est déjà rangé est conservé.">Arrêter</button>
-      <span class="phase idle" id="tPhase">En attente</span><span class="muted small mono" id="tCount"></span>
+      <button class="btn primary" id="tGo" data-tip="Lancer le tri : identification du vrai type, correction des extensions, isolement des doublons, index SQLite et rapport." data-i18n="tri.tGo" data-i18n-tip="tri.tGo.tip">Lancer le tri</button>
+      <button class="btn danger" id="tStop" hidden data-tip="Arrêter le tri. Ce qui est déjà rangé est conservé." data-i18n="run.stop" data-i18n-tip="tri.tStop.tip">Arrêter</button>
+      <span class="phase idle" id="tPhase" data-i18n="tri.tPhase">En attente</span><span class="muted small mono" id="tCount"></span>
     </div>
     <div class="tkpis" id="tKpis"></div>
     <div class="alert" id="tErr"></div>
-    <div class="log" id="tLog" style="margin-top:12px" tabindex="0" data-tip="Journal du tri : une ligne par fichier traité ou par événement."></div>
+    <div class="log" id="tLog" style="margin-top:12px" tabindex="0" data-tip="Journal du tri : une ligne par fichier traité ou par événement." data-i18n-tip="tri.tLog.tip"></div>
   </div>
   <div class="panel">
-    <h3>3. Recherche &amp; rapport</h3>
-    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M" data-tip="Recherche instantanée dans l'index : plusieurs mots, ext:pdf, cat:Images, taille >10M ou <500K.">
-      <a class="btn" id="tReport" href="#" target="_blank" hidden data-tip="Ouvrir le rapport HTML du tri dans un nouvel onglet.">Rapport du tri</a></div>
+    <h3 data-i18n="tri.3_recherche_rapport">3. Recherche &amp; rapport</h3>
+    <div class="row" style="margin-top:10px"><input type="text" class="grow" id="tQ" placeholder="Rechercher : facture 2023   ·   ext:pdf   ·   cat:Images   ·   &gt;10M" data-tip="Recherche instantanée dans l'index : plusieurs mots, ext:pdf, cat:Images, taille >10M ou <500K." data-i18n-ph="tri.tQ.ph" data-i18n-tip="tri.tQ.tip">
+      <a class="btn" id="tReport" href="#" target="_blank" hidden data-tip="Ouvrir le rapport HTML du tri dans un nouvel onglet." data-i18n="tri.tReport" data-i18n-tip="tri.tReport.tip">Rapport du tri</a></div>
     <div id="tRes" style="margin-top:10px"></div>
   </div>
   <div class="panel" id="triIPanel">
@@ -344,66 +346,66 @@
 
 <!-- ═══════════ EFFACEMENT SÉCURISÉ ═══════════ -->
 <section id="p-sanit" hidden>
-  <div class="head"><h1>Effacement sécurisé</h1><p>Avant de donner, vendre ou recycler un disque : commandes d'effacement du contrôleur quand le disque les propose, sinon écrasement complet, avec vérification et certificat.</p></div>
+  <div class="head"><h1 data-i18n="nav.navSanit">Effacement sécurisé</h1><p data-i18n="eff.avant_donner_vendre_recycler">Avant de donner, vendre ou recycler un disque : commandes d'effacement du contrôleur quand le disque les propose, sinon écrasement complet, avec vérification et certificat.</p></div>
   <div class="panel">
-    <h3>Quel disque effacer ?</h3>
-    <div class="alert warn show" style="margin:10px 0 16px">Opération <b>définitive et irréversible</b>. Le disque système, les volumes montés et les disques utilisés par Mosaïk sont refusés.</div>
-    <p class="muted small" id="sWinInfo" hidden>Windows : les volumes du disque sont verrouillés et démontés, et le disque est mis hors ligne pendant l'effacement, puis remis en ligne. Méthodes : sanitize NVMe par le contrôleur quand le SSD l'annonce, sinon écrasement complet. ATA Secure Erase n'est pas proposé sous Windows : pour un SSD SATA, utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI.</p>
-    <div class="devs" id="sDevs"><div class="empty">Recherche des disques…</div></div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="sRefresh" data-tip="Relire la liste des disques."><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button></div>
+    <h3 data-i18n="eff.quel_disque_effacer">Quel disque effacer ?</h3>
+    <div class="alert warn show" style="margin:10px 0 16px" data-i18n-html="eff.operation_definitive_irreversible_disque">Opération <b>définitive et irréversible</b>. Le disque système, les volumes montés et les disques utilisés par Mosaïk sont refusés.</div>
+    <p class="muted small" id="sWinInfo" hidden data-i18n="eff.sWinInfo">Windows : les volumes du disque sont verrouillés et démontés, et le disque est mis hors ligne pendant l'effacement, puis remis en ligne. Méthodes : sanitize NVMe par le contrôleur quand le SSD l'annonce, sinon écrasement complet. ATA Secure Erase n'est pas proposé sous Windows : pour un SSD SATA, utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI.</p>
+    <div class="devs" id="sDevs"><div class="empty" data-i18n="home.recherche_des_disques">Recherche des disques…</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="sRefresh" data-tip="Relire la liste des disques." data-i18n-tip="eff.sRefresh.tip"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="home.refresh">Actualiser</span></button></div>
     <div class="alert" id="sErr"></div>
   </div>
   <div class="panel" id="sPlanBox" hidden>
-    <h3>Plan d'effacement</h3>
+    <h3 data-i18n="eff.plan_effacement">Plan d'effacement</h3>
     <table class="t" style="margin-top:10px">
-      <tr><th>Disque</th><td id="sDev"></td></tr><tr><th>Modèle</th><td id="sModel"></td></tr>
-      <tr><th>N° de série</th><td class="mono" id="sSerial"></td></tr><tr><th>Capacité</th><td id="sSize"></td></tr>
+      <tr><th data-i18n="expert.disque">Disque</th><td id="sDev"></td></tr><tr><th data-i18n="eff.modele">Modèle</th><td id="sModel"></td></tr>
+      <tr><th data-i18n="eff.n_de_serie">N° de série</th><td class="mono" id="sSerial"></td></tr><tr><th data-i18n="eff.capacite">Capacité</th><td id="sSize"></td></tr>
     </table>
-    <label class="f" style="margin-top:12px">Méthode<select id="sMethod" data-tip="Méthode d'effacement proposée par le disque. La première est la plus sûre (effacement cryptographique ou par blocs du contrôleur)."></select></label>
+    <label class="f" style="margin-top:12px"><span data-i18n="eff.methode">Méthode</span><select id="sMethod" data-tip="Méthode d'effacement proposée par le disque. La première est la plus sûre (effacement cryptographique ou par blocs du contrôleur)." data-i18n-tip="eff.sMethod.tip"></select></label>
     <p class="muted small" id="sGuar"></p>
     <div class="cmd" id="sCmds"></div>
     <p class="muted small" id="sNotes"></p>
     <div class="alert" id="sProblems"></div>
     <div id="sConfirmBox" style="margin-top:12px">
-      <label class="chk" data-tip="Confirmation 1 sur 3 : cochez pour reconnaître que toutes les données du disque seront détruites."><input type="checkbox" id="sAck" data-tip="Je comprends que l'effacement est définitif."><span><b>Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
-      <p class="small" style="margin:10px 0 6px">Pour confirmer, tapez exactement : <b class="mono" id="sPhrase"></b></p>
-      <div class="row"><input type="text" id="sConfirm" class="mono grow" autocomplete="off" spellcheck="false" data-tip="Confirmation 2 sur 3 : recopiez la phrase avec le numéro de série du disque. Elle garantit que vous effacez le bon disque.">
-        <button class="btn danger" id="sGo" disabled data-tip="Confirmation 3 sur 3 : lance l'effacement définitif après une dernière question. Ne débranchez pas le disque pendant l'opération.">Effacer définitivement</button></div>
+      <label class="chk" data-tip="Confirmation 1 sur 3 : cochez pour reconnaître que toutes les données du disque seront détruites." data-i18n-tip="eff.comprends_que_toutes_les.tip"><input type="checkbox" id="sAck" data-tip="Je comprends que l'effacement est définitif." data-i18n-tip="eff.sAck.tip"><span><b data-i18n="eff.comprends_que_toutes_les">Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
+      <p class="small" style="margin:10px 0 6px"><span data-i18n="eff.pour_confirmer_tapez_exactement">Pour confirmer, tapez exactement :</span> <b class="mono" id="sPhrase"></b></p>
+      <div class="row"><input type="text" id="sConfirm" class="mono grow" autocomplete="off" spellcheck="false" data-tip="Confirmation 2 sur 3 : recopiez la phrase avec le numéro de série du disque. Elle garantit que vous effacez le bon disque." data-i18n-tip="eff.sConfirm.tip">
+        <button class="btn danger" id="sGo" disabled data-tip="Confirmation 3 sur 3 : lance l'effacement définitif après une dernière question. Ne débranchez pas le disque pendant l'opération." data-i18n="eff.sGo" data-i18n-tip="eff.sGo.tip">Effacer définitivement</button></div>
     </div>
   </div>
   <div class="panel" id="sRunBox" hidden>
-    <h3>Effacement</h3>
+    <h3 data-i18n="eff.effacement">Effacement</h3>
     <span class="phase" id="sPhase">…</span>
     <div id="sProg" hidden><div class="bar"><div id="sBar"></div></div><p class="muted small mono" id="sProgTxt"></p></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="sStop" hidden data-tip="Arrêter l'écrasement en cours. Attention : le disque ne sera effacé qu'en partie, ses données restantes resteront lisibles. Un sanitize NVMe, exécuté par le contrôleur, ne peut pas être arrêté.">Arrêter l'écrasement</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="sStop" hidden data-tip="Arrêter l'écrasement en cours. Attention : le disque ne sera effacé qu'en partie, ses données restantes resteront lisibles. Un sanitize NVMe, exécuté par le contrôleur, ne peut pas être arrêté." data-i18n="eff.sStop" data-i18n-tip="eff.sStop.tip">Arrêter l'écrasement</button></div>
     <div class="cmd" id="sResult"></div>
   </div>
 </section>
 
 <!-- ═══════════ RAPPORT CLIENT ═══════════ -->
 <section id="p-report" hidden>
-  <div class="head"><h1>Rapport client</h1><p>Une page claire, imprimable en PDF, qui résume ce que Mosaïk a fait pendant cette session.</p></div>
+  <div class="head"><h1 data-i18n="nav.navReport">Rapport client</h1><p data-i18n="rap.une_page_claire_imprimable">Une page claire, imprimable en PDF, qui résume ce que Mosaïk a fait pendant cette session.</p></div>
   <div class="panel">
     <div class="grid2">
-      <label class="f">Client<input type="text" id="rClient" placeholder="Nom du client (facultatif)" data-tip="Nom affiché en tête du rapport. Facultatif ; n'est enregistré que dans le rapport."></label>
-      <label class="f">Réalisé par<input type="text" id="rTech" placeholder="Technicien ou atelier (facultatif)" data-tip="Votre nom ou celui de votre atelier, affiché dans le rapport."></label>
+      <label class="f"><span data-i18n="rap.client">Client</span><input type="text" id="rClient" placeholder="Nom du client (facultatif)" data-tip="Nom affiché en tête du rapport. Facultatif ; n'est enregistré que dans le rapport." data-i18n-ph="rap.rClient.ph" data-i18n-tip="rap.rClient.tip"></label>
+      <label class="f"><span data-i18n="rap.realise_par">Réalisé par</span><input type="text" id="rTech" placeholder="Technicien ou atelier (facultatif)" data-tip="Votre nom ou celui de votre atelier, affiché dans le rapport." data-i18n-ph="rap.rTech.ph" data-i18n-tip="rap.rTech.tip"></label>
     </div>
-    <label class="f" style="margin-top:12px">Remarques<textarea id="rNotes" placeholder="État du disque à la réception, conseils donnés…" data-tip="Texte libre ajouté à la fin du rapport : état du support, conseils, suites à donner."></textarea></label>
+    <label class="f" style="margin-top:12px"><span data-i18n="rap.remarques">Remarques</span><textarea id="rNotes" placeholder="État du disque à la réception, conseils donnés…" data-tip="Texte libre ajouté à la fin du rapport : état du support, conseils, suites à donner." data-i18n-ph="rap.rNotes.ph" data-i18n-tip="rap.rNotes.tip"></textarea></label>
     <div class="checks" style="margin-top:12px">
-      <label class="chk" data-tip="Inclure la dernière lecture de santé du disque (SMART), avec les explications."><input type="checkbox" id="rHealth" checked data-tip="Inclure la santé du disque."><span><b>Santé du disque</b><span id="rHealthS">non lue pendant cette session</span></span></label>
-      <label class="chk" data-tip="Inclure la dernière analyse de partitions."><input type="checkbox" id="rParts" checked data-tip="Inclure l'analyse des partitions."><span><b>Partitions</b><span id="rPartsS">non analysées</span></span></label>
-      <label class="chk" data-tip="Inclure la dernière image disque : tailles, zones illisibles, empreintes SHA-256 et MD5, vérification."><input type="checkbox" id="rImage" checked data-tip="Inclure l'image disque et ses empreintes."><span><b>Image disque</b><span id="rImageS">aucune image</span></span></label>
+      <label class="chk" data-tip="Inclure la dernière lecture de santé du disque (SMART), avec les explications." data-i18n-tip="rap.sante_disque.tip"><input type="checkbox" id="rHealth" checked data-tip="Inclure la santé du disque." data-i18n-tip="rap.rHealth.tip"><span><b data-i18n="home.sante_disque">Santé du disque</b><span id="rHealthS" data-i18n="rap.rHealthS">non lue pendant cette session</span></span></label>
+      <label class="chk" data-tip="Inclure la dernière analyse de partitions." data-i18n-tip="rap.partitions.tip"><input type="checkbox" id="rParts" checked data-tip="Inclure l'analyse des partitions." data-i18n-tip="rap.rParts.tip"><span><b data-i18n="rap.partitions">Partitions</b><span id="rPartsS" data-i18n="rap.rPartsS">non analysées</span></span></label>
+      <label class="chk" data-tip="Inclure la dernière image disque : tailles, zones illisibles, empreintes SHA-256 et MD5, vérification." data-i18n-tip="rap.image_disque.tip"><input type="checkbox" id="rImage" checked data-tip="Inclure l'image disque et ses empreintes." data-i18n-tip="rap.rImage.tip"><span><b data-i18n="rap.image_disque">Image disque</b><span id="rImageS" data-i18n="rap.rImageS">aucune image</span></span></label>
     </div>
     <div class="checks" style="margin-top:12px">
-      <label class="chk" data-tip="Ajouter au rapport un devis ou une prestation : lignes libres, total et TVA belge 21 % en option."><input type="checkbox" id="rDevis" data-tip="Ajouter un bloc devis / prestation au rapport."><span><b>Devis / prestation</b><span>facultatif : lignes libres et total</span></span></label>
-      <label class="chk" data-tip="Garder une fiche de cette intervention dans l'historique (sur cet ordinateur seulement)."><input type="checkbox" id="rHisto" checked data-tip="Enregistrer l'intervention dans l'historique."><span><b>Enregistrer dans l'historique</b><span>une fiche par intervention, sur cet ordinateur</span></span></label>
+      <label class="chk" data-tip="Ajouter au rapport un devis ou une prestation : lignes libres, total et TVA belge 21 % en option." data-i18n-tip="rap.devis_prestation.tip"><input type="checkbox" id="rDevis" data-tip="Ajouter un bloc devis / prestation au rapport." data-i18n-tip="rap.rDevis.tip"><span><b data-i18n="rap.devis_prestation">Devis / prestation</b><span data-i18n="rap.facultatif_lignes_libres_total">facultatif : lignes libres et total</span></span></label>
+      <label class="chk" data-tip="Garder une fiche de cette intervention dans l'historique (sur cet ordinateur seulement)." data-i18n-tip="rap.enregistrer_dans_historique.tip"><input type="checkbox" id="rHisto" checked data-tip="Enregistrer l'intervention dans l'historique." data-i18n-tip="rap.rHisto.tip"><span><b data-i18n="rap.enregistrer_dans_historique">Enregistrer dans l'historique</b><span data-i18n="rap.une_fiche_par_intervention">une fiche par intervention, sur cet ordinateur</span></span></label>
     </div>
     <div id="rDevisBox" hidden style="margin-top:12px">
-      <label class="f">Lignes du devis (une par ligne : description ; quantité ; prix unitaire en €)<textarea id="rDevisL" placeholder="Récupération de données ; 1 ; 90&#10;Clé USB 64 Go ; 1 ; 12,50" data-tip="Une ligne par prestation : description ; quantité ; prix unitaire en euros (virgule ou point). La quantité vaut 1 si elle est omise."></textarea></label>
-      <label class="chk" style="margin-top:8px" data-tip="Ajoute la TVA belge de 21 % au total du devis. Laissez décoché si vous n'êtes pas assujetti."><input type="checkbox" id="rTva" data-tip="Ajouter la TVA belge de 21 %."><span><b>TVA belge 21 %</b><span>affichée hors TVA, TVA, puis total TVA comprise</span></span></label>
+      <label class="f"><span data-i18n="rap.lignes_devis_une_par">Lignes du devis (une par ligne : description ; quantité ; prix unitaire en €)</span><textarea id="rDevisL" placeholder="Récupération de données ; 1 ; 90&#10;Clé USB 64 Go ; 1 ; 12,50" data-tip="Une ligne par prestation : description ; quantité ; prix unitaire en euros (virgule ou point). La quantité vaut 1 si elle est omise." data-i18n-ph="rap.rDevisL.ph" data-i18n-tip="rap.rDevisL.tip"></textarea></label>
+      <label class="chk" style="margin-top:8px" data-tip="Ajoute la TVA belge de 21 % au total du devis. Laissez décoché si vous n'êtes pas assujetti." data-i18n-tip="rap.tva_belge_21.tip"><input type="checkbox" id="rTva" data-tip="Ajouter la TVA belge de 21 %." data-i18n-tip="rap.rTva.tip"><span><b data-i18n="rap.tva_belge_21">TVA belge 21 %</b><span data-i18n="rap.affichee_hors_tva_tva">affichée hors TVA, TVA, puis total TVA comprise</span></span></label>
     </div>
     <div class="row" style="margin-top:16px">
-      <button class="btn primary" id="rGo" data-tip="Créer le rapport (HTML autonome) et l'ouvrir. Utilisez « Imprimer » dans la page pour l'enregistrer en PDF."><svg class="ic"><use href="#i-report"/></svg>Créer le rapport</button>
+      <button class="btn primary" id="rGo" data-tip="Créer le rapport (HTML autonome) et l'ouvrir. Utilisez « Imprimer » dans la page pour l'enregistrer en PDF." data-i18n-tip="rap.rGo.tip"><svg class="ic"><use href="#i-report"/></svg><span data-i18n="rap.rGo">Créer le rapport</span></button>
       <span class="muted small mono" id="rPath"></span>
     </div>
     <div class="alert" id="rErr"></div>
@@ -412,38 +414,38 @@
 
 <!-- ═══════════ HISTORIQUE ═══════════ -->
 <section id="p-histo" hidden>
-  <div class="head"><h1>Historique des interventions</h1><p>Une fiche par rapport client créé. Tout reste sur cet ordinateur : rien n'est envoyé sur internet.</p></div>
+  <div class="head"><h1 data-i18n="histo.historique_des_interventions">Historique des interventions</h1><p data-i18n="histo.une_fiche_par_rapport">Une fiche par rapport client créé. Tout reste sur cet ordinateur : rien n'est envoyé sur internet.</p></div>
   <div class="panel">
     <div class="row">
-      <label class="f" style="flex:1"><input type="text" id="hQ" placeholder="Rechercher : client, disque, numéro de série, outil…" data-tip="Tapez un ou plusieurs mots : seules les interventions qui les contiennent restent affichées."></label>
-      <a class="btn" id="hCsv" href="#" data-tip="Télécharger la liste affichée au format CSV (ouvrable dans Excel). Les fiches restent sur cet ordinateur.">Exporter en CSV</a>
+      <label class="f" style="flex:1"><input type="text" id="hQ" placeholder="Rechercher : client, disque, numéro de série, outil…" data-tip="Tapez un ou plusieurs mots : seules les interventions qui les contiennent restent affichées." data-i18n-ph="histo.hQ.ph" data-i18n-tip="histo.hQ.tip"></label>
+      <a class="btn" id="hCsv" href="#" data-tip="Télécharger la liste affichée au format CSV (ouvrable dans Excel). Les fiches restent sur cet ordinateur." data-i18n="histo.hCsv" data-i18n-tip="histo.hCsv.tip">Exporter en CSV</a>
     </div>
-    <table class="t" style="margin-top:12px"><thead><tr><th>Date</th><th>Client</th><th>Support</th><th>Outil</th><th>Résultat</th><th></th></tr></thead><tbody id="hRows"></tbody></table>
-    <p class="muted small" id="hVide" hidden>Aucune intervention enregistrée pour l'instant. Créez un rapport client : sa fiche apparaîtra ici.</p>
+    <table class="t" style="margin-top:12px"><thead><tr><th data-i18n="histo.date">Date</th><th data-i18n="rap.client">Client</th><th data-i18n="histo.support">Support</th><th data-i18n="home.outil">Outil</th><th data-i18n="histo.resultat">Résultat</th><th></th></tr></thead><tbody id="hRows"></tbody></table>
+    <p class="muted small" id="hVide" hidden data-i18n="histo.hVide">Aucune intervention enregistrée pour l'instant. Créez un rapport client : sa fiche apparaîtra ici.</p>
     <p class="muted small mono" id="hDir"></p>
   </div>
 </section>
 
 <!-- ═══════════ À PROPOS ═══════════ -->
 <section id="p-about" hidden class="about">
-  <div class="head"><h1>À propos de Mosaïk</h1><p>Logiciel libre et gratuit de récupération de données, sous licence MIT.</p></div>
+  <div class="head"><h1 data-i18n="about.propos_mosaik">À propos de Mosaïk</h1><p data-i18n="about.logiciel_libre_gratuit_recuperation">Logiciel libre et gratuit de récupération de données, sous licence MIT.</p></div>
   <div class="panel">
-    <p>Mosaïk retrouve les photos, documents, musiques et vidéos effacés ou perdus sur un disque dur, un SSD, une clé USB ou une carte mémoire, <b>même lorsqu'ils sont fragmentés</b>. Il réunit dans un seul outil ce que l'on fait d'habitude avec plusieurs logiciels : recherche par signature, fichiers supprimés avec leur nom, analyse et réparation des partitions, image disque des supports abîmés, santé SMART, effacement sécurisé et rapport client.</p>
+    <p data-i18n-html="about.mosaik_retrouve_les_photos">Mosaïk retrouve les photos, documents, musiques et vidéos effacés ou perdus sur un disque dur, un SSD, une clé USB ou une carte mémoire, <b>même lorsqu'ils sont fragmentés</b>. Il réunit dans un seul outil ce que l'on fait d'habitude avec plusieurs logiciels : recherche par signature, fichiers supprimés avec leur nom, analyse et réparation des partitions, image disque des supports abîmés, santé SMART, effacement sécurisé et rapport client.</p>
     <table class="t credits" style="margin-top:14px">
-      <tr><td>Idée originale</td><td><b>M. Stéphane Quain</b></td></tr>
-      <tr><td>Participation au projet</td><td><b>M. Stéphane Quain</b></td></tr>
-      <tr><td>Bêta-test</td><td><b>M. Stéphane Quain</b></td></tr>
-      <tr><td>Développement et maintenance</td><td>Pixel's ASBL (asblPixels)</td></tr>
-      <tr><td>Licence</td><td>MIT — libre d'utilisation, de modification et de diffusion</td></tr>
+      <tr><td data-i18n="about.idee_originale">Idée originale</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td data-i18n="about.participation_projet">Participation au projet</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td data-i18n="about.beta_test">Bêta-test</td><td><b>M. Stéphane Quain</b></td></tr>
+      <tr><td data-i18n="about.developpement_maintenance">Développement et maintenance</td><td>Pixel's ASBL (asblPixels)</td></tr>
+      <tr><td data-i18n="about.licence">Licence</td><td data-i18n="about.mit_libre_utilisation_modification">MIT — libre d'utilisation, de modification et de diffusion</td></tr>
     </table>
   </div>
   <div class="panel">
-    <h3>Pour maximiser les chances</h3>
+    <h3 data-i18n="about.pour_maximiser_les_chances">Pour maximiser les chances</h3>
     <ul class="muted">
-      <li>N'utilisez plus le disque concerné : chaque écriture peut écraser vos fichiers.</li>
-      <li>Récupérez toujours vers un <b>autre disque</b> (Mosaïk le refuse de toute façon).</li>
-      <li>Disque qui claque, ralentit ou affiche des erreurs : commencez par l'<b>image disque</b>.</li>
-      <li>SSD : la commande TRIM efface souvent définitivement les fichiers supprimés ; agissez vite.</li>
+      <li data-i18n="about.utilisez_plus_disque_concerne">N'utilisez plus le disque concerné : chaque écriture peut écraser vos fichiers.</li>
+      <li data-i18n-html="about.recuperez_toujours_vers_autre">Récupérez toujours vers un <b>autre disque</b> (Mosaïk le refuse de toute façon).</li>
+      <li data-i18n-html="about.disque_qui_claque_ralentit">Disque qui claque, ralentit ou affiche des erreurs : commencez par l'<b>image disque</b>.</li>
+      <li data-i18n="about.ssd_commande_trim_efface">SSD : la commande TRIM efface souvent définitivement les fichiers supprimés ; agissez vite.</li>
     </ul>
   </div>
 </section>
@@ -453,16 +455,16 @@
 <div class="modal" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName">
   <div class="box">
     <div class="bh"><b id="vName"></b>
-      <a class="btn" id="vOpen" target="_blank" rel="noopener" data-tip="Ouvrir le fichier dans un nouvel onglet ou le télécharger.">Ouvrir</a>
-      <button class="btn ghost" id="vClose" data-tip="Fermer l'aperçu (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
+      <a class="btn" id="vOpen" target="_blank" rel="noopener" data-tip="Ouvrir le fichier dans un nouvel onglet ou le télécharger." data-i18n="visu.vOpen" data-i18n-tip="visu.vOpen.tip">Ouvrir</a>
+      <button class="btn ghost" id="vClose" data-tip="Fermer l'aperçu (touche Échap)." data-i18n-tip="visu.vClose.tip"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="bb" id="vBody"></div>
     <div class="bf" id="vMeta"></div>
   </div>
 </div>
 <div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <div class="box pro-box">
-    <div class="bh"><b id="proTitle">Outil</b>
-      <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="bh"><b id="proTitle" data-i18n="home.outil">Outil</b>
+      <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)." data-i18n-tip="outil.proClose.tip"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="bb"><div class="dest" id="destBox"></div></div>
   </div>
 </div>

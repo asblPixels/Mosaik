@@ -5,38 +5,36 @@ let info = {}, source = "", sourceLabel = "", sourceIsDevice = false, devices = 
 // Outils de l'accueil. `cat` : catégorie de la boîte à outils (mosaik_app/outils.py, GET /api/outils) :
 // sauver, reparer, copier, formater, effacer, surveiller.
 const TOOLS = [
-  {k:"recup", cat:"sauver", icon:"puzzle", hero:true, name:"Récupérer mes fichiers", badge:"Recommandé",
-   desc:"Tout en un : les fichiers supprimés avec leur nom, puis une recherche profonde sur tout le disque qui retrouve aussi les fichiers après un formatage et recolle ceux qui sont fragmentés.",
-   caps:["Noms et dossiers d'origine","Plus de 40 formats","Fichiers fragmentés recollés","Doublons écartés"],
-   tip:"Le choix le plus complet : combine la récupération par le système de fichiers et la recherche par signature. Idéal si vous ne savez pas quoi choisir."},
-  {k:"undelete", cat:"sauver", icon:"trash", name:"Fichiers supprimés", desc:"Corbeille vidée, fichier effacé par erreur : retrouvés avec leur nom, leur dossier et leur date. Rapide.",
-   tip:"Lit directement le système de fichiers (NTFS, FAT, exFAT ; autres avec The Sleuth Kit). Quelques minutes. Ne marche pas après un formatage complet : utilisez alors la recherche profonde."},
-  {k:"deep", cat:"sauver", icon:"search", name:"Recherche profonde", desc:"Disque formaté, partition perdue, carte illisible : chaque secteur est examiné, les fichiers sont retrouvés par leur signature.",
-   tip:"Parcourt tout le disque (carving) : photos dont RAW, vidéos, musique, Office, PDF, archives, mails Outlook… Long sur un gros disque, mais retrouve ce que les autres méthodes ne voient plus."},
-  {k:"image", cat:"copier", icon:"copy", name:"Image disque", desc:"Disque qui faiblit : copie secteur par secteur, zones saines d'abord, reprise après coupure, empreintes et vérification.",
-   tip:"Comme ddrescue / Clonezilla : lit le disque une seule fois, sans s'acharner sur les zones abîmées. Vous récupérez ensuite depuis l'image, le disque malade n'est plus sollicité. Il faut autant de place que la taille du disque.", device:true},
-  {k:"parts", cat:"reparer", icon:"pie", name:"Partitions", desc:"Disque « non formaté » ou vide : analyse de la table MBR / GPT, recherche des partitions perdues, réparation sûre.",
-   tip:"Comme TestDisk : contrôle la table de partitions et retrouve les partitions perdues. La réparation n'est jamais écrite sur le disque : sur une copie (image) ou exportée en fichiers."},
-  {k:"health", cat:"surveiller", icon:"heart", name:"Santé du disque", desc:"Le disque va-t-il bien ? Lecture SMART expliquée simplement, avec un conseil clair.",
-   tip:"Lit les compteurs internes du disque (secteurs réalloués, en attente, usure SSD, température…) et vous dit s'il faut faire une image avant tout. Rien n'est écrit.", device:true},
+  {k:"recup", cat:"sauver", icon:"puzzle", hero:true, name:"js.tool.recup.name", badge:"js.tool.recup.badge",
+   desc:"js.tool.recup.desc", caps:["js.tool.recup.cap1","js.tool.recup.cap2","js.tool.recup.cap3","js.tool.recup.cap4"], tip:"js.tool.recup.tip"},
+  {k:"undelete", cat:"sauver", icon:"trash", name:"js.tool.undelete.name",
+   desc:"js.tool.undelete.desc", tip:"js.tool.undelete.tip"},
+  {k:"deep", cat:"sauver", icon:"search", name:"js.tool.deep.name",
+   desc:"js.tool.deep.desc", tip:"js.tool.deep.tip"},
+  {k:"image", cat:"copier", icon:"copy", device:true, name:"js.tool.image.name",
+   desc:"js.tool.image.desc", tip:"js.tool.image.tip"},
+  {k:"parts", cat:"reparer", icon:"pie", name:"js.tool.parts.name",
+   desc:"js.tool.parts.desc", tip:"js.tool.parts.tip"},
+  {k:"health", cat:"surveiller", icon:"heart", device:true, name:"js.tool.health.name",
+   desc:"js.tool.health.desc", tip:"js.tool.health.tip"},
 ];
 
 // Boîte à outils : toutes les fonctions visibles d'un coup, par catégorie (aucun menu à ouvrir).
-const CATS = [["sauver copier reparer", "Sauver, copier, réparer"], ["effacer", "Effacer et détruire"],
-  ["surveiller trier", "Surveiller, trier, rendre compte"]];
+const CATS = [["sauver copier reparer", "js.cat.sauver"], ["effacer", "js.cat.effacer"],
+  ["surveiller trier", "js.cat.surveiller"]];
 const proOpenTool = fn => fn();
 const EXTRA = [
-  {k:"x-tri", cat:"trier", icon:"sort", name:"Organiser & rechercher", desc:"Des milliers de fichiers récupérés triés par vrai type, doublons isolés, recherche instantanée.", tip:"Ouvre l'outil de tri.", run:() => go("turbo")},
-  {k:"x-sanit", cat:"effacer", icon:"erase", name:"Effacement sécurisé", desc:"Avant de donner ou recycler un disque : effacement total, vérifié, avec certificat.", tip:"Irréversible : confirmation forte demandée.", run:() => go("sanit")},
-  {k:"x-dest", cat:"effacer", icon:"erase", name:"Destruction certifiée", desc:"Purge, destruction physique déclarée et certificat PDF numéroté (NIST SP 800-88).", tip:"Outil avancé.", run:() => proOpenTool(destOpen)},
-  {k:"x-unlock", cat:"sauver", icon:"disk", name:"Déverrouiller un disque chiffré", desc:"BitLocker, LUKS, VeraCrypt avec la clé connue ; recherche des clés de récupération.", tip:"Jamais de force brute.", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
-  {k:"x-clone", cat:"copier", icon:"copy", name:"Cloner un disque", desc:"Copie un disque sur un autre, secteur par secteur, zones saines d'abord.", tip:"Le disque de destination est entièrement remplacé : confirmation forte demandée.", run:() => proOpenTool(() => outilOpen("clonage"))},
-  {k:"x-parts", cat:"copier", icon:"pie", name:"Découper, recoller, formater", desc:"Découpe une image en morceaux (clé FAT32), la recolle avec vérification, formate un volume en NTFS, exFAT ou FAT32.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("partitions"))},
-  {k:"x-tel", cat:"sauver", icon:"usb", name:"Copier depuis un téléphone", desc:"Android (MTP) et iPhone/iPad : copie les photos, vidéos et documents que l'appareil expose. Pas les fichiers supprimés.", tip:"Lecture seule sur l'appareil ; copie reprenable avec empreintes SHA-256 et rapport.", run:() => proOpenTool(() => outilOpen("telephones"))},
-  {k:"x-raid", cat:"sauver", icon:"disk", name:"RAID et NAS", desc:"RAID 0, 1, 5 et JBOD reconstruits en lecture seule, même avec un disque manquant ; Synology, QNAP, mdadm, LVM.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("raid_nas"))},
-  {k:"x-outils", cat:"surveiller", icon:"refresh", name:"Gestionnaire d'outils", desc:"Outils externes détectés, téléchargés depuis les sites officiels et vérifiés avant installation.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("outils"))},
-  {k:"x-atelier", cat:"effacer", icon:"report", name:"Mon atelier (logo des certificats)", desc:"Nom, adresse, TVA, signataire et logo imprimés sur vos certificats de destruction.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
-  {k:"x-report", cat:"surveiller", icon:"report", name:"Rapport client", desc:"Une page claire à imprimer ou en PDF : santé du disque, image et fichiers récupérés.", tip:"Ouvre le rapport client.", run:() => go("report")},
+  {k:"x-tri", cat:"trier", icon:"sort", name:"js.x.tri.name", desc:"js.x.tri.desc", tip:"js.x.tri.tip", run:() => go("turbo")},
+  {k:"x-sanit", cat:"effacer", icon:"erase", name:"js.x.sanit.name", desc:"js.x.sanit.desc", tip:"js.x.sanit.tip", run:() => go("sanit")},
+  {k:"x-dest", cat:"effacer", icon:"erase", name:"js.x.dest.name", desc:"js.x.dest.desc", tip:"js.x.dest.tip", run:() => proOpenTool(destOpen)},
+  {k:"x-unlock", cat:"sauver", icon:"disk", name:"js.x.unlock.name", desc:"js.x.unlock.desc", tip:"js.x.unlock.tip", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
+  {k:"x-clone", cat:"copier", icon:"copy", name:"js.x.clone.name", desc:"js.x.clone.desc", tip:"js.x.clone.tip", run:() => proOpenTool(() => outilOpen("clonage"))},
+  {k:"x-parts", cat:"copier", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
+  {k:"x-tel", cat:"sauver", icon:"usb", name:"js.x.tel.name", desc:"js.x.tel.desc", tip:"js.x.tel.tip", run:() => proOpenTool(() => outilOpen("telephones"))},
+  {k:"x-raid", cat:"sauver", icon:"disk", name:"js.x.raid.name", desc:"js.x.raid.desc", tip:"js.x.raid.tip", run:() => proOpenTool(() => outilOpen("raid_nas"))},
+  {k:"x-outils", cat:"surveiller", icon:"refresh", name:"js.x.outils.name", desc:"js.x.outils.desc", tip:"js.x.outils.tip", run:() => proOpenTool(() => outilOpen("outils"))},
+  {k:"x-atelier", cat:"effacer", icon:"report", name:"js.x.atelier.name", desc:"js.x.atelier.desc", tip:"js.x.atelier.tip", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
+  {k:"x-report", cat:"surveiller", icon:"report", name:"js.x.report.name", desc:"js.x.report.desc", tip:"js.x.report.tip", run:() => go("report")},
 ];
 const ICONS = {disk:"disk", usb:"usb", file:"file"};
 function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
@@ -46,14 +44,14 @@ async function init(){
   applyTheme(theme);
   info = await api("/api/info");
   const rb = $("rootBadge");
-  if(WEB){ rb.textContent = "En ligne · rien n'est envoyé"; rb.className = "pill ok"; }
-  else if(info.root){ rb.textContent = "Administrateur ✓"; rb.className = "pill ok"; }
-  else { rb.textContent = "Sans droits admin : images seulement"; rb.className = "pill warn"; }
-  rb.setAttribute("data-tip", WEB ? "Version en ligne : l'image disque est lue dans votre navigateur, rien n'est envoyé sur internet."
-    : info.root ? "Mosaïk a les droits nécessaires pour lire les disques (toujours en lecture seule)."
-    : "Sans droits administrateur, Mosaïk ne peut analyser que des images disque. Relancez-le pour lire un disque.");
+  if(WEB){ rb.textContent = t("js.root.web"); rb.className = "pill ok"; }
+  else if(info.root){ rb.textContent = t("js.root.admin"); rb.className = "pill ok"; }
+  else { rb.textContent = t("js.root.noadmin"); rb.className = "pill warn"; }
+  rb.setAttribute("data-tip", WEB ? t("js.root.web.tip")
+    : info.root ? t("js.root.admin.tip")
+    : t("js.root.noadmin.tip"));
   $("out").value = info.out || ""; $("imgDest").value = (info.out || "") + (info.out ? (info.windows ? "\\" : "/") + "Images" : "");
-  $("tDest").placeholder = "Dossier de destination — par défaut : " + (info.out || "") + "/Tri";
+  $("tDest").placeholder = t("js.tri.dest_default", {p: (info.out || "") + "/Tri"});
   if(info.tools && info.tools.ddrescue) show("ddrBadge", true);
   buildTypes();
   if(WEB) setupWeb();
@@ -70,17 +68,17 @@ async function init(){
 /* ═══════════ Étape 1 : disque ═══════════ */
 async function loadDevices(){
   if(WEB) return;
-  $("devs").innerHTML = '<div class="empty">Recherche des disques…</div>';
+  $("devs").innerHTML = '<div class="empty">' + t("js.devs.search") + '</div>';
   try{ devices = await api("/api/devices"); }catch(e){ devices = []; }
-  if(!devices.length){ $("devs").innerHTML = '<div class="empty">Aucun disque détecté.' + (info.root ? "" : " Sans droits administrateur, indiquez une image disque ci-dessous.") + '</div>'; return; }
+  if(!devices.length){ $("devs").innerHTML = '<div class="empty">' + t("js.devs.none") + (info.root ? "" : " " + t("js.devs.noadmin")) + '</div>'; return; }
   $("devs").innerHTML = devices.map(d => {
     const isPart = d.type !== "disk";
     const ic = d.tran === "usb" || d.removable ? "usb" : "disk";
     const title = isPart ? (d.label || d.name) : (d.model || d.name);
-    const sub = [d.path, human(d.size), d.fs, isPart ? "partition" : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
-    const warn = d.mount ? `<div class="w">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount === "/" ? " — c'est le système !" : ""}</div>` : "";
+    const sub = [d.path, human(d.size), d.fs, isPart ? t("js.dev.partition") : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
+    const warn = d.mount ? `<div class="w">⚠ ${esc(t("js.dev.inuse", {m: d.mount}))}${d.mount === "/" ? " " + esc(t("js.dev.system")) : ""}</div>` : "";
     const fsm = d.fs_message ? `<div class="fsmsg">${esc(d.fs_message)}</div>` : "";
-    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (d.fs_message ? d.fs_message + ". " : "") + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
+    const tip = t(isPart ? "js.dev.tip_part" : "js.dev.tip_disk", {n: title, s: human(d.size), f: d.fs_message ? d.fs_message + ". " : ""}) + (d.mount ? " " + t("js.dev.tip_used") : "");
     return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${fsm}${warn}</span></button>`;
   }).join("");
 }
@@ -98,12 +96,12 @@ $("imgPath").onchange = $("imgPath").onkeydown = e => {
 };
 function setSource(p, label, isDev){
   source = p; sourceLabel = label; sourceIsDevice = isDev;
-  $("st1s").textContent = label + (isDev ? "" : " (image)");
+  $("st1s").textContent = label + (isDev ? "" : " " + t("js.src.image"));
   $("st2").disabled = false; $("st1").classList.add("done");
   if(tool) $("st3").disabled = false;
   miniHealth();
   renderTools();
-  if(tool && TOOLS.some(t => t.k === tool)){ prepareTool(); setStep(3); } else setStep(2);
+  if(tool && TOOLS.some(x => x.k === tool)){ prepareTool(); setStep(3); } else setStep(2);
 }
 async function miniHealth(){
   const el = $("healthMini"); el.style.display = "none"; lastHealth = null;
@@ -118,59 +116,59 @@ async function miniHealth(){
 
 /* ═══════════ Étape 2 : outil ═══════════ */
 function renderTools(){
-  const avail = t => !WEB || t.k === "deep";
+  const avail = x => !WEB || x.k === "deep";
   const bad = lastHealth && (lastHealth.verdict === "critique" || lastHealth.verdict === "surveiller");
-  const tiles = TOOLS.filter(avail).map(t => {
-    let badge = t.badge || "";
-    if(bad && t.k === "image") badge = "Conseillé : disque fragile";
-    if(bad && t.k === "recup") badge = "";
-    if(t.k === "health" && lastHealth) badge = lastHealth.title;
-    const caps = t.caps ? `<span class="caps">${t.caps.map(c => `<i>${esc(c)}</i>`).join("")}</span>` : "";
-    const cls = (t.hero ? "tool hero" : "tool") + (tool === t.k ? " sel" : "");
-    const b = badge ? `<span class="badge ${t.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && t.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
-    return [t.cat, `<button class="${cls}" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${caps}${b}</button>`];
-  }).concat(WEB ? [] : EXTRA.map(t => [t.cat, `<button class="tool" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span></button>`]));
+  const tiles = TOOLS.filter(avail).map(x => {
+    let badge = x.badge ? t(x.badge) : "";
+    if(bad && x.k === "image") badge = t("js.tool.image.badge_fragile");
+    if(bad && x.k === "recup") badge = "";
+    if(x.k === "health" && lastHealth) badge = lastHealth.title;
+    const caps = x.caps ? `<span class="caps">${x.caps.map(c => `<i>${esc(t(c))}</i>`).join("")}</span>` : "";
+    const cls = (x.hero ? "tool hero" : "tool") + (tool === x.k ? " sel" : "");
+    const b = badge ? `<span class="badge ${x.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && x.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
+    return [x.cat, `<button class="${cls}" data-k="${x.k}" data-tip="${esc(t(x.tip))}"><span class="ti">${svg(x.icon)}</span><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${caps}${b}</button>`];
+  }).concat(WEB ? [] : EXTRA.map(x => [x.cat, `<button class="tool" data-k="${x.k}" data-tip="${esc(t(x.tip))}"><span class="ti">${svg(x.icon)}</span><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span></button>`]));
   $("tools").innerHTML = CATS.map(([c, title]) => {
     const h = tiles.filter(x => c.split(" ").includes(x[0])).map(x => x[1]).join("");
-    return h ? `<h3 class="tbx">${esc(title)}</h3><div class="tools">${h}</div>` : "";
+    return h ? `<h3 class="tbx">${esc(t(title))}</h3><div class="tools">${h}</div>` : "";
   }).join("");
   const soon = [];
-  if(WEB) soon.push("Image disque, partitions, santé du disque, effacement et rapport client : disponibles dans la version installée (Windows ou Linux).");
+  if(WEB) soon.push(t("js.web.soon"));
   $("soonBox").innerHTML = soon.map(s => `<div class="soon">${svg("info")}<span>${esc(s)}</span></div>`).join("");
 }
 $("tools").onclick = e => {
   const b = e.target.closest(".tool"); if(!b) return;
-  const x = EXTRA.find(t => t.k === b.dataset.k);
+  const x = EXTRA.find(e2 => e2.k === b.dataset.k);
   if(x){ x.run(); return; }
   tool = b.dataset.k; renderTools(); prepareTool();
-  $("st2s").textContent = (TOOLS.find(t => t.k === tool) || {}).name || "";
-  if(source){ setStep(3); } else { $("s1title").textContent = "Sur quel disque ?"; setStep(1); }
+  $("st2s").textContent = t((TOOLS.find(e2 => e2.k === tool) || {}).name || "");
+  if(source){ setStep(3); } else { $("s1title").textContent = t("js.s1.which"); setStep(1); }
 };
 
 /* ═══════════ Étape 3 : réglages et lancement ═══════════ */
 const TOOLTXT = {
-  recup:["Récupérer mes fichiers","Fichiers supprimés avec leur nom, puis recherche profonde par signature sur tout le disque.","Lancer la récupération"],
-  undelete:["Fichiers supprimés","Lecture directe du système de fichiers : noms, dossiers et dates d'origine.","Lancer la récupération"],
-  deep:["Recherche profonde","Tout le disque est examiné ; les fichiers sont reconnus par leur signature, même après un formatage.","Lancer la recherche"],
-  image:["Image disque","","Créer l'image"], parts:["Partitions","","Analyser la table"], health:["Santé du disque","","Lire la santé"]};
+  recup:["js.tool.recup.name","js.go.recup.lead","js.go.recup.btn"],
+  undelete:["js.tool.undelete.name","js.go.undelete.lead","js.go.recup.btn"],
+  deep:["js.tool.deep.name","js.go.deep.lead","js.go.deep.btn"],
+  image:["js.tool.image.name","","js.go.image.btn"], parts:["js.tool.parts.name","","js.go.parts.btn"], health:["js.tool.health.name","","js.go.health.btn"]};
 function prepareTool(){
   ["recup","image","parts","health"].forEach(k => show("o-" + k, false));
   const rec = ["recup","undelete","deep"].includes(tool);
   show(rec ? "o-recup" : "o-" + tool, true);
   const T = TOOLTXT[tool];
-  $("st2s").textContent = T[0]; $("st3").disabled = false;
-  $("goLbl").textContent = T[2];
+  $("st2s").textContent = t(T[0]); $("st3").disabled = false;
+  $("goLbl").textContent = t(T[2]);
   show("go", tool !== "parts" && tool !== "health");
   if(rec){
-    $("oRecupTitle").textContent = T[0]; $("oRecupLead").textContent = T[1];
+    $("oRecupTitle").textContent = t(T[0]); $("oRecupLead").textContent = t(T[1]);
     $("optNames").checked = tool !== "deep" && !WEB; $("optCarve").checked = tool !== "undelete";
     show("namesRow", !WEB); show("cloneRow", !WEB && sourceIsDevice); show("liveRow", !WEB); show("hashRow", !WEB); show("outBox", !WEB);
     syncTypes();
-    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT, HFS, HFS+, MFS, iPod. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
+    $("namesHint").textContent = info.tsk ? t("js.names.tsk") : t("js.names.builtin");
   }
   if(tool === "parts"){ $("pOut").innerHTML = ""; alertBox("pErr", ""); }
-  if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">La santé se lit sur un disque branché, pas sur une image. Revenez à l\'étape 1 et choisissez un disque.</div>'; else if(lastHealth) renderHealth(lastHealth); }
-  if(tool === "image" && !sourceIsDevice) alertBox("err", "Astuce : vous avez choisi une image. L'outil « Image disque » sert surtout à copier un disque branché.", "info");
+  if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">' + t("js.health.needdisk") + '</div>'; else if(lastHealth) renderHealth(lastHealth); }
+  if(tool === "image" && !sourceIsDevice) alertBox("err", t("js.image.hint"), "info");
   else alertBox("err", "");
   $("st3s").textContent = sourceLabel;
   checkGo();
@@ -179,7 +177,7 @@ function checkGo(){
   let ok = !!source;
   if(["recup","undelete","deep"].includes(tool)) ok = ok && ($("optNames").checked || $("optCarve").checked);
   $("go").disabled = !ok;
-  $("goHint").textContent = !source ? "Choisissez d'abord un disque." : ok ? "Source : " + source + " — lecture seule." : "Cochez au moins une méthode.";
+  $("goHint").textContent = !source ? t("js.hint.pick") : ok ? t("js.hint.source", {s: source}) : t("js.hint.method");
 }
 ["optNames","optCarve"].forEach(id => $(id).addEventListener("change", () => { syncTypes(); checkGo(); }));
 function syncTypes(){ show("typesWrap", $("optCarve").checked); show("liveRow", !WEB && $("optNames").checked); }
@@ -196,12 +194,12 @@ const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","x3f","mrw","psd",
                  media:["mp3","mpa","flac","ogg","aiff","amr","midi","mp4","mov","mts","mpg","riff","mkv","asf","flv"], all:null};
 function buildTypes(){
   const fam = info.families || {};
-  let groups = info.groups && info.groups.length ? info.groups : [["Formats", Object.keys(fam)]];
+  let groups = info.groups && info.groups.length ? info.groups : [[t("js.types.formats"), Object.keys(fam)]];
   const known = new Set(groups.flatMap(g => g[1]));
   const rest = Object.keys(fam).filter(k => !known.has(k));
-  if(rest.length) groups = groups.concat([["Autres", rest]]);
-  $("types").innerHTML = groups.map(([g, keys]) => `<div class="grp"><div class="gh">${esc(g)}<button class="link" data-g="${esc(g)}" data-tip="Tout cocher ou tout décocher dans le groupe « ${esc(g)} ».">Tout / rien</button></div>
-    <div class="chips">${keys.filter(k => fam[k]).map(k => `<button class="chip on" data-k="${k}" aria-pressed="true" data-tip="${esc(fam[k])} : cliquez pour inclure ou exclure ce format de la recherche.">${esc(fam[k])}</button>`).join("")}</div></div>`).join("");
+  if(rest.length) groups = groups.concat([[t("js.types.others"), rest]]);
+  $("types").innerHTML = groups.map(([g, keys]) => `<div class="grp"><div class="gh">${esc(g)}<button class="link" data-g="${esc(g)}" data-tip="${esc(t("js.types.toggle.tip", {g}))}">${esc(t("js.types.toggle"))}</button></div>
+    <div class="chips">${keys.filter(k => fam[k]).map(k => `<button class="chip on" data-k="${k}" aria-pressed="true" data-tip="${esc(t("js.types.chip.tip", {f: fam[k]}))}">${esc(fam[k])}</button>`).join("")}</div></div>`).join("");
 }
 $("types").onclick = e => {
   const c = e.target.closest(".chip"); if(c){ c.classList.toggle("on"); c.setAttribute("aria-pressed", c.classList.contains("on")); return; }
@@ -220,7 +218,7 @@ $("go").onclick = async () => {
   try{
     if(["recup","undelete","deep"].includes(tool)){
       const types = [...document.querySelectorAll("#types .chip.on")].map(c => c.dataset.k);
-      if($("optCarve").checked && !types.length) return alertBox("err", "Choisissez au moins un type de fichier.");
+      if($("optCarve").checked && !types.length) return alertBox("err", t("js.err.notype"));
       await api("/api/start", {source, types, out:$("out").value, clone:$("optClone").checked && sourceIsDevice, aligned:!$("deep").checked,
         cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024, min_size:+$("minsize").value||0,
         tsk:$("optNames").checked, carve:$("optCarve").checked, dedup:$("optDedup").checked, include_live:$("optLive").checked,
@@ -230,5 +228,5 @@ $("go").onclick = async () => {
       lastImage = r.image;
     } else return;
     startRun();
-  }catch(e){ alertBox("err", e.erreur || "Erreur inconnue"); }
+  }catch(e){ alertBox("err", errMsg(e, "js.err.unknown")); }
 };

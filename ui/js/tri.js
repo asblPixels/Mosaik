@@ -7,7 +7,7 @@ function parseOff(t){ t = String(t||"").trim(); if(!t) return null; let m;
   if((m = t.match(/^0x([0-9a-f]+)$/i)) || (m = t.match(/^([0-9a-f]+)h$/i))) return parseInt(m[1],16);
   if((m = t.match(/^(\d+(?:\.\d+)?)\s*([kmgt])?$/i))) return Math.round(parseFloat(m[1]) * Math.pow(1024, " kmgt".indexOf((m[2]||" ").toLowerCase())));
   return NaN; }
-function offInfo(id){ const v = parseOff($(id).value); $(id+"v").textContent = v === null ? "" : isNaN(v) ? "valeur invalide" : v.toLocaleString("fr-BE") + " o · 0x" + v.toString(16).toUpperCase(); }
+function offInfo(id){ const v = parseOff($(id).value); $(id+"v").textContent = v === null ? "" : isNaN(v) ? t("js.tri.invalid") : num(v) + " " + t(UNITS[0]) + " · 0x" + v.toString(16).toUpperCase(); }
 const q1 = s => /[\s"'$`\\]/.test(s) ? '"' + s.replace(/(["$`\\])/g, "\\$1") + '"' : s;
 function tCfg(){ return { source:$("tSrc").value.trim(), dest:$("tDest").value.trim(), key:$("tKey").value, move:$("tMove").checked,
   include_deleted:$("tDeleted").checked, check:tExpert && ($("tCheck").checked || $("tRepair").checked), repair:tExpert && $("tRepair").checked,
@@ -24,24 +24,25 @@ function tCmd(){
     if(c.offset_start && c.offset_start !== "0") a.push("--offset-debut",c.offset_start); if(c.offset_end) a.push("--offset-fin",c.offset_end);
     if(c.retries !== 1) a.push("--essais",c.retries); if(c.map_path) a.push("--map",q1(c.map_path)); if(c.retry_bad_only) a.push("--relancer-hs");
     if(!c.carve) a.push("--sans-signatures"); if(c.repair) a.push("--reparer"); else if(c.check) a.push("--verifier"); if(c.workers) a.push("--taches",c.workers); }
-  $("tCmd").textContent = "Commande équivalente :\n" + (info.root && !WEB && !info.windows ? "sudo " : "") + a.join(" ");
+  $("tCmd").textContent = t("js.tri.cmd") + "\n" + (info.root && !WEB && !info.windows ? "sudo " : "") + a.join(" ");
 }
 document.querySelectorAll("#p-turbo input, #p-turbo select").forEach(el => { el.addEventListener("input", tCmd); el.addEventListener("change", tCmd); });
 $("tGo").onclick = async () => {
   alertBox("tErr", "");
   try{ const r = await api("/api/turbo/start", tCfg()); tDestLast = r.dest; if(!$("tDest").value) $("tDest").value = r.dest; $("tKey").value = ""; tCmd();
        clearInterval(tTimer); tTimer = setInterval(tPoll, 800); tPoll(); }
-  catch(e){ alertBox("tErr", e.erreur || "Erreur"); }
+  catch(e){ alertBox("tErr", errMsg(e)); }
 };
 $("tStop").onclick = () => api("/api/turbo/stop", {});
+const T_PHASE = {"attente":"js.tphase.attente", "lecture secteurs":"js.tphase.lecture_secteurs", "recherche par signature":"js.tphase.recherche_par_signature", "tri et dédoublonnage":"js.tphase.tri_et_dedoublonnage", "indexation":"js.tphase.indexation", "vérification":"js.tphase.verification", "accès lecture seule":"js.tphase.acces_lecture_seule", "rapport":"js.tphase.rapport", "arrêté":"js.tphase.arrete", "erreur":"js.tphase.erreur", "terminé":"js.tphase.termine"};
 async function tPoll(){
   if(WEB) return;
   let s; try{ s = await api("/api/turbo/status"); }catch(e){ return; }
-  $("tPhase").textContent = s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
-  $("tPhase").className = "phase" + (s.running ? "" : s.error ? " bad" : s.phase === "termine" ? " done" : " idle");
-  $("tCount").textContent = s.files_total ? s.files_done.toLocaleString("fr-BE") + " / " + s.files_total.toLocaleString("fr-BE") + " fichiers · " + human(s.bytes_done) : "";
-  const c = s.counters || {}, lab = {OK:"rangés", FIX:"extension corrigée", DUP:"doublons", WARN:"avertissements", ERR:"erreurs"};
-  $("tKpis").innerHTML = ["OK","FIX","DUP","WARN","ERR"].map(k => `<div class="kpi"><span>${lab[k]}</span><b>${(c[k]||0).toLocaleString("fr-BE")}</b></div>`).join("");
+  $("tPhase").textContent = T_PHASE[s.phase] ? t(T_PHASE[s.phase]) : s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
+  $("tPhase").className = "phase" + (s.running ? "" : s.error ? " bad" : (s.phase === "termine" || s.phase === "terminé") ? " done" : " idle");
+  $("tCount").textContent = s.files_total ? num(s.files_done) + " / " + num(s.files_total) + " " + t("js.tri.files") + " · " + human(s.bytes_done) : "";
+  const c = s.counters || {}, lab = {OK:t("js.tri.k.ok"), FIX:t("js.tri.k.fix"), DUP:t("js.tri.k.dup"), WARN:t("js.tri.k.warn"), ERR:t("js.tri.k.err")};
+  $("tKpis").innerHTML = ["OK","FIX","DUP","WARN","ERR"].map(k => `<div class="kpi"><span>${lab[k]}</span><b>${num(c[k])}</b></div>`).join("");
   $("tLog").innerHTML = colorLog(s.log || []); $("tLog").scrollTop = 1e9;
   show("tGo", !s.running); show("tStop", s.running);
   if(s.error) alertBox("tErr", s.error);
@@ -54,11 +55,11 @@ $("tQ").oninput = () => { clearTimeout(tQTimer); tQTimer = setTimeout(tSearch, 2
 async function tSearch(){
   const dest = $("tDest").value.trim() || tDestLast;
   let r; try{ r = await api("/api/turbo/search?q=" + encodeURIComponent($("tQ").value) + "&dest=" + encodeURIComponent(dest)); }
-  catch(e){ $("tRes").innerHTML = '<div class="empty">' + esc(e.erreur || "Aucun index") + '</div>'; return; }
+  catch(e){ $("tRes").innerHTML = '<div class="empty">' + esc(errMsg(e, "js.tri.noindex")) + '</div>'; return; }
   const list = r.results || [];
   $("tRes").innerHTML = list.length ? list.map((f,i) => `<div class="res"><div class="nm"><div>${esc(f.filename)}</div>
       <small class="mono">${esc(f.category)} · ${human(f.size||0)} · ${esc(f.current_path)}</small></div>
-      ${f.exists ? `<button class="pill2 ok" data-i="${i}" data-tip="Le fichier existe : ouvrir l'explorateur de fichiers sur son dossier, fichier sélectionné.">EXISTE · OUVRIR</button>` : '<span class="pill2 ko">MANQUANT</span>'}</div>`).join("")
-    + `<div class="muted small" style="margin-top:8px">${list.length} résultat(s)</div>` : '<div class="empty">Aucun résultat.</div>';
+      ${f.exists ? `<button class="pill2 ok" data-i="${i}" data-tip="${esc(t("js.tri.exists.tip"))}">${esc(t("js.tri.exists"))}</button>` : `<span class="pill2 ko">${esc(t("js.tri.missing"))}</span>`}</div>`).join("")
+    + `<div class="muted small" style="margin-top:8px">${esc(t("js.tri.results", {n: list.length}))}</div>` : '<div class="empty">' + esc(t("js.tri.nores")) + '</div>';
   $("tRes").onclick = e => { const b = e.target.closest(".pill2.ok"); if(b) api("/api/turbo/open", {path: list[+b.dataset.i].current_path}); };
 }

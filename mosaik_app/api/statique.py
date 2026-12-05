@@ -16,8 +16,8 @@ from ..config import HERE, VERSION
 
 FONTS = re.compile(r"^/fonts/((?:Poppins-(?:Light|Regular|Medium|Bold)|InstrumentSans-(?:Regular|SemiBold)|"
                    r"PlusJakartaSans-(?:Regular|Medium|SemiBold)|JetBrainsMono-(?:Regular|SemiBold))\.woff2)$")
-UI = re.compile(r"^/ui/((?:js/)?[a-z0-9][a-z0-9-]*\.(css|js))$")
-UI_MIME = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8"}
+UI = re.compile(r"^/ui/((?:js/)?[a-z0-9][a-z0-9-]*\.(css|js)|lang/(?:fr|en|nl)\.(json))$")
+UI_MIME = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json; charset=utf-8"}
 
 # Aucun script en ligne : tout le JavaScript vient de ui/ (script-src 'self').
 CSP = ("default-src 'self'; img-src 'self' blob:; font-src 'self'; "
@@ -46,7 +46,7 @@ def public(path):
     m = UI.match(path)
     if m:
         try:
-            return 200, _read(os.path.join(HERE, "ui", *m.group(1).split("/"))), UI_MIME[m.group(2)], \
+            return 200, _read(os.path.join(HERE, "ui", *m.group(1).split("/"))), UI_MIME[m.group(1).rsplit(".", 1)[1]], \
                 {"Cache-Control": "no-cache"}
         except OSError:
             return 404, b""

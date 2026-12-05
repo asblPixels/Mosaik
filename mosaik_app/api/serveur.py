@@ -61,18 +61,18 @@ class Handler(BaseHTTPRequestHandler):
         fn = find("GET", u.path)
         if fn:
             return self._send(*fn(q))
-        return self._send(404, {"erreur": "inconnu"})
+        return self._send(404, {"erreur": "inconnu", "code": "not_found"})
 
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
         if not self._authorized({}):
-            return self._send(403, {"erreur": "accès refusé"})
+            return self._send(403, {"erreur": "accès refusé", "code": "denied"})
         n = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
         except ValueError:
-            return self._send(400, {"erreur": "requête invalide"})
+            return self._send(400, {"erreur": "requête invalide", "code": "bad_request"})
         fn = find("POST", u.path)
         if fn:
             return self._send(*fn(body))
-        return self._send(404, {"erreur": "inconnu"})
+        return self._send(404, {"erreur": "inconnu", "code": "not_found"})

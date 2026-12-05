@@ -80,6 +80,9 @@ def main():
     for f in sorted(os.listdir(os.path.join(ROOT, "ui", "js"))):
         if f.endswith(".js"):
             write("ui/js/" + f, read("ui/js/" + f))
+    for f in sorted(os.listdir(os.path.join(ROOT, "ui", "lang"))):
+        if f.endswith(".json"):
+            write("ui/lang/" + f, read("ui/lang/" + f))
     icon = read("assets/mosaik-icon.svg")
     write("logo.svg", icon)
     write("favicon.svg", icon)

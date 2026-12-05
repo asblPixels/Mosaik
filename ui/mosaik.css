@@ -403,6 +403,11 @@ pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
 .hub-hint{padding:48px 24px;text-align:center;font-size:15px}
 .blk>.btn.wide{width:auto}
 
+/* Sélecteur de langue (bas du menu de gauche) */
+.side .lang{min-height:32px;height:32px;margin:0 4px;width:auto;padding:0 8px;border:0;border-radius:8px;background:rgba(127,127,127,.12);color:var(--side-fg);font-weight:500;cursor:pointer}
+.side .lang:hover{background:rgba(127,127,127,.2)}
+.side .lang option{color:#111;background:#fff}
+@media (max-width:900px){.side .lang{margin:0}}
 /* Température : vert pleine vitesse, orange 75 %, rouge bridé */
 .promon .t-ok{color:#10B981} .promon .t-avertissement{color:#F59E0B} .promon .t-critique{color:#EF4444}
 .promon .dot{background:#10B981} .promon.avertissement .dot{background:#F59E0B} .promon.critique .dot{background:#EF4444}
