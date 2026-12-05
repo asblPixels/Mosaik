@@ -31,6 +31,7 @@ FS_TABLE = {
     "exfat": _fs("exFAT", "standard", True, ["tsk"], "fsck.exfat"),
     "ntfs": _fs("Windows NTFS", "standard", True, ["tsk", "7z"], "ntfsfix"),
     "hfs": _fs("Mac HFS (ancien)", "exotique", True, ["tsk", "7z"], "fsck.hfs"),
+    "mfs": _fs("Mac MFS (disquette de 1984)", "exotique", False, [], None),
     "hfsplus": _fs("Mac HFS+", "standard", True, ["tsk", "7z"], "fsck.hfsplus"),
     "apfs": _fs("Mac APFS", "standard", False, ["tsk", "7z"], None),
     "btrfs": _fs("Linux Btrfs", "standard", True, ["btrfs"], "btrfs"),

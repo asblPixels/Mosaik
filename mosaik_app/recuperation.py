@@ -18,15 +18,34 @@ from .disques import smart_health
 from .clonage import clone_image
 
 
+def apple_native(source):
+    """Vrai si la source relève du moteur intégré plutôt que de TSK : table Apple (APM), HFS classique,
+    HFS+ en conteneur, MFS ou volume FAT d'iPod (titres rendus aux fichiers de iPod_Control/Music)."""
+    try:
+        from turbo import partitions
+        src = Source(source)
+        try:
+            an = partitions.analyze(src)
+        finally:
+            src.close()
+    except Exception:
+        return False
+    return an["scheme"] == "APM" or any(
+        p.get("fs") in ("HFS", "MFS")
+        or ((p.get("fs") or "").startswith("FAT") and "ipod" in (p.get("label") or "").lower())
+        for p in an["partitions"])
+
+
 def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None):
-    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS).
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS).
     kinds : si fourni (ex. ("XFS", "Btrfs")), seuls les volumes de ces systèmes de fichiers sont traités
     (complément à The Sleuth Kit pour ce qu'il ne lit pas)."""
     from turbo import fs_undelete, partitions
     src = Source(source)
     try:
         an = partitions.analyze(src)
-        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]]
+        vols = [(p["start"], ("partition%d" % p["index"]) if p["index"] else "volume") for p in an["partitions"]
+                if not p.get("system")]
         lines = ["Mosaïk — analyse des partitions (moteur intégré)", "", "Table : %s" % an["scheme"]]
         for p in an["partitions"]:
             lines.append("  #%s  %-28s %-10s début %s  taille %s" % (p["index"], p["type"], p.get("fs", ""),
@@ -126,7 +145,8 @@ def run_scan(cfg, job):
         if cfg.get("tsk", True) and not job.stop_flag and not WEB:
             job.phase = "noms"
             job.started = time.time()
-            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz"):
+            if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz") \
+                    and not apple_native(source):
                 job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
                 n = tsk_recover(source, out_root, job, hashdb)
                 if not container:      # The Sleuth Kit ne lit ni XFS ni Btrfs : le moteur intégré prend le relais
@@ -135,7 +155,7 @@ def run_scan(cfg, job):
                     except (OSError, ValueError) as exc:
                         job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
