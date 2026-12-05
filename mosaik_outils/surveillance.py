@@ -117,6 +117,8 @@ def parse_lhm(data):
 PS_TEMP = (
     "$c=@(); try { $c += Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -EA Stop |"
     " % { $_.HighPrecisionTemperature / 10 - 273.15 } } catch {};"
+    " if (-not $c) { try { $c += (Get-Counter '\\Thermal Zone Information(*)\\Temperature' -EA Stop).CounterSamples |"
+    " % { $_.CookedValue - 273.15 } } catch {} };"
     " if (-not $c) { try { $c += Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -EA Stop |"
     " % { $_.CurrentTemperature / 10 - 273.15 } } catch {} };"
     " $d=@(); try { Get-PhysicalDisk | % { $t = ($_ | Get-StorageReliabilityCounter -EA SilentlyContinue).Temperature;"
