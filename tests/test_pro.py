@@ -58,3 +58,13 @@ def test_arret_pendant_pause():
     JOB.paused, JOB.stop_flag = True, True
     assert JOB.should_stop() is True       # ne reste pas bloqué
     JOB.reset()
+
+
+def test_set_turbo(monkeypatch):
+    import turbo.imager as ti
+    monkeypatch.setattr(ti, "compress", ti.compress)        # restauré après le test
+    monkeypatch.setattr(ti, "hash_file", ti.hash_file)
+    fast = lambda *a, **k: "ultra"
+    pro.App().set_turbo("compress", fast)
+    pro.App().set_turbo("Imager", fast)                     # refusé : hors liste
+    assert ti.compress is fast and not hasattr(ti, "Imager") or ti.Imager is not fast
