@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-05 — MFT retrouvée sans partition
+
+### Ajouté
+- **Récupération par la MFT même sans partition** (gratuit) : quand aucun système de fichiers n'est lisible (disque reformaté, partition supprimée, table de partitions écrasée), Mosaïk cherche sur tout le disque la MFT NTFS restée en place, en déduit le volume (début, taille de cluster) et récupère les fichiers avec leur nom et leurs dossiers d'origine.
+
+### Corrigé
+- **Destruction certifiée (Pro)** : les méthodes d'effacement s'affichent dès l'étape 2, un numéro de série illisible n'affiche plus de caractère cassé, et l'assistant occupe toute la fenêtre (clé de licence et boutons masqués).
+
 ## [4.4.2] - 2026-12-05
 
 ### Corrigé

@@ -7,7 +7,7 @@ const PRO_LISTE = ["Moteur Ultra Turbo (image disque sur tous les cœurs)", "Dé
 
 async function proInit(){
   const open = () => { $("proModal").classList.add("show"); $("proClose").focus(); };
-  const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; show("destBox", false); show("proTools", true); };  // efface aussi une clé saisie
+  const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; show("destBox", false); proPane(false); };  // efface aussi une clé saisie
   $("navPro").addEventListener("click", open);
   $("proBadge").addEventListener("click", open);
   $("proClose").addEventListener("click", close);
@@ -82,7 +82,7 @@ let dest = {etapes: [], i: 0, dossier: "", token: "", timer: 0};
 
 async function destOpen(){
   try{ dest.etapes = (await api("/api/pro/destruction/ecran")).etapes; }catch(e){ return; }
-  Object.assign(dest, {i: 0, dossier: "", token: ""}); show("proTools", false); show("destBox", true); destStep();
+  Object.assign(dest, {i: 0, dossier: "", token: ""}); proPane(true); destStep();
 }
 
 function destVal(k){ const e = $("dest_" + k); return e ? e.value.trim() : ""; }
@@ -109,14 +109,20 @@ async function destPost(etape, body){
   try{ return await api("/api/pro/destruction/" + etape, Object.assign({dossier: dest.dossier}, body)); }
   catch(e){ destNote((e && e.erreur) || "Erreur inattendue."); return null; }
 }
-function destNext(){ dest.i++; destStep(); }
+function destNext(){ dest.i++; destStep(); if(dest.etapes[dest.i] && dest.etapes[dest.i].id === "purge") destPurge("plan"); }  // méthodes proposées d'emblée
+
+// Un outil ouvert occupe toute la fenêtre Pro : liste, clé de licence et boutons sont masqués.
+function proPane(tool){
+  show("proTools", !tool); show("destBox", tool);
+  document.querySelectorAll("#proModal .pro-key, #proModal .pro-acts").forEach(e => e.style.display = tool ? "none" : "");
+}
 
 async function destIdent(){
   const r = await destPost("identification", {device: destVal("device"), inventaire: destVal("inventaire"), origine: destVal("origine"), photo: destVal("photo")});
   if(!r) return;
   dest.dossier = r.dossier; const d = r.identification;
   destNext();
-  $("destInfo").textContent = `Disque : ${d.modele} · n° ${d.serie} · ${human(d.capacite)}${d.ssd ? " · SSD" : ""}`;
+  $("destInfo").textContent = `Disque : ${d.modele} · n° ${String(d.serie || "?").replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, "").trim() || "?"} · ${human(d.capacite)}${d.ssd ? " · SSD" : ""}`;
 }
 
 async function destPurge(action){
@@ -165,7 +171,7 @@ async function destCert(){
 async function outilOpen(id){
   let e;
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
-  show("proTools", false); show("destBox", true);
+  proPane(true);
   $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
     `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}" data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
