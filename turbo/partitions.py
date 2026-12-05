@@ -404,6 +404,11 @@ def _analyze(reader, probe):
             res["problems"].append("Partitions %d et %d se chevauchent." % (parts[i - 1]["index"], p["index"]))
         if probe and res["scheme"] != "volume":
             fs, fs_size, label = probe_fs(reader, p["start"])
+            from turbo import fs_detect
+            det = fs_detect.detect(reader, p["start"], p["size"] if p["size"] > 0 else None)
+            p["fs_message"] = det["message"]
+            if not fs and det["cle"] and det["certitude"] == "sure" and det["cle"] not in ("gpt", "mbr"):
+                fs, label = det["nom"], det["details"].get("etiquette", "") or ""     # ReFS, ZFS, UDF, LVM…
             p["fs"], p["label"] = fs or "", label
             if fs_size and p["size"] and fs_size > p["size"] + 1024 * 1024:
                 res["problems"].append("Partition %d : le système de fichiers %s (%s) est plus grand que la "

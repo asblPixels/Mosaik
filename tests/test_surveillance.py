@@ -59,7 +59,7 @@ def test_seuils():
 
 class App:
     def __init__(self):
-        self.appels = []
+        self.appels, self.vitesses = [], []
 
     def pause_job(self):
         self.appels.append("pause")
@@ -67,18 +67,38 @@ class App:
     def resume_job(self):
         self.appels.append("reprise")
 
+    def set_speed(self, v):
+        self.vitesses.append(v)
 
-def test_pause_reprise_hysteresis():
+
+def test_vitesse_et_pause():
     app = App()
     s = sv.Surveillance(app=app, seuils=dict(sv.SEUILS))
     ev = lambda t: s.evaluer({"temp_cpu": None, "temp_disque": t, "type_disque": "hdd"})  # noqa: E731
-    assert ev(56)["niveau"] == "critique" and s.en_pause and app.appels == ["pause"]
-    ev(57)                      # pas de double pause
-    ev(52)                      # avertissement : toujours en pause
-    ev(45)                      # 45 = 50 - 5 : pas encore
-    assert app.appels == ["pause"] and s.en_pause
-    r = ev(44.9)
-    assert app.appels == ["pause", "reprise"] and not r["en_pause"]
+    assert ev(40)["vitesse"] == 1.0 and app.vitesses[-1] == 1.0
+    r = ev(51)
+    assert r["niveau"] == "avertissement" and r["vitesse"] == 0.75 and r["niv_disque"] == "avertissement"
+    assert ev(56)["vitesse"] == 0.4 and app.appels == []        # rouge : bridé, pas en pause
+    r = ev(61)                                                    # seuil critique + 5 : pause
+    assert r["en_pause"] and r["vitesse"] == 0 and app.appels == ["pause"]
+    ev(62)
+    assert app.appels == ["pause"]                                # pas de double pause
+    r = ev(54)                                                    # sous le seuil critique : reprise, encore bridé
+    assert app.appels == ["pause", "reprise"] and r["niveau"] == "critique"
+    assert ev(52)["niveau"] == "critique"                         # hystérésis : 55 - 5 = 50
+    assert ev(49.9)["niveau"] == "avertissement"
+    assert ev(45)["niveau"] == "avertissement" and ev(44.9)["niveau"] == "ok"
+
+
+def test_job_bridage():
+    import time
+    from mosaik_app.job import Job
+    j = Job()
+    j.speed = 0.5
+    j.should_stop()
+    t0 = time.monotonic(); time.sleep(0.1)      # 0,1 s de « travail »
+    j.should_stop()
+    assert time.monotonic() - t0 >= 0.19       # puis autant de repos à 50 %
 
 
 def test_sans_hook_alerte_sans_pause():
@@ -92,3 +112,56 @@ def test_parse_ps_temp():
     out = '{"cpu":[48.85,-273.15],"disques":[{"t":38,"m":"HDD","b":"SATA"},{"t":45,"m":"SSD","b":"NVMe"}]}'
     assert parse_ps_temp(out) == ((48.9, "Windows"), (45.0, "nvme"))
     assert parse_ps_temp('{"cpu":[],"disques":[]}') == ((None, None), (None, None))
+
+
+def test_parse_lhm_ps_package_prioritaire():
+    out = '{"lhm":[{"n":"CPU Core #1","v":70},{"n":"CPU Package","v":55.26},{"n":"CPU Core #2","v":80}]}'
+    assert sv.parse_lhm_ps(out) == 55.3
+
+
+def test_parse_lhm_ps_max_des_coeurs_et_validation():
+    out = '{"lhm":[{"n":"CPU Core #1","v":61},{"n":"CPU Core #2","v":64.5},{"n":"Core Max","v":99},{"n":"CPU Core #3","v":0}]}'
+    assert sv.parse_lhm_ps(out) == 64.5
+    assert sv.parse_lhm_ps('{"lhm":{"n":"CPU Package","v":48}}') == 48.0   # un seul capteur : objet seul
+    assert sv.parse_lhm_ps('{"lhm":[{"n":"CPU Package","v":200},{"n":"x","v":"a"},3,null]}') is None
+
+
+def test_parse_lhm_ps_entrees_invalides():
+    for t in ("", "{}", "pas du json", "[]", '{"lhm":null}', '{"lhm":[]}', None):
+        assert sv.parse_lhm_ps(t) is None
+
+
+def test_ordre_des_sources_cpu():
+    assert sv.choisir_temp_cpu(50.0, 60.0, (70.0, "Windows")) == (50.0, sv.SRC_LHM_INTEGREE)
+    assert sv.choisir_temp_cpu(None, 60.0, (70.0, "Windows")) == (60.0, "LibreHardwareMonitor")
+    assert sv.choisir_temp_cpu(None, None, (70.0, "Windows")) == (70.0, "Windows")
+    assert sv.choisir_temp_cpu(None, None, (None, None)) == (None, None)
+    assert sv.choisir_temp_cpu(None, None, None) == (None, None)
+
+
+def test_lhm_integre_absent_ne_leve_pas(monkeypatch, tmp_path):
+    monkeypatch.setattr(sv, "LHM_DIR", str(tmp_path / "inexistant"))
+    assert sv._lhm_integre() is None
+
+
+def test_lhm_refresh_sans_powershell(monkeypatch, tmp_path):
+    import subprocess
+    def boom(*a, **k):
+        raise OSError("pas de powershell")
+    monkeypatch.setattr(subprocess, "run", boom)
+    sv._LHM.update(cpu=None, echecs=0, busy=True)
+    sv._lhm_refresh(str(tmp_path))
+    assert sv._LHM["cpu"] is None and sv._LHM["echecs"] == 1 and not sv._LHM["busy"]
+
+
+def test_lhm_refresh_valeur(monkeypatch, tmp_path):
+    import subprocess
+    class R:
+        stdout = '{"lhm":[{"n":"CPU Package","v":51}]}\r\n'
+    seen = {}
+    def fake(cmd, **k):
+        seen.update(k)
+        return R()
+    monkeypatch.setattr(subprocess, "run", fake)
+    sv._lhm_refresh(str(tmp_path))
+    assert sv._LHM["cpu"] == 51.0 and seen["env"]["MOSAIK_LHM_DIR"] == str(tmp_path)
