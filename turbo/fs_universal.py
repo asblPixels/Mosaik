@@ -34,7 +34,7 @@ FS_TABLE = {
     "mfs": _fs("Mac MFS (disquette de 1984)", "exotique", False, [], None),
     "hfsplus": _fs("Mac HFS+", "standard", True, ["tsk", "7z"], "fsck.hfsplus"),
     "apfs": _fs("Mac APFS", "standard", False, ["tsk", "7z"], None),
-    "btrfs": _fs("Linux Btrfs", "standard", True, [], "btrfs"),
+    "btrfs": _fs("Linux Btrfs", "standard", True, ["btrfs"], "btrfs"),
     "jfs": _fs("IBM JFS", "exotique", True, [], "fsck.jfs"),
     "xfs": _fs("Linux XFS", "standard", True, ["7z"], "xfs_repair"),
     "swap": _fs("Espace d'échange (aucun fichier)", "standard", False, [], None),
@@ -293,6 +293,26 @@ def _extract_7z(source, dest):
     return True, ""
 
 
+def _extract_btrfs(source, dest, sector_offset, include_deleted):
+    """Lecteur Btrfs intégré (Python pur, lecture seule) : fichiers actuels, et supprimés si demandé."""
+    from turbo import fs_undelete
+    from turbo.partitions import FileReader
+    try:
+        rd = FileReader(source)
+    except OSError as exc:
+        return False, "lecture impossible : %s" % exc
+    try:
+        vol = fs_undelete.open_volume(rd, int(sector_offset or 0) * 512)
+        if vol is None or vol.kind != "Btrfs":
+            return False, "volume Btrfs illisible"
+        fs_undelete.recover(rd, [(int(sector_offset or 0) * 512, "btrfs")], dest, include_live=True, kinds=("Btrfs",))
+    except (OSError, ValueError) as exc:
+        return False, "lecteur Btrfs : %s" % exc
+    finally:
+        rd.close()
+    return True, ""
+
+
 def _step_extract(source, work_dir, fstype, entry, sector_offset, include_deleted, logger):
     dest = os.path.join(work_dir, "extraction")
     os.makedirs(dest, exist_ok=True)
@@ -302,6 +322,8 @@ def _step_extract(source, work_dir, fstype, entry, sector_offset, include_delete
             ok, why = _extract_tsk(source, dest, sector_offset, include_deleted)
         elif name == "7z":
             ok, why = _extract_7z(source, dest)
+        elif name == "btrfs":
+            ok, why = _extract_btrfs(source, dest, sector_offset, include_deleted)
         else:
             continue
         n = _count_files(dest) if ok else 0

@@ -9,6 +9,7 @@ Fonctionne sous Windows comme sous Linux, sans outil externe, en lecture seule :
     parents), données résidentes ou listes de fragments (runlists), dates d'origine, contrôle
     des clusters réattribués depuis la suppression ($Bitmap).
 
+Btrfs : voir turbo/fs_btrfs.py (lecture des arbres, sous-volumes, anciennes racines).
 XFS : lecteur dédié (turbo/fs_xfs.py) — clusters d'inodes libres dont le mode et les extents ont été
 conservés, noms retrouvés dans les répertoires (y compris l'espace libéré des blocs de répertoire).
 
@@ -1046,6 +1047,15 @@ def open_volume(reader, offset=0, issues=None, why=None):
         if len(b) >= 512 and b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
                 b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
             return FatVolume(reader, offset, issues)
+        from turbo import fs_btrfs                      # import tardif : fs_btrfs importe ce module
+        if fs_btrfs.probe(reader, offset):
+            return fs_btrfs.BtrfsVolume(reader, offset, issues)
+        from turbo import fs_f2fs                     # import tardif : fs_f2fs importe ce module
+        if fs_f2fs.probe(reader, offset):
+            return fs_f2fs.F2fsVolume(reader, offset, issues)
+        from turbo import fs_jfs
+        if fs_jfs.probe(reader, offset):
+            return fs_jfs.JfsVolume(reader, offset, issues)
     except (ValueError, struct.error, IndexError, OverflowError) as e:
         if why is not None:
             why.append(str(e) or e.__class__.__name__)
@@ -1064,6 +1074,10 @@ def extract(reader, entry, dest, issues=None):
         if entry.get("data") is not None:
             f.write(entry["data"])
             n = len(entry["data"])
+        elif entry.get("stream") is not None:        # extents compressés (Btrfs) : morceaux décodés à la volée
+            for chunk in entry["stream"](issues):
+                f.write(chunk)
+                n += len(chunk)
         else:
             for off, ln in entry.get("runs") or []:
                 p = 0
@@ -1112,7 +1126,7 @@ def _bound(entry, reader_size, issues):
     return entry
 
 
-def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None, logger=None):
+def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None, logger=None, kinds=None):
     """Parcourt les volumes [(offset, étiquette)] et extrait les fichiers supprimés.
     Un volume NTFS perdu s'écrit (offset, étiquette, (taille de cluster, octet de $MFT, taille d'enregistrement)).
 
@@ -1120,6 +1134,7 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
     logger : objet .log(statut, module, message, **m) (DenseLogger…) : les anomalies non bloquantes
              (entrée MFT illisible, chaîne FAT cassée, volume ignoré…) y sont écrites en WARN,
              agrégées par type. Sans logger, elles passent par `log` avec le mot « Avertissement ».
+    kinds  : si donné, seuls les volumes de ces types (vol.kind : « Btrfs »…) sont traités.
     Renvoie la liste des fichiers écrits : dicts {dest, path, size, status, note, volume}."""
     written = []
     size = _size_of(reader)
@@ -1149,6 +1164,10 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
                 say("WARN", "%s : volume ignoré (structure inutilisable)" % label, octet=offset, raison=why[0])
             issues.emit(logger, log, prefix="%s : " % label)
             continue
+        if kinds is not None and vol.kind not in kinds:
+            continue
+        if hasattr(vol, "stop"):
+            vol.stop = stop                   # parcours interruptible (Btrfs)
         if log:
             log("%s : %s à l'octet %d — lecture des répertoires…" % (label, vol.kind, offset))
         try:
@@ -1158,7 +1177,7 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
             issues.emit(logger, log, prefix="%s : " % label)
             continue
         entries = [_bound(e, size, issues) for e in entries]
-        entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None)]
+        entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None or e.get("stream"))]
         from turbo import fs_apple                   # iPod : artiste/titre rendus aux fichiers F00-F49
         entries = fs_apple.retitle_ipod(reader, entries, lambda m: say("OK", m))
         if log:

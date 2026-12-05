@@ -5,7 +5,7 @@ Python pur, lecture seule sur la source. Fonctions principales :
                              ET de secours, contrôles CRC32) et la table Apple (APM : Mac anciens, iPod),
                              détecte le système de fichiers de chaque partition et liste les anomalies ;
   - scan(reader, deep)     : recherche des partitions perdues par leurs secteurs de démarrage
-                             (NTFS, FAT12/16/32, exFAT, ext2/3/4) et leurs copies de secours ;
+                             (NTFS, FAT12/16/32, exFAT, ext2/3/4, Btrfs) et leurs copies de secours ;
   - build_mbr / build_gpt  : fabrique une table neuve à partir des partitions choisies ;
   - gpt_from_backup        : reconstruit la GPT principale à partir de la copie de secours ;
   - write_tables(...)      : écrit la table réparée UNIQUEMENT dans un fichier image ou dans
@@ -157,6 +157,11 @@ def _probe_fs(reader, off):
                 return kind, total * bps, b[43:54].decode("latin-1").strip()
     if b[0:6] == b"LUKS\xba\xbe":
         return "LUKS (chiffré)", None, ""
+    if len(b) >= 1024 + 1280 and struct.unpack_from("<I", b, 1024)[0] == 0xF2F52010:
+        lbs, lbps = struct.unpack_from("<II", b, 1024 + 16)[0], struct.unpack_from("<I", b, 1024 + 20)[0]
+        blocks = struct.unpack_from("<Q", b, 1024 + 36)[0]
+        if 12 <= lbs <= 16 and lbps == 9 and blocks:
+            return "F2FS", blocks << lbs, b[1024 + 124:1024 + 124 + 128].decode("utf-16-le", "replace").split("\0")[0]
     if len(b) >= 1024 + 0x78 and b[1024 + 56:1024 + 58] == b"\x53\xef":
         sb = b[1024:]
         blocks = struct.unpack_from("<I", sb, 4)[0]
@@ -190,7 +195,8 @@ def _probe_fs(reader, off):
         return "Linux swap", None, ""
     b2 = _safe_read(reader, off + 0x10000, 0x100)
     if b2[0x40:0x48] == b"_BHRfS_M" and len(b2) >= 0x78:
-        return "Btrfs", struct.unpack_from("<Q", b2, 0x70)[0], ""
+        label = _safe_read(reader, off + 0x10000 + 0x12B, 256).split(b"\0")[0].decode("utf-8", "replace")
+        return "Btrfs", struct.unpack_from("<Q", b2, 0x70)[0], label
     b3 = _safe_read(reader, off + 0x8000, 8)
     if b3[1:6] == b"CD001":
         return "ISO 9660", None, ""
@@ -516,7 +522,7 @@ def _strip(g):
 # ─────────────────────────────────────────────────────────────────────────────
 
 _FS_KIND = {"NTFS": "ntfs", "exFAT": "exfat", "FAT32": "fat32", "FAT16": "fat16", "FAT12": "fat12",
-            "ext2": "linux", "ext3": "linux", "ext4": "linux"}
+            "ext2": "linux", "ext3": "linux", "ext4": "linux", "Btrfs": "linux"}
 
 
 def _candidate(reader, off, how):
