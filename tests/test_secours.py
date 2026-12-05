@@ -13,7 +13,7 @@ from conftest import HERE
 
 RACINE = os.path.dirname(HERE)
 SCRIPT = os.path.join(RACINE, "scripts", "make-rescue-usb.sh")
-bash = pytest.mark.skipif(shutil.which("bash") is None, reason="bash absent")
+bash = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="script Linux (bash absent ou Windows)")
 
 
 def lancer(*args):

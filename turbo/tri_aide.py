@@ -753,7 +753,8 @@ def dossier_date(date):
 
 
 def _nom_sur(nom):
-    nom = re.sub(r"[\x00-\x1f<>:\"/\\|?*]", "_", os.path.basename(nom)).strip(" .") or "photo"
+    nom = re.split(r"[\\/]", nom)[-1]           # pas os.path.basename : sous Windows, « a:b.jpg » perdrait « a: »
+    nom = re.sub(r"[\x00-\x1f<>:\"/\\|?*]", "_", nom).strip(" .") or "photo"
     return nom[:150]
 
 
@@ -793,20 +794,21 @@ def ranger_par_date(elements, dest, progression=None, arret=None):
                     os.path.basename(src_real) == _nom_sur(chemin):
                 res["ignores"] += 1
                 continue
-            cible, out = _ouvrir_exclusif(dossier, _nom_sur(chemin))
+            with open(chemin, "rb") as src:    # source ouverte d'abord : rien n'est créé si elle est absente
+                cible, out = _ouvrir_exclusif(dossier, _nom_sur(chemin))
+                try:
+                    with out:
+                        shutil.copyfileobj(src, out, 1 << 20)
+                except BaseException:
+                    try:
+                        os.remove(cible)         # supprime seulement NOTRE copie incomplète (déjà fermée)
+                    except OSError:
+                        pass
+                    raise
             try:
-                with open(chemin, "rb") as src, out:
-                    shutil.copyfileobj(src, out, 1 << 20)
-                try:
-                    shutil.copystat(chemin, cible)
-                except OSError:
-                    pass
-            except BaseException:
-                try:
-                    os.remove(cible)             # supprime seulement NOTRE copie incomplète
-                except OSError:
-                    pass
-                raise
+                shutil.copystat(chemin, cible)
+            except OSError:
+                pass
             res["copies"] += 1
         except OSError as e:
             res["erreurs"].append("%s : %s" % (os.path.basename(chemin), e.__class__.__name__))

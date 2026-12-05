@@ -98,7 +98,7 @@ def test_job_bridage():
     j.should_stop()
     t0 = time.monotonic(); time.sleep(0.1)      # 0,1 s de « travail »
     j.should_stop()
-    assert time.monotonic() - t0 >= 0.19       # puis autant de repos à 50 %
+    assert time.monotonic() - t0 >= 0.15       # puis autant de repos à 50 % (horloge Windows à ~16 ms)
 
 
 def test_sans_hook_alerte_sans_pause():

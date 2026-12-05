@@ -70,7 +70,7 @@ case "$DEVICE" in -*) die "périphérique invalide : $DEVICE" ;; esac
 if [ -z "$DISTRO" ]; then
   lower=$(basename -- "$ISO" | tr '[:upper:]' '[:lower:]')
   case "$lower" in
-    *ubuntu*|*kubuntu*|*xubuntu*|*lubuntu*|*mint*) DISTRO=ubuntu ;;
+    *ubuntu*|*mint*) DISTRO=ubuntu ;;
     *debian*) DISTRO=debian ;;
     *) die "famille de l'image non reconnue : précisez --distro debian ou --distro ubuntu" ;;
   esac
