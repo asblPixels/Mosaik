@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-05 — The Sleuth Kit intégré
+
+### Ajouté
+- **The Sleuth Kit intégré à Mosaik.exe** (Windows) : plus rien à installer pour récupérer les fichiers supprimés avec leur nom sur ext2/3/4, HFS+, APFS, et lire les images E01, VHD, VMDK. Version officielle 4.14.0, empreinte SHA-256 vérifiée à la construction ; licences jointes. Sous Linux : le paquet `sleuthkit` reste utilisé s'il est installé.
+
 ## [5.0.0] - 2026-12-05 — Nouvelle interface (1/4)
 
 ### Modifié
