@@ -7,7 +7,7 @@
 <meta name="description" content="Mosaïk : récupérez vos fichiers depuis une image disque, directement dans le navigateur. Recollage des fichiers fragmentés. Rien n'est envoyé sur internet.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="mosaik-token" content="">
-<link rel="stylesheet" href="ui/mosaik.css?v=5.1.0">
+<link rel="stylesheet" href="ui/mosaik.css?v=6.0.0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -45,13 +45,10 @@
     <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée."><svg class="ic"><use href="#i-erase"/></svg>Effacement sécurisé</button>
     <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés."><svg class="ic"><use href="#i-report"/></svg>Rapport client</button>
     <div class="sep"></div>
-    <div class="lbl">Mosaïk Pro</div>
-    <button id="navPro" data-tip="Mosaïk Pro : licence, essai de 15 jours et outils avancés (Ultra Turbo, déverrouillage, destruction certifiée, surveillance)."><svg class="ic"><use href="#i-activity"/></svg>Outils Pro<i class="probadge">PRO</i></button>
-    <div class="sep"></div>
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v5.1.0</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
+    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v6.0.0</span></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -68,7 +65,56 @@
 </header>
 
 <!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
-<section id="p-home">
+<section id="p-home" class="hub">
+  <div class="hub-top">
+    <label class="hub-dev" data-tip="Disque, partition ou image à analyser. Tout est lu sans jamais rien y écrire.">
+      <span>Disque</span><select id="hDev"><option value="">Choisissez un disque…</option></select></label>
+    <input id="hImg" placeholder="… ou chemin d'une image : .img .dd .E01 .vhd .vmdk" data-tip="Montage d'image disque : collez le chemin d'un fichier image pour l'analyser comme un disque." spellcheck="false">
+    <button class="btn ghost" id="hRefresh" data-tip="Relire la liste des disques branchés."><svg class="ic"><use href="#i-refresh"/></svg></button>
+    <div class="hub-smart" id="hSmart" data-tip="Santé S.M.A.R.T. du disque choisi, lue en direct."><span class="kpi"><i class="dot"></i>Santé : choisissez un disque</span></div>
+    <label class="tg wb" data-tip="Bloqueur d'écriture logiciel : les analyses ouvrent le disque en lecture seule. Seuls l'effacement, le clonage et le formatage écrivent, après une confirmation forte."><input type="checkbox" checked disabled><span class="sw"></span><span><b>Lecture seule</b><small class="help">Write-Blocker actif pour toute analyse</small></span></label>
+  </div>
+  <div class="hub-grid">
+    <aside class="hub-ctl" aria-label="Panneau de contrôle">
+      <div class="blk"><h4>1 · Méthode d'analyse</h4>
+      <label class="tg" data-tip="Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes."><input type="checkbox" id="hNames" checked><span class="sw"></span><span><b>Scan rapide (système de fichiers)</b><small class="help">Fichiers supprimés avec leur nom et leur dossier (NTFS, FAT, exFAT, ext4, HFS+, APFS). Quelques minutes.</small></span></label>
+      <label class="tg" data-tip="Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque."><input type="checkbox" id="hCarve" checked><span class="sw"></span><span><b>Scan profond par signatures (Raw Carving)</b><small class="help">Retrouve les fichiers même après un formatage, en lisant chaque secteur. Long sur un gros disque.</small></span></label>
+      <label class="tg" data-tip="Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques)."><input type="checkbox" id="hDeep"><span class="sw"></span><span><b>Secteur par secteur (non aligné)</b><small class="help">Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques).</small></span></label>
+        <button class="btn ghost wide" id="hParts" data-tip="Analyse la table MBR/GPT et cherche les partitions perdues.">Rechercher les partitions perdues</button>
+      </div>
+      <div class="blk"><h4>2 · Types de fichiers</h4>
+        <div class="presets"><button class="chip" data-hp="photos" data-tip="Photos et RAW.">Photos/RAW</button><button class="chip" data-hp="docs" data-tip="Documents, archives, bases de données, mails.">Documents</button><button class="chip" data-hp="media" data-tip="Vidéos et musique.">Vidéos/Audio</button><button class="chip" data-hp="all" data-tip="Tous les formats connus.">Tout</button></div>
+        <div class="htypes" id="hTypes"></div>
+        <input id="hExt" placeholder="Extensions précises : pdf, docx, cr2…" data-tip="Ne garder que ces formats (séparés par des virgules)." spellcheck="false">
+        <small class="help">Moins de formats = analyse plus rapide et résultats plus clairs.</small>
+      </div>
+      <div class="blk"><h4>3 · Erreurs matérielles</h4>
+      <label class="tg" data-tip="Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image."><input type="checkbox" id="hClone"><span class="sw"></span><span><b>Ignorer les secteurs défectueux (image d'abord)</b><small class="help">Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image.</small></span></label>
+        <div class="nums">
+          <label data-tip="Nombre de relectures d'un secteur illisible. Plus = plus de chances, mais plus d'usure.">Relectures<input type="number" id="hRetries" min="1" max="10" value="2"></label>
+          <label data-tip="Taille des blocs lus d'un coup. Petits blocs = plus précis autour des zones abîmées ; gros blocs = plus rapide.">Taille des blocs<select id="hChunk"><option value="65536">64 Ko</option><option value="262144">256 Ko</option><option value="1048576" selected>1 Mo</option><option value="4194304">4 Mo</option></select></label>
+          <label data-tip="Temps maximal passé sur les zones abîmées avant d'abandonner (délai d'expiration).">Temps max. zones abîmées<select id="hScrape"><option value="0">Aucun</option><option value="300">5 min</option><option value="600" selected>10 min</option><option value="3600">1 h</option></select></label>
+        </div>
+        <small class="help">Ces réglages s'appliquent quand « image d'abord » est activé.</small>
+      </div>
+      <div class="blk"><h4>4 · Options avancées</h4>
+        <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule.">Reconstruction RAID virtuel</button>
+        <button class="btn ghost wide" id="hUnlock" data-tip="BitLocker, LUKS, VeraCrypt avec la clé connue.">Déverrouiller un volume chiffré</button>
+      <label class="tg" data-tip="Une seule copie de chaque fichier identique."><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b>Écarter les doublons</b><small class="help">Une seule copie de chaque fichier identique.</small></span></label>
+      <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)."><input type="checkbox" id="hLive"><span class="sw"></span><span><b>Inclure les fichiers non supprimés</b><small class="help">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
+        <label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé.">Dossier de sortie<input id="hOut" spellcheck="false"></label>
+      </div>
+      <div class="blk"><h4>5 · Autres outils</h4>
+        <div class="xtools" id="hTools"></div>
+      </div>
+      <div class="hub-go"><button class="btn primary wide" id="hGo" disabled data-tip="Lance l'analyse avec les options ci-dessus.">Lancer l'analyse</button>
+        <div class="alert" id="hErr"></div></div>
+    </aside>
+    <div class="hub-main" id="hubMain"></div>
+  </div>
+</section>
+
+<section id="p-guide" hidden>
   <div class="head"><h1>Que voulez-vous faire ?</h1><p>Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
   <div class="stepper" role="tablist" aria-label="Étapes">
     <button class="on" id="st2" data-s="2" role="tab" data-tip="Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu."><span class="n">1</span><span><b>Outil</b><small id="st2s">Choisissez ci-dessous</small></span></button>
@@ -384,37 +430,25 @@
 </div>
 <div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <div class="box pro-box">
-    <div class="bh"><b id="proTitle">Mosaïk Pro</b>
+    <div class="bh"><b id="proTitle">Outil</b>
       <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div class="bb">
-      <p id="proMsg"></p>
-      <div class="alert" id="proNote"></div>
-      <ul class="pro-tools" id="proTools"></ul>
-      <div class="dest" id="destBox" hidden></div>
-      <div class="pro-key"><input id="proKey" placeholder="Clé de licence" autocomplete="off" spellcheck="false" data-tip="La clé figure dans l'e-mail de confirmation de votre achat.">
-        <button class="btn" id="proActivate" data-tip="Active la clé sur ce PC. Elle fonctionne ensuite hors ligne.">Activer</button></div>
-      <div class="pro-acts">
-        <button class="btn" id="proDest" hidden data-tip="Effacement, destruction physique et certificat NIST SP 800-88 numéroté.">Destruction certifiée</button>
-        <button class="btn" id="proTrial" hidden data-tip="Tous les outils Pro pendant 15 jours, sans carte bancaire.">Essayer 15 jours</button>
-        <a class="btn ghost" id="proBuy" hidden target="_blank" rel="noopener" data-tip="Ouvre la page d'achat dans votre navigateur.">Acheter</a>
-        <button class="btn ghost" id="proRelease" hidden data-tip="Libère ce PC pour utiliser votre clé sur un autre ordinateur.">Désactiver ce PC</button>
-      </div>
-    </div>
+    <div class="bb"><div class="dest" id="destBox"></div></div>
   </div>
 </div>
 <div id="tipbox" role="tooltip"></div>
 
 <script src="app/web.js"></script>
-<script src="ui/js/base.js?v=5.1.0"></script>
-<script src="ui/js/accueil.js?v=5.1.0"></script>
-<script src="ui/js/partitions.js?v=5.1.0"></script>
-<script src="ui/js/sante.js?v=5.1.0"></script>
-<script src="ui/js/progression.js?v=5.1.0"></script>
-<script src="ui/js/systeme.js?v=5.1.0"></script>
-<script src="ui/js/rapport.js?v=5.1.0"></script>
-<script src="ui/js/effacement.js?v=5.1.0"></script>
-<script src="ui/js/tri.js?v=5.1.0"></script>
-<script src="ui/js/pro.js?v=5.1.0"></script>
-<script src="ui/js/demarrage.js?v=5.1.0"></script>
+<script src="ui/js/base.js?v=6.0.0"></script>
+<script src="ui/js/accueil.js?v=6.0.0"></script>
+<script src="ui/js/partitions.js?v=6.0.0"></script>
+<script src="ui/js/sante.js?v=6.0.0"></script>
+<script src="ui/js/progression.js?v=6.0.0"></script>
+<script src="ui/js/systeme.js?v=6.0.0"></script>
+<script src="ui/js/rapport.js?v=6.0.0"></script>
+<script src="ui/js/effacement.js?v=6.0.0"></script>
+<script src="ui/js/tri.js?v=6.0.0"></script>
+<script src="ui/js/pro.js?v=6.0.0"></script>
+<script src="ui/js/hub.js?v=6.0.0"></script>
+<script src="ui/js/demarrage.js?v=6.0.0"></script>
 </body>
 </html>

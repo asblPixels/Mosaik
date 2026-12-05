@@ -59,7 +59,8 @@ async function init(){
   else{
     loadDevices();
   }
-  renderTools(); setStep(2);          // l'accueil ouvre directement la boîte à outils
+  renderTools(); setStep(2);
+  hubInit();                           // Hub central (accueil)
   setTimeout(tCmd, 0);
   const st = await api("/api/status");
   if(st.running || st.phase !== "attente"){ show("navRun", true); if(st.running){ startPolling(); go("run"); } }

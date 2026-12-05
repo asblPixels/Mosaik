@@ -113,12 +113,16 @@ async function destCert(){
 }
 
 /* Écran générique d'un outil Pro : champs et actions décrits par le module Pro (aucun HTML venu de lui). */
+// Liste des disques proposée dans les champs « volume », « source », « destination »… (on choisit ou on tape).
+function devList(){
+  return `<datalist id="devList">${(devices || []).map(d => `<option value="${esc(d.path)}">${esc((d.model || d.label || d.name) + " · " + human(d.size))}</option>`).join("")}</datalist>`;
+}
 async function outilOpen(id){
   let e;
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
   proPane();
-  $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
-    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}" data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
+  $("destBox").innerHTML = devList() + `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
+    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}"${/^(volume|source|destination|disque|membres?)$/.test(c.id) ? ' list="devList"' : ""} data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
     + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
   $("destBox").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {

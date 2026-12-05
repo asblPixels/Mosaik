@@ -74,12 +74,14 @@ def _ddrescue_progress(mapfile, job):
     job.pos = done
 
 
-def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=False):
+def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=False, retries=2, scrape_budget=600.0,
+                chunk=1024 * 1024):
     """Copie le disque vers une image en sautant les zones abîmées (méthode ddrescue).
 
     GNU ddrescue est utilisé s'il est installé (Linux) ; sinon, moteur intégré équivalent
     (turbo.imager : zones saines d'abord, découpage, grattage, carte .map pour reprendre)."""
-    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress and not builtin:
+    custom = (retries, scrape_budget, chunk) != (2, 600.0, 1024 * 1024)       # réglages matériels choisis : moteur intégré
+    if not WEB and not WINDOWS and shutil.which("ddrescue") and not compress and not builtin and not custom:
         return clone_with_ddrescue(src_path, img_path, job)
     from turbo.imager import Imager
     states = {"+": C_DATA, "-": C_BAD}
@@ -99,7 +101,8 @@ def clone_image(src_path, img_path, job, compress=False, verify=False, builtin=F
             extra = " ".join("%s=%s" % kv for kv in kw.items())
             job.say(msg + (" | " + extra if extra else ""), status, module)
     im = Imager(src_path, img_path, compress=compress, verify=verify, logger=_Log(),
-                stop=job.should_stop, on_map=on_map, on_phase=on_phase)
+                stop=job.should_stop, on_map=on_map, on_phase=on_phase,
+                retries=retries, scrape_budget=scrape_budget, chunk=chunk)
     _s = Source(src_path)
     job.map_size = _s.size
     _s.close()
