@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.2] - 2026-12-05
+
+### Corrigé
+- **Fenêtre au lieu du navigateur** : sur un Windows sans le composant Microsoft WebView2 (fréquent sous Windows 10), Mosaïk ouvrait une page web. Il installe maintenant WebView2 lui-même (installateur officiel, signature Microsoft vérifiée), puis ouvre sa vraie fenêtre.
+
+### Ajouté
+- **Menu « Mosaïk Pro »** toujours visible dans la barre latérale : licence, essai et outils Pro dans MosaikPro.exe ; présentation des outils Pro dans Mosaïk Basic.
+
 ## [4.4.1] - 2026-12-05
 
 ### Ajouté
