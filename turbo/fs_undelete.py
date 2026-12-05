@@ -13,8 +13,8 @@ Btrfs : voir turbo/fs_btrfs.py (lecture des arbres, sous-volumes, anciennes raci
 XFS : lecteur dédié (turbo/fs_xfs.py) — clusters d'inodes libres dont le mode et les extents ont été
 conservés, noms retrouvés dans les répertoires (y compris l'espace libéré des blocs de répertoire).
 
-ext2/3/4 : ext4 efface les pointeurs des fichiers supprimés ; Mosaïk passe alors par
-The Sleuth Kit s'il est installé, et par la recherche par signature dans tous les cas.
+ext2/3/4 : lecteur dédié (turbo/fs_ext.py) — entrées de répertoire effacées, inodes libérés aux
+pointeurs conservés et copies d'inodes restées dans le journal (ext4 vide les pointeurs à la suppression).
 
 Chaque entrée renvoyée : {path, size, deleted, status, runs=[(octet, longueur)], data, mtime, note}
   status : « intact » (chaîne connue), « probable » (supposé contigu ou clusters libres),
@@ -1044,6 +1044,9 @@ def open_volume(reader, offset=0, issues=None, why=None):
         if b[0:4] == b"XFSB":
             from turbo.fs_xfs import XfsVolume
             return XfsVolume(reader, offset, issues)
+        from turbo import fs_ext                      # import tardif : fs_ext importe ce module
+        if fs_ext.probe(reader, offset):
+            return fs_ext.ExtVolume(reader, offset, issues)
         if len(b) >= 512 and b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
                 b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
             return FatVolume(reader, offset, issues)

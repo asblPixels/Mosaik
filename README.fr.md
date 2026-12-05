@@ -2,14 +2,14 @@
 
 <img src="assets/mosaik-256.png" width="160" alt="Logo Mosaïk">
 
-# Mosaïk 8
+# Mosaïk 9
 
 **Retrouver, récupérer et effacer pour de bon. Gratuit, libre, sans abonnement.**
 
 Windows (.exe) et Linux · [🇬🇧 English](README.md)
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-8.0.1-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-9.0.0-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
 ### [⬇ Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe) · [🐧 Linux (.tar.gz)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz) · [🌐 Version en ligne](https://asblpixels.github.io/Mosaik/)
@@ -36,7 +36,7 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 
 | Besoin | Ce que fait Mosaïk |
 |---|---|
-| **Fichiers supprimés** | Moteur intégré : NTFS, FAT12/16/32, exFAT, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, UDF, ISO 9660, iPod. ext2/3/4 et APFS via The Sleuth Kit, **fourni dans l'exe**. Plus de 30 systèmes reconnus (ReFS, ZFS, LVM, LUKS…). |
+| **Fichiers supprimés** | Moteur intégré : NTFS, FAT12/16/32, exFAT, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS, UDF, ISO 9660, iPod, sans outil externe. Plus de 30 systèmes reconnus (ReFS, ZFS, LVM, LUKS…). |
 | **Téléphones et tablettes** | Copie en lecture seule des fichiers visibles d'un Android ou d'un iPhone/iPad (pas la mémoire brute ni les fichiers supprimés). |
 | **Disque formaté ou partition perdue** | Recherche par signatures de plus de 40 formats (photos RAW, Office, mails Outlook, 7-Zip/RAR…). **Réassemble** les PNG, JPEG, Office/ZIP et GZIP fragmentés et vérifie le résultat (CRC). Retrouve aussi la **MFT NTFS** sans secteur de démarrage. |
 | **Disque qui clique ou ralentit** | « Image d'abord » : copie des zones saines, puis des zones abîmées, reprise exacte après coupure, `.img` ou `.img.gz`, empreintes SHA-256/MD5, carte des secteurs (format ddrescue). Réglages : lecture inversée, relectures, taille des blocs, temps maximal. |
