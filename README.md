@@ -9,7 +9,7 @@
 Windows (.exe) and Linux · [🇫🇷 Français](README.fr.md)
 
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-7.0.0-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-7.0.1-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
 ### [⬇ Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe) · [🐧 Linux (.tar.gz)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz) · [🌐 Online version](https://asblpixels.github.io/Mosaik/)
@@ -24,9 +24,13 @@ Mosaïk recovers photos, documents, music and videos lost from a disk, USB stick
 
 ## One window, every tool
 
-<img src="docs/v7-reglages.png" width="900" alt="Home: collapsible settings, one-click start">
+<img src="docs/v7-accueil.png" width="900" alt="Home: every tool, 3-step workflow">
 
-Top: the disk, its S.M.A.R.T. health and **read-only** mode (write blocker). Left: five groups of settings, one open at a time, help on hover. Centre: the disk map, the log and the recovered files, with previews for photos, audio, video and PDF. The interface is in French.
+**Home in 3 steps**: pick the tool (all visible, grouped by purpose), pick the disk, start. The "Tâche en cours" page shows the disk map, the log and the recovered files, with previews for photos, audio, video and PDF. The interface is in French.
+
+<img src="docs/v7-reglages.png" width="900" alt="Advanced mode: all settings on one page">
+
+**Advanced mode** (left menu): every setting on one page, in collapsible groups (method, file types, hardware errors, RAID, hex view). S.M.A.R.T. health and read-only mode stay on top.
 
 ## What Mosaïk does, exactly
 

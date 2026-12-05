@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.1] - 2026-12-05
+
+### Modifié
+- **Retour au parcours guidé** en 3 étapes (outil, disque, lancer) comme avant la v5, avec tous les nouveaux outils visibles dès l'accueil, thème clair par défaut. Le Hub devient le « Mode avancé » (menu de gauche) ; la progression revient sur la page « Tâche en cours ».
+
+### Corrigé
+- **Fenêtre noire** : plus aucune console ne s'ouvre pour les outils lancés par Mosaïk (smartctl, The Sleuth Kit, PowerShell) ; elle bloquait le démarrage jusqu'à sa fermeture.
+- **Température du processeur** : une sonde Windows de plus (compteur « Thermal Zone Information ») ; l'aide de « Proc. » explique quand Windows ne la fournit pas et comment la lire avec LibreHardwareMonitor.
+
 ## [7.0.0] - 2026-12-05 — Tout gratuit, Hub central
 
 ### Ajouté

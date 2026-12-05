@@ -3,7 +3,6 @@
 
 function hubInit(){
   if(WEB) return;
-  $("hubMain").append($("p-run"));          // le suivi en direct vit dans le Hub
   $("hOut").value = info.out || "";
   show("stop", false);
   hubTypes(); hubDevices(); hubToolsList();
@@ -79,7 +78,7 @@ $("hGo").onclick = async () => {
 };
 
 // Tous les autres outils, visibles en permanence (aucun menu).
-function guided(k){ return () => { if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut."); tool = k; renderTools(); prepareTool(); go("guide"); setStep(3); }; }
+function guided(k){ return () => { if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut."); tool = k; renderTools(); prepareTool(); go("home"); setStep(3); }; }
 const HUB_TOOLS = [
   ["Image disque", "Copie un disque fragile, zones saines d'abord.", guided("image")],
   ["Santé du disque", "Rapport S.M.A.R.T. complet et conseil.", guided("health")],

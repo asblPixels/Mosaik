@@ -18,7 +18,7 @@ async function proWatch(){
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
   const n = v => v == null ? "–" : Math.round(v), m = $("proMon");
   m.className = "kpi promon " + (s.niveau || "ok");
-  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · Proc. <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
+  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · <span data-tip="Température du processeur. « – » : Windows ne la fournit pas sur ce PC (fréquent sur portables). Lancez LibreHardwareMonitor avec son serveur web (port 8085) : Mosaïk la lira.">Proc.</span> <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
     + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
   m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
   show(m, true);

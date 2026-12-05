@@ -21,3 +21,12 @@ Paquet de l'application (le point d'entrée reste mosaik.py). Carte du code : CO
 
 Aucune dépendance : uniquement la bibliothèque standard de Python 3 (>= 3.8).
 """
+
+# Exe Windows sans console : aucun processus enfant (smartctl, outils TSK, PowerShell…) ne doit ouvrir de fenêtre noire.
+import os as _os, sys as _sys, subprocess as _sp
+if _os.name == "nt" and getattr(_sys, "frozen", False):
+    class _Popen(_sp.Popen):
+        def __init__(self, *a, **k):
+            k["creationflags"] = k.get("creationflags", 0) | 0x08000000      # CREATE_NO_WINDOW
+            super().__init__(*a, **k)
+    _sp.Popen = _Popen

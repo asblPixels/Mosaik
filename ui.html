@@ -37,6 +37,7 @@
   <div class="brand"><img src="logo.svg" alt="Logo Mosaïk"><div><b>Mosa<span>ï</span>k</b><small>Récupération de données</small></div></div>
   <nav class="nav" id="nav">
     <button data-p="home" class="on" data-tip="Accueil : choisissez un disque, puis un outil, puis lancez. Le parcours guidé en 3 étapes."><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
+    <button data-p="expert" data-tip="Mode avancé : tous les réglages sur une seule page (méthodes, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). Pour les habitués."><svg class="ic"><use href="#i-disk"/></svg>Mode avancé</button>
     <button data-p="run" id="navRun" hidden data-tip="Suivre la tâche en cours ou revoir la dernière : progression, mosaïque du disque et fichiers retrouvés."><svg class="ic"><use href="#i-activity"/></svg>Tâche en cours<i class="live" id="navLive" hidden></i></button>
     <div class="sep"></div>
     <div class="lbl" id="navToolsLbl">Outils</div>
@@ -64,7 +65,7 @@
 </header>
 
 <!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
-<section id="p-home" class="hub">
+<section id="p-expert" class="hub" hidden>
   <div class="hub-top">
     <label class="hub-dev" data-tip="Disque, partition ou image à analyser. Tout est lu sans jamais rien y écrire.">
       <span>Disque</span><select id="hDev"><option value="">Choisissez un disque…</option></select></label>
@@ -111,11 +112,10 @@
       <div class="hub-go"><button class="btn primary wide" id="hGo" disabled data-tip="Lance l'analyse avec les options ci-dessus.">Lancer l'analyse</button>
         <div class="alert" id="hErr"></div></div>
     </aside>
-    <div class="hub-main" id="hubMain"><p class="hub-hint muted" id="hHint">Choisissez un disque, puis lancez l'analyse. La progression et les fichiers trouvés s'affichent ici.</p></div>
   </div>
 </section>
 
-<section id="p-guide" hidden>
+<section id="p-home">
   <div class="head"><h1>Que voulez-vous faire ?</h1><p>Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
   <div class="stepper" role="tablist" aria-label="Étapes">
     <button class="on" id="st2" data-s="2" role="tab" data-tip="Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu."><span class="n">1</span><span><b>Outil</b><small id="st2s">Choisissez ci-dessous</small></span></button>
