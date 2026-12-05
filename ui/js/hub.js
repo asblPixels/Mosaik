@@ -64,6 +64,7 @@ $("hImg").onchange = () => { const v = $("hImg").value.trim(); if(!v) return; $(
 $("hRefresh").onclick = hubDevices;
 
 $("hGo").onclick = async () => {
+  show("p-run", true); $("hHint").hidden = true;
   alertBox("hErr", "");
   const types = [...document.querySelectorAll("#hTypes .chip.on")].map(c => c.dataset.k);
   if(!$("hNames").checked && !$("hCarve").checked) return alertBox("hErr", "Activez au moins une méthode d'analyse.");
