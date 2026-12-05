@@ -5,7 +5,6 @@ copies, SSA, zone principale (segments de nœuds puis de données). Les constant
 indépendante du lecteur (turbo/fs_f2fs.py) pour que les tests confrontent deux implémentations.
 """
 import struct
-import zlib
 
 BS, BPS = 4096, 512
 SEG0, CP, SIT, NAT, SSA, MAIN = 512, 512, 1536, 2560, 3584, 4096
@@ -21,10 +20,6 @@ def crc32_le(seed, data):
         for _ in range(8):
             c = (c >> 1) ^ (0xEDB88320 if c & 1 else 0)
     return c & 0xFFFFFFFF
-
-
-def _fast_crc(seed, data):
-    return (~zlib.crc32(data, (~seed) & 0xFFFFFFFF)) & 0xFFFFFFFF
 
 
 class F2fsImage:
@@ -169,7 +164,6 @@ class F2fsImage:
     # ------------------------------------------------------------ checkpoint, tables
     def finish(self, fs_offset=0, label="TELEPHONE"):
         img = self.img
-        total_blocks = SEG0 + self.segs * BPS
         # superbloc
         sb = bytearray(3072)
         struct.pack_into("<IHHIIIIIII", sb, 0, 0xF2F52010, 1, 16, 9, 3, 12, 9, 1, 1, 3072 - 4)

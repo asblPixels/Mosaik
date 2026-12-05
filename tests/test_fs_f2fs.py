@@ -209,3 +209,16 @@ def test_mutations_aleatoires_sans_exception(tmp_path, phone):
                 out = str(tmp_path / ("o%d" % k))
                 fs_undelete.recover(r, [(0, "v")], out, include_live=True)
         os.remove(p)
+
+
+def test_vue_fs_detect_f2fs(tmp_path, phone):
+    from turbo import fs_detect
+    img, exp = phone
+    p = _img(tmp_path, img)
+    res = fs_detect.detect(p)
+    assert res["cle"] == "f2fs" and res["lecture_noms"]
+    v = fs_detect.ouvrir_volume(res, p)
+    assert {"dir1", "inline.txt", "_supprimes"} <= {x["nom"] for x in v.lister("/")}
+    assert v.lire("dir1/big.bin", 4090, 100) == exp["live"]["dir1/big.bin"][4090:4190]
+    assert v.lire("sparse.bin") == exp["live"]["sparse.bin"]
+    assert v.lire("_supprimes/dir1/supprime.jpg") == exp["deleted"]["dir1/supprime.jpg"]

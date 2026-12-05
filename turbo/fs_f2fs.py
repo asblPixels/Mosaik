@@ -737,3 +737,11 @@ class F2fsVolume:
                     e["note"] = (e["note"] + " ; " if e["note"] else "") + "inode encore présent mais rattaché à aucun dossier"
                 res.append(e)
         return res
+
+
+def _enregistrer():
+    from turbo import fs_detect, fs_vue
+    fs_detect.enregistrer("f2fs", fs_vue.ouvrir_avec(F2fsVolume))
+
+
+_enregistrer()

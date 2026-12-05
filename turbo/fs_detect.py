@@ -38,7 +38,7 @@ import os
 import struct
 
 # Modules de lecture chargés à la demande (nom du module dans le paquet turbo). Ajouter ici les nouveaux.
-MODULES_LECTEURS = ["fs_optique"]
+MODULES_LECTEURS = ["fs_optique", "fs_f2fs", "fs_jfs"]
 
 # Systèmes dont la lecture avec noms est déjà assurée par turbo.fs_undelete (supprimés compris).
 LECTURE_NATIVE = ("ntfs", "exfat", "fat12", "fat16", "fat32")

@@ -19,7 +19,7 @@ from .clonage import clone_image
 
 
 def native_recover(source, out_root, job, hashdb, include_live=False):
-    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS)."""
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, F2FS, JFS)."""
     from turbo import fs_undelete, partitions
     src = Source(source)
     try:
@@ -123,7 +123,7 @@ def run_scan(cfg, job):
                 job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
                 n = tsk_recover(source, out_root, job, hashdb)
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, F2FS, JFS)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
