@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Contrôleur « Aide au tri des photos » : doublons visuels, photos floues, date et appareil, rangement en copie.
+"""Contrôleur « Aide au tri des photos » : doublons visuels, date et appareil, rangement en copie.
 
 Deux sources de photos, toutes deux produites par Mosaïk (jamais un chemin envoyé par le navigateur) :
 « job » = fichiers de la galerie « Fichiers retrouvés » ; « index » = dossier trié par « Organiser & rechercher ».
@@ -67,8 +67,7 @@ def _elements(source, dest=""):
 
 def _compact(cle, chemin, info):
     return {"k": cle, "nom": os.path.basename(chemin), "ok": info["ok"], "raison": info["raison"],
-            "fmt": info["format"], "date": info["date"], "appareil": info["appareil"], "flou": info["flou"],
-            "nettete": info["nettete"], "src": info["nettete_source"]}
+            "fmt": info["format"], "date": info["date"], "appareil": info["appareil"], "src": info["source"]}
 
 
 def _valide(body):
@@ -164,7 +163,7 @@ def _ranger(body):
             raise ValueError
     except (ValueError, TypeError):
         return 400, {"erreur": "Année ou mois invalide."}
-    filtre = body.get("filtre") if body.get("filtre") in ("toutes", "verifier", "floues", "doublons",
+    filtre = body.get("filtre") if body.get("filtre") in ("toutes", "doublons",
                                                            "non_analysees") else "toutes"
     cles = tri_aide.filtrer(st["infos"], filtre, annee, mois, body.get("appareil") or None)
     elements = [(st["chemins"][k], st["infos"][k]) for k in cles if k in st["chemins"]]

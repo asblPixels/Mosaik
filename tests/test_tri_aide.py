@@ -267,15 +267,6 @@ def gris_de(px):
     return [bytearray((p[0] * 299 + p[1] * 587 + p[2] * 114) // 1000 for p in ligne) for ligne in px], len(px[0]), len(px)
 
 
-def test_nettete_nette_contre_floue():
-    px = scene(5)
-    n, w, h = gris_de(px)
-    f, _, _ = gris_de(flou(px))
-    vn, vf = ta.nettete_laplacien(n, w, h), ta.nettete_laplacien(f, w, h)
-    assert vn > ta.SEUIL_FLOU * 5 and vf < ta.SEUIL_FLOU and vn > vf * 10
-    assert ta.nettete_laplacien([bytearray(4)] * 4, 4, 4) is None      # trop petite
-
-
 def test_dhash_stable_et_discriminant():
     a, w, h = gris_de(scene(6))
     b, _, _ = gris_de(scene(7))
@@ -310,14 +301,14 @@ def test_grouper_doublons_images_pauvres_exact_seulement():
 
 # ───────────────────────────── analyse de fichiers ─────────────────────────────
 
-def test_analyser_image_png_flou_et_date(tmp_path):
+def test_analyser_image_png_date_et_aucun_jugement_de_qualite(tmp_path):
     ex = tiff("2019:12:25 08:00:00", "Nikon", "Nikon D90")
     net = ecrire(tmp_path / "net.png", png(scene(8), exif=ex))
     flo = ecrire(tmp_path / "flou.png", png(flou(scene(8))))
     a, b = ta.analyser_image(net), ta.analyser_image(flo)
-    assert a["ok"] and a["format"] == "png" and a["flou"] is False and a["nettete_source"] == "image"
+    assert a["ok"] and a["format"] == "png" and a["source"] == "image"
     assert a["date"] == "2019-12-25" and a["appareil"] == "Nikon D90"
-    assert b["ok"] and b["flou"] is True and b["date"] is None and b["appareil"] is None
+    assert b["ok"] and b["date"] is None and b["appareil"] is None and "flou" not in b and "nettete" not in b
     assert len(a["dhash"]) == 16
 
 
@@ -333,7 +324,7 @@ def test_jpeg_grand_repli_sur_miniature_exif(tmp_path, monkeypatch):
     p = ecrire(tmp_path / "grand.jpg", jpeg(scene(10, 160, 120), exif=tiff("2018:06:01 00:00:00", miniature=mini)))
     monkeypatch.setattr(ta, "MAX_PIXELS_JPEG", 8000)               # force « trop grande »
     r = ta.analyser_image(p)
-    assert r["ok"] and r["nettete_source"] == "miniature" and r["date"] == "2018-06-01"
+    assert r["ok"] and r["source"] == "miniature" and r["date"] == "2018-06-01"
     sans = ecrire(tmp_path / "sans.jpg", jpeg(scene(10, 160, 120)))
     r2 = ta.analyser_image(sans)
     assert not r2["ok"] and "trop grande" in r2["raison"] and r2["dhash"] is None
@@ -362,7 +353,6 @@ def test_analyse_lot_doublons_visuels(tmp_path):
     assert [v[0] for v in vus] == [1, 2, 3, 4, 5] and vus[-1][1] == 5
     assert res["orig"]["groupe"] == res["recomp"]["groupe"] == res["png"]["groupe"] and res["orig"]["groupe"]
     assert res["autre"]["groupe"] is None and res["casse"]["groupe"] is None and not res["casse"]["ok"]
-    assert ta.a_verifier(res["orig"]) and not ta.a_verifier(res["autre"])
     arret = ta.analyser_lot(chemins, arret=lambda: True)
     assert arret == {}
 
@@ -370,17 +360,17 @@ def test_analyse_lot_doublons_visuels(tmp_path):
 # ───────────────────────────── filtres et regroupement ─────────────────────────────
 
 def infos_test():
-    def i(date, app, flou_=False, groupe=None, ok=True):
-        return {"ok": ok, "date": date, "appareil": app, "flou": flou_, "groupe": groupe}
-    return {"1": i("2021-05-01", "Canon"), "2": i("2021-06-10", "Canon", True), "3": i("2022-05-02", "Sony", groupe=1),
+    def i(date, app, groupe=None, ok=True):
+        return {"ok": ok, "date": date, "appareil": app, "groupe": groupe}
+    return {"1": i("2021-05-01", "Canon"), "2": i("2021-06-10", "Canon"), "3": i("2022-05-02", "Sony", groupe=1),
             "4": i("2022-05-09", "Sony", groupe=1), "5": i(None, None, ok=False)}
 
 
 def test_filtrer_et_regrouper():
     inf = infos_test()
     assert sorted(ta.filtrer(inf)) == ["1", "2", "3", "4", "5"]
-    assert ta.filtrer(inf, "floues") == ["2"] and sorted(ta.filtrer(inf, "doublons")) == ["3", "4"]
-    assert sorted(ta.filtrer(inf, "verifier")) == ["2", "3", "4"] and ta.filtrer(inf, "non_analysees") == ["5"]
+    assert sorted(ta.filtrer(inf, "doublons")) == ["3", "4"] and ta.filtrer(inf, "non_analysees") == ["5"]
+    assert sorted(ta.filtrer(inf, "floues")) == ["1", "2", "3", "4", "5"]     # plus de filtre qualité : rien n'est écarté
     assert sorted(ta.filtrer(inf, annee=2022)) == ["3", "4"] and ta.filtrer(inf, annee="2021", mois=6) == ["2"]
     assert ta.filtrer(inf, appareil="Canon", mois="5") == ["1"]
     r = ta.regrouper(inf)
@@ -477,11 +467,10 @@ def test_api_analyse_puis_rangement_depuis_la_galerie(tmp_path):
         st = attendre(lambda: api._status({"source": ["job"]}))
         assert st["final"] and st["done"] == 3 and len(st["items"]) == 3 and "chemin" not in str(st["items"])
         assert len(st["groupes"]) == 2 and st["regroupement"]["annees"] == {"2022": 1}
-        flous = [i["k"] for i in st["items"] if i["flou"]]
-        assert flous == ["2"]
+        assert all("flou" not in i for i in st["items"])
         # rangement : seules les photos « Doublons visuels », le dossier est choisi par le client
         assert api._ranger({"source": "job", "annee": "abc"})[0] == 400
-        assert api._ranger({"source": "job", "filtre": "floues", "annee": "1999"})[0] == 400      # rien ne correspond
+        assert api._ranger({"source": "job", "filtre": "doublons", "annee": "1999"})[0] == 400      # rien ne correspond
         dest = str(tmp_path / "rangees")
         code, rep = api._ranger({"source": "job", "filtre": "doublons", "dossier": dest})
         assert code == 200 and rep["total"] == 2

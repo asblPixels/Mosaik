@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
-"""Aide au tri des photos retrouvées : doublons visuels, photos floues, date et appareil.
+"""Aide au tri des photos retrouvées : doublons visuels, date et appareil.
+
+Aucune photo n'est jugée ni écartée sur sa qualité : toutes restent à disposition, quel que soit leur état.
 
 Bibliothèque standard uniquement, lecture seule sur les sources :
   - décodage minimal en Python pur : PNG (tous types non entrelacés) et JPEG « baseline » (Huffman
     séquentiel, décodé en demi-résolution : luminance seule) ; la miniature EXIF d'un JPEG trop grand
     sert de repli. Ce qui ne peut pas être décodé est signalé « non analysé » avec la raison ;
   - empreinte perceptuelle dHash 64 bits (distance de Hamming) pour les doublons visuels ;
-  - netteté = variance du Laplacien sur une miniature de 128 pixels au plus ;
   - EXIF lu à la main : DateTimeOriginal, Make, Model, miniature ;
   - rangement en COPIE dans Année/Mois : les originaux ne sont jamais déplacés ni supprimés.
 """
@@ -21,8 +22,6 @@ MAX_LECTURE = 40 * 1024 * 1024        # octets lus au plus par image
 MAX_PIXELS_JPEG = 2500000             # au-delà : miniature EXIF (ou « non analysé »)
 MAX_PIXELS_PNG = 2500000
 DELAI_IMAGE = 8.0                     # secondes au plus par image
-TAILLE_MINIATURE = 128                # côté maximal de la miniature de netteté
-SEUIL_FLOU = 30.0                     # variance du Laplacien en dessous de laquelle une photo est « floue »
 SEUIL_DOUBLON = 5                     # distance de Hamming maximale (sur 64 bits) pour un doublon visuel
 EXTENSIONS = ("jpg", "jpeg", "png")
 MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
@@ -562,22 +561,6 @@ def dhash(lignes, w, h):
     return v
 
 
-def nettete_laplacien(lignes, w, h):
-    """Variance du Laplacien sur une miniature de TAILLE_MINIATURE pixels au plus ; None si trop petite."""
-    ech = min(1.0, float(TAILLE_MINIATURE) / max(w, h))
-    tw, th = max(1, int(w * ech)), max(1, int(h * ech))
-    if tw < 8 or th < 8:
-        return None
-    g = reduire(lignes, w, h, tw, th)
-    vals = []
-    for y in range(1, th - 1):
-        a, b, c = g[y - 1], g[y], g[y + 1]
-        for x in range(1, tw - 1):
-            vals.append(a[x] + c[x] + b[x - 1] + b[x + 1] - 4 * b[x])
-    moy = sum(vals) / len(vals)
-    return sum((v - moy) ** 2 for v in vals) / len(vals)
-
-
 def distance(a, b):
     return bin(a ^ b).count("1")
 
@@ -641,12 +624,11 @@ def _lire(chemin):
 def analyser_image(chemin, delai=DELAI_IMAGE):
     """Analyse un fichier image (lecture seule). Renvoie un dict :
 
-    ok (analysé), raison (si non analysé), format, dhash (hex 16), nettete (variance du Laplacien),
-    nettete_source ('image' ou 'miniature'), flou (bool ou None), date ('AAAA-MM-JJ' ou None),
+    ok (analysé), raison (si non analysé), format, dhash (hex 16), source ('image' ou 'miniature'),
+    date ('AAAA-MM-JJ' ou None),
     appareil ('Marque Modèle' ou None).
     """
-    r = {"ok": False, "raison": "", "format": None, "dhash": None, "nettete": None, "nettete_source": None,
-         "flou": None, "date": None, "appareil": None}
+    r = {"ok": False, "raison": "", "format": None, "dhash": None, "source": None, "date": None, "appareil": None}
     try:
         data, taille = _lire(chemin)
     except (OSError, NonAnalysable) as e:
@@ -686,10 +668,7 @@ def analyser_image(chemin, delai=DELAI_IMAGE):
         try:
             w, h, lignes = dec()
             r["dhash"] = "%016x" % dhash(lignes, w, h)
-            nt = nettete_laplacien(lignes, w, h)
-            if nt is not None:
-                r["nettete"], r["nettete_source"] = round(nt, 2), source
-                r["flou"] = nt < SEUIL_FLOU
+            r["source"] = source
             r["ok"], r["raison"] = True, ""
             return r
         except NonAnalysable as e:
@@ -728,20 +707,11 @@ def marquer_doublons(res, seuil=SEUIL_DOUBLON):
     return res
 
 
-def a_verifier(info):
-    """Photo à revoir : floue, ou membre d'un groupe de doublons visuels."""
-    return bool(info.get("flou")) or bool(info.get("groupe"))
-
-
 def filtrer(infos, filtre="toutes", annee=None, mois=None, appareil=None):
-    """Clés des photos correspondant à un filtre (toutes | verifier | floues | doublons | non_analysees),
+    """Clés des photos correspondant à un filtre (toutes | doublons | non_analysees),
     éventuellement restreintes à une année / un mois ('AAAA', 'MM') / un appareil."""
     out = []
     for k, v in infos.items():
-        if filtre == "verifier" and not a_verifier(v):
-            continue
-        if filtre == "floues" and not v.get("flou"):
-            continue
         if filtre == "doublons" and not v.get("groupe"):
             continue
         if filtre == "non_analysees" and v.get("ok"):

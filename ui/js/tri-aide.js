@@ -1,12 +1,12 @@
-/* Mosaïk — Aide au tri des photos : doublons visuels, photos floues, date et appareil, rangement en copie. */
+/* Mosaïk — Aide au tri des photos : doublons visuels, date et appareil, rangement en copie. */
 /* ═══════════ Aide au tri des photos ═══════════ */
 const MOIS_FR = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 function triAide(source, p, onChange, destDefaut){
   const S = {items: new Map(), n: 0, final: false, groupes: {}, reg: {}, timer: null, total: 0};
   const el = id => $(p + id);
   el("Barre").innerHTML = `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-    <button class="btn" id="${p}Go" data-tip="Analyse les photos JPEG et PNG : doublons visuels (même image à une taille ou une compression différente), photos très floues, date de prise de vue et appareil. Lecture seule : rien n'est modifié ni supprimé.">Analyser les photos</button>
-    <select id="${p}Filtre" style="width:auto;min-width:150px" data-tip="Ne montrer que : les photos à vérifier (floues ou en doublon visuel), les floues, les doublons visuels ou celles qui n'ont pas pu être analysées."><option value="toutes">Toutes les photos</option><option value="verifier">À vérifier</option><option value="floues">Floues</option><option value="doublons">Doublons visuels</option><option value="non_analysees">Non analysées</option></select>
+    <button class="btn" id="${p}Go" data-tip="Analyse les photos JPEG et PNG : doublons visuels (même image à une taille ou une compression différente), date de prise de vue et appareil. Lecture seule : rien n'est modifié ni supprimé.">Analyser les photos</button>
+    <select id="${p}Filtre" style="width:auto;min-width:150px" data-tip="Ne montrer que : les doublons visuels ou celles qui n'ont pas pu être analysées."><option value="toutes">Toutes les photos</option><option value="doublons">Doublons visuels</option><option value="non_analysees">Non analysées</option></select>
     <select id="${p}An" style="width:auto;min-width:120px" data-tip="Ne montrer que les photos prises pendant cette année (date EXIF de prise de vue)."><option value="">Toutes les années</option></select>
     <select id="${p}Mois" style="width:auto;min-width:130px" data-tip="Ne montrer que les photos prises pendant ce mois."><option value="">Tous les mois</option>${MOIS_FR.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("")}</select>
     <select id="${p}App" style="width:auto;min-width:150px" data-tip="Ne montrer que les photos prises avec cet appareil (marque et modèle lus dans l'EXIF)."><option value="">Tous les appareils</option></select>
@@ -23,9 +23,7 @@ function triAide(source, p, onChange, destDefaut){
     const f = sel();
     if(f.filtre === "toutes" && !f.annee && !f.mois && !f.app) return true;
     const it = S.items.get(k); if(!it) return false;
-    if(f.filtre === "floues" && !it.flou) return false;
     if(f.filtre === "doublons" && !g(k)) return false;
-    if(f.filtre === "verifier" && !(it.flou || g(k))) return false;
     if(f.filtre === "non_analysees" && it.ok) return false;
     const d = it.date || "";
     if(f.annee && d.slice(0, 4) !== f.annee) return false;
@@ -43,11 +41,11 @@ function triAide(source, p, onChange, destDefaut){
     opts("App", "Tous les appareils", Object.keys(S.reg.appareils || {}).sort(), a => a + " (" + S.reg.appareils[a] + ")");
   }
   function resume(){
-    const t = [...S.items.values()], fl = t.filter(i => i.flou).length, na = t.filter(i => !i.ok).length;
+    const t = [...S.items.values()], na = t.filter(i => !i.ok).length;
     const gr = new Set(Object.values(S.groupes)).size, dp = Object.keys(S.groupes).length;
     const raisons = [...new Set(t.filter(i => !i.ok).map(i => i.raison))].slice(0, 3).join(" ; ");
-    el("Etat").textContent = t.length.toLocaleString("fr-BE") + " photo(s) · " + fl + " floue(s) · " + dp + " en doublon visuel (" + gr + " groupe(s)) · "
-      + na + " non analysée(s)" + (na && raisons ? " (" + raisons + ")" : "") + ". Netteté mesurée sur une miniature : à confirmer à l'œil.";
+    el("Etat").textContent = t.length.toLocaleString("fr-BE") + " photo(s) · " + dp + " en doublon visuel (" + gr + " groupe(s)) · "
+      + na + " non analysée(s)" + (na && raisons ? " (" + raisons + ")" : "") + ". Toutes les photos restent disponibles, quel que soit leur état.";
   }
   function maj(){ el("Ranger").disabled = !S.final; onChange(); }
   async function poll(){
@@ -78,11 +76,11 @@ function triAide(source, p, onChange, destDefaut){
   ["Filtre", "An", "Mois", "App"].forEach(id => el(id).onchange = onChange);
   function badges(k){
     const it = S.items.get(k); if(!it) return "";
-    return (it.flou ? ' <span class="st">floue</span>' : "") + (g(k) ? ' <span class="st">doublon visuel</span>' : "") + (it.date ? ' <span class="st">' + esc(it.date.slice(0, 7)) + "</span>" : "");
+    return (g(k) ? ' <span class="st">doublon visuel</span>' : "") + (it.date ? ' <span class="st">' + esc(it.date.slice(0, 7)) + "</span>" : "");
   }
   function tip(k){
     const it = S.items.get(k); if(!it) return "";
-    return (it.flou ? " Photo probablement floue (netteté " + it.nettete + ")." : "") + (g(k) ? " Doublon visuel (groupe " + g(k) + ")." : "")
+    return (g(k) ? " Doublon visuel (groupe " + g(k) + ")." : "")
       + (it.date ? " Prise le " + it.date + "." : "") + (it.appareil ? " Appareil : " + it.appareil + "." : "") + (!it.ok ? " Non analysée : " + it.raison + "." : "");
   }
   return {S, passe, badges, tip, g};
@@ -92,7 +90,7 @@ if(!WEB){
   const rendreIdx = () => {
     const l = [...triIdx.S.items.values()].filter(i => triIdx.passe(i.k));
     $("triIListe").innerHTML = l.length ? l.slice(0, 300).map(i => `<div class="res"><div class="nm"><div>${esc(i.nom)}</div>
-      <small class="mono">${esc([i.date, i.appareil, i.nettete != null ? "netteté " + i.nettete : "", i.ok ? "" : i.raison].filter(Boolean).join(" · "))}</small></div>
+      <small class="mono">${esc([i.date, i.appareil, i.ok ? "" : i.raison].filter(Boolean).join(" · "))}</small></div>
       ${triIdx.badges(i.k)}</div>`).join("") + (l.length > 300 ? `<div class="muted small" style="margin-top:8px">${l.length - 300} autre(s) non affichée(s) : affinez le filtre. Le rangement les copie tout de même.</div>` : "")
       : '<div class="empty">' + (triIdx.S.items.size ? "Aucune photo ne correspond." : "Lancez l'analyse pour trier vos photos.") + "</div>";
   };
