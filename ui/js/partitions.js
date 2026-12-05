@@ -13,7 +13,7 @@ $("pScan").onclick = async () => {
   try{ await api("/api/partitions/scan", {source, deep:pDeep}); startRun(); }catch(e){ alertBox("pErr", e.erreur || "Erreur"); }
 };
 function partsHTML(a, cands){
-  const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");
+  const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}${p.fs_message ? `<div class="small muted">${esc(p.fs_message)}</div>` : ""}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");
   let h = `<div class="row" style="margin-bottom:10px"><b>Table : ${esc(a.scheme)}</b><span class="badge ${a.problems.length ? "bad" : "ok"}">${a.problems.length ? a.problems.length + " anomalie(s)" : "aucune anomalie"}</span>${a.gpt_backup ? '<span class="badge info">GPT de secours trouvée</span>' : ""}</div>`;
   if(rows) h += `<table class="t"><tr><th>#</th><th>Type</th><th>Système de fichiers</th><th class="n">Début</th><th class="n">Taille</th></tr>${rows}</table>`;
   h += a.problems.map(x => `<div class="alert warn show">${esc(x)}</div>`).join("") + a.notes.map(x => `<div class="alert info show">${esc(x)}</div>`).join("");

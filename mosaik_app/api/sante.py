@@ -18,6 +18,7 @@ def health_api(dev):
     h = health.check(disk)
     h["device"] = disk
     etat.LAST["health"] = h
+    etat.noter_avant("health", h, disk)
     return 200, h
 
 
