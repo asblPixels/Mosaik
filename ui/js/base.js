@@ -47,7 +47,7 @@ function applyTheme(t){
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("themeLbl").textContent = TLBL[t]; mapColors(); if(lastMap) drawMap(lastMap);
 }
-let theme = "dark"; try{ theme = localStorage.getItem("mosaik-theme") || "dark"; }catch(e){}   // console sombre par défaut
+let theme = "auto"; try{ theme = localStorage.getItem("mosaik-theme") || "auto"; }catch(e){}
 $("themeBtn").onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try{ localStorage.setItem("mosaik-theme", theme); }catch(e){} applyTheme(theme); };
 try{ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme(theme)); }catch(e){}
 
