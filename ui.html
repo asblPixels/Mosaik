@@ -39,15 +39,18 @@
     <button data-p="home" class="on" data-tip="Accueil : choisissez un disque, puis un outil, puis lancez. Le parcours guidé en 3 étapes."><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
     <button data-p="run" id="navRun" hidden data-tip="Suivre la tâche en cours ou revoir la dernière : progression, mosaïque du disque et fichiers retrouvés."><svg class="ic"><use href="#i-activity"/></svg>Tâche en cours<i class="live" id="navLive" hidden></i></button>
     <div class="sep"></div>
-    <div class="lbl" id="navToolsLbl">Autres outils</div>
+    <div class="lbl" id="navToolsLbl">Outils</div>
     <button data-p="turbo" id="navTurbo" data-tip="Organiser & rechercher : trier des milliers de fichiers récupérés par leur vrai type, isoler les doublons et chercher instantanément."><svg class="ic"><use href="#i-sort"/></svg>Organiser &amp; rechercher</button>
     <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée."><svg class="ic"><use href="#i-erase"/></svg>Effacement sécurisé</button>
     <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés."><svg class="ic"><use href="#i-report"/></svg>Rapport client</button>
-    <button id="navPro" data-tip="Mosaïk Pro : licence, essai de 15 jours et outils avancés (Ultra Turbo, déverrouillage, destruction certifiée, surveillance)."><svg class="ic"><use href="#i-info"/></svg>Mosaïk Pro</button>
+    <div class="sep"></div>
+    <div class="lbl">Mosaïk Pro</div>
+    <button id="navPro" data-tip="Mosaïk Pro : licence, essai de 15 jours et outils avancés (Ultra Turbo, déverrouillage, destruction certifiée, surveillance)."><svg class="ic"><use href="#i-activity"/></svg>Outils Pro<i class="probadge">PRO</i></button>
+    <div class="sep"></div>
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture. Seul l'effacement sécurisé, explicitement confirmé, écrit sur un disque.">RO · lecture seule</span><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
+    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -56,6 +59,12 @@
 </aside>
 
 <main class="main" id="main">
+<header class="topbar" aria-label="État">
+  <span class="crumb" id="crumb">Accueil</span><span class="grow"></span>
+  <span class="kpi" id="kTask" data-tip="Tâche en cours : étape, avancement et vitesse. Cliquez pour l'ouvrir."><i class="dot"></i><span id="kTaskTxt">Aucune tâche</span></span>
+  <span class="kpi promon" id="proMon" hidden role="status" aria-live="polite"></span>
+  <span class="kpi ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture."><i class="dot"></i>Lecture seule</span>
+</header>
 
 <!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
 <section id="p-home">
@@ -392,7 +401,6 @@
     </div>
   </div>
 </div>
-<div class="promon" id="proMon" hidden role="status" aria-live="polite"></div>
 <div id="tipbox" role="tooltip"></div>
 
 <script src="ui/js/base.js?v=__VERSION__"></script>

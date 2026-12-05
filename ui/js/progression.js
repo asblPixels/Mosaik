@@ -37,6 +37,9 @@ async function poll(){
   $("phase").className = "phase" + (s.phase === "erreur" ? " bad" : s.phase === "termine" ? " done" : !s.running ? " idle" : "");
   $("pct").textContent = pct.toFixed(1).replace(".0", "").replace(".", ",") + " %";
   $("barIn").style.width = pct + "%";
+  $("kTaskTxt").textContent = s.running ? `${names[s.phase] || s.phase} · ${pct.toFixed(1).replace(".", ",")} %${s.speed ? " · " + human(s.speed) + "/s" : ""}${s.paused ? " · en pause" : ""}`
+    : ({termine: "Terminé", arrete: "Arrêté", erreur: "Erreur"}[s.phase] || "Aucune tâche");
+  $("kTask").classList.toggle("live", !!s.running);
   $("done").textContent = human(s.pos) + " / " + human(s.size);
   $("speed").textContent = s.speed && s.running ? human(s.speed) + "/s" : "–";
   $("eta").textContent = s.running ? dur(s.eta) : "–";

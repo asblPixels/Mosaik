@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-05 — Nouvelle interface « Console » (1/4)
+
+### Modifié
+- **Thème « Console »** par défaut : fond noir, turquoise Pixel's, chiffres en police à chasse fixe ; thème clair toujours disponible.
+- **Barre d'état en haut de chaque page** : page en cours, tâche en direct (étape, %, vitesse, pause ; un clic l'ouvre), température et charge (Mosaïk Pro), lecture seule.
+- **Navigation regroupée** : Récupération, Outils, Mosaïk Pro.
+
 ## [4.5.0] - 2026-12-05 — MFT retrouvée sans partition
 
 ### Ajouté

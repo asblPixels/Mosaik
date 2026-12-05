@@ -281,6 +281,37 @@ button.pill{border:0;cursor:pointer;font:inherit}
 .pro-tools li{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .pro-key{display:flex;gap:8px;margin:12px 0} .pro-key input{flex:1;min-width:0}
 .pro-acts{display:flex;gap:8px;flex-wrap:wrap}
-.promon{position:fixed;right:14px;bottom:14px;z-index:40;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh3);padding:8px 12px;font-size:12px;font-variant-numeric:tabular-nums;max-width:min(420px,90vw)}
+.promon b{color:var(--fg)} .promon div{display:none}
 .promon.avertissement{color:var(--warn);border-color:var(--warn)} .promon.critique{color:var(--bad);border-color:var(--bad);font-weight:600}
 .dest-f{display:flex;flex-direction:column;gap:4px;margin:8px 0} .dest-info{white-space:pre-wrap;font-size:12px;margin:8px 0}
+
+/* ═══ Mosaïk 5 — « Console » : tableau de bord de technicien, lisible d'un coup d'œil ═══ */
+html[data-theme="dark"]{
+  --bg:#0A0D0F; --panel:#11161A; --panel2:#161C21; --hover:#1B2228; --line:#20282E; --line2:#2C363D;
+  --fg:#E9EFF2; --fg2:#97A4AD; --fg3:#5F6C75; --brand:#26EFC5; --brand-ink:#7CF7DC;
+  --side1:#06080A; --side2:#06080A; --side3:#06080A;
+  --hero:linear-gradient(135deg,rgba(38,239,197,.16) 0%,rgba(38,239,197,.04) 60%,transparent 100%);
+  --sh1:none; --sh2:0 0 0 1px var(--line); --sh3:0 16px 40px -12px rgba(0,0,0,.7);
+}
+.main{padding:0 clamp(16px,3vw,40px) 48px}
+.main > section{max-width:1440px}
+.topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 calc(-1 * clamp(16px,3vw,40px)) 24px;
+  padding:12px clamp(16px,3vw,40px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar .crumb{font:600 15px var(--title);letter-spacing:-.01em} .topbar .grow{flex:1}
+.kpi{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+  font:500 12px/1.4 var(--mono);color:var(--fg2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .dot{width:7px;height:7px;border-radius:50%;background:var(--fg3)}
+.kpi.live{color:var(--fg);border-color:color-mix(in srgb,var(--brand) 45%,var(--line));cursor:pointer}
+.kpi.live .dot{background:var(--brand);box-shadow:0 0 8px var(--brand);animation:pulse 1.6s infinite}
+.kpi.ok .dot{background:var(--ok)}
+.kpi.avertissement{color:var(--warn);border-color:var(--warn)} .kpi.critique{color:var(--bad);border-color:var(--bad);font-weight:700}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.kpi.live .dot{animation:none}}
+.head h1{font-size:26px} .head{margin-bottom:20px}
+.panel,.card{border-radius:14px}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .card{background:var(--panel);border:1px solid var(--line);box-shadow:none}
+.side{border-right:1px solid var(--line)}
+html[data-theme="dark"] .side{background:#06080A}
+.nav .lbl{margin-top:4px}
+.probadge{margin-left:auto;font:700 10px/1 var(--mono);letter-spacing:.08em;padding:3px 6px;border-radius:6px;background:var(--neon);color:#06221C;font-style:normal}
+.mono,.kpi,#pct,#speed,#eta,#done{font-family:var(--mono)}
