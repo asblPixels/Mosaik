@@ -37,7 +37,7 @@ def apple_native(source):
 
 
 def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None):
-    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS).
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS).
     kinds : si fourni (ex. ("XFS", "Btrfs")), seuls les volumes de ces systèmes de fichiers sont traités
     (complément à The Sleuth Kit pour ce qu'il ne lit pas)."""
     from turbo import fs_undelete, partitions
@@ -155,7 +155,7 @@ def run_scan(cfg, job):
                     except (OSError, ValueError) as exc:
                         job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
