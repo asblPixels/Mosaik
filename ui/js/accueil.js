@@ -24,19 +24,18 @@ const TOOLS = [
 // Boîte à outils : toutes les fonctions visibles d'un coup, par catégorie (aucun menu à ouvrir).
 const CATS = [["sauver copier reparer", "Sauver, copier, réparer"], ["effacer", "Effacer et détruire"],
   ["surveiller trier", "Surveiller, trier, rendre compte"]];
-const proOpenTool = fn => { if(typeof pro !== "undefined" && pro && pro.tier){ $("proModal").classList.add("show"); fn(); } else $("navPro").click(); };
+const proOpenTool = fn => fn();
 const EXTRA = [
   {k:"x-tri", cat:"trier", icon:"sort", name:"Organiser & rechercher", desc:"Des milliers de fichiers récupérés triés par vrai type, doublons isolés, recherche instantanée.", tip:"Ouvre l'outil de tri.", run:() => go("turbo")},
   {k:"x-sanit", cat:"effacer", icon:"erase", name:"Effacement sécurisé", desc:"Avant de donner ou recycler un disque : effacement total, vérifié, avec certificat.", tip:"Irréversible : confirmation forte demandée.", run:() => go("sanit")},
-  {k:"x-dest", cat:"effacer", icon:"erase", pro:true, name:"Destruction certifiée", desc:"Purge, destruction physique déclarée et certificat PDF numéroté (NIST SP 800-88).", tip:"Mosaïk Pro.", run:() => proOpenTool(destOpen)},
-  {k:"x-unlock", cat:"sauver", icon:"disk", pro:true, name:"Déverrouiller un disque chiffré", desc:"BitLocker, LUKS, VeraCrypt avec la clé connue ; recherche des clés de récupération.", tip:"Mosaïk Pro. Jamais de force brute.", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
-  {k:"x-clone", cat:"copier", icon:"copy", pro:true, name:"Cloner un disque", desc:"Copie un disque sur un autre, secteur par secteur, zones saines d'abord.", tip:"Mosaïk Pro. Le disque de destination est entièrement remplacé : confirmation forte demandée.", run:() => proOpenTool(() => outilOpen("clonage"))},
-  {k:"x-parts", cat:"copier", icon:"pie", pro:true, name:"Découper, recoller, formater", desc:"Découpe une image en morceaux (clé FAT32), la recolle avec vérification, formate un volume en NTFS, exFAT ou FAT32.", tip:"Mosaïk Pro.", run:() => proOpenTool(() => outilOpen("partitions"))},
-  {k:"x-raid", cat:"sauver", icon:"disk", pro:true, name:"RAID et NAS", desc:"RAID 0, 1, 5 et JBOD reconstruits en lecture seule, même avec un disque manquant ; Synology, QNAP, mdadm, LVM.", tip:"Mosaïk Pro.", run:() => proOpenTool(() => outilOpen("raid_nas"))},
-  {k:"x-outils", cat:"surveiller", icon:"refresh", pro:true, name:"Gestionnaire d'outils", desc:"Outils externes détectés, téléchargés depuis les sites officiels et vérifiés avant installation.", tip:"Mosaïk Pro.", run:() => proOpenTool(() => outilOpen("outils"))},
-  {k:"x-atelier", cat:"effacer", icon:"report", pro:true, name:"Mon atelier (logo des certificats)", desc:"Nom, adresse, TVA, signataire et logo imprimés sur vos certificats de destruction.", tip:"Mosaïk Pro.", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
+  {k:"x-dest", cat:"effacer", icon:"erase", name:"Destruction certifiée", desc:"Purge, destruction physique déclarée et certificat PDF numéroté (NIST SP 800-88).", tip:"Outil avancé.", run:() => proOpenTool(destOpen)},
+  {k:"x-unlock", cat:"sauver", icon:"disk", name:"Déverrouiller un disque chiffré", desc:"BitLocker, LUKS, VeraCrypt avec la clé connue ; recherche des clés de récupération.", tip:"Jamais de force brute.", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
+  {k:"x-clone", cat:"copier", icon:"copy", name:"Cloner un disque", desc:"Copie un disque sur un autre, secteur par secteur, zones saines d'abord.", tip:"Le disque de destination est entièrement remplacé : confirmation forte demandée.", run:() => proOpenTool(() => outilOpen("clonage"))},
+  {k:"x-parts", cat:"copier", icon:"pie", name:"Découper, recoller, formater", desc:"Découpe une image en morceaux (clé FAT32), la recolle avec vérification, formate un volume en NTFS, exFAT ou FAT32.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("partitions"))},
+  {k:"x-raid", cat:"sauver", icon:"disk", name:"RAID et NAS", desc:"RAID 0, 1, 5 et JBOD reconstruits en lecture seule, même avec un disque manquant ; Synology, QNAP, mdadm, LVM.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("raid_nas"))},
+  {k:"x-outils", cat:"surveiller", icon:"refresh", name:"Gestionnaire d'outils", desc:"Outils externes détectés, téléchargés depuis les sites officiels et vérifiés avant installation.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("outils"))},
+  {k:"x-atelier", cat:"effacer", icon:"report", name:"Mon atelier (logo des certificats)", desc:"Nom, adresse, TVA, signataire et logo imprimés sur vos certificats de destruction.", tip:"Outil avancé.", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
   {k:"x-report", cat:"surveiller", icon:"report", name:"Rapport client", desc:"Une page claire à imprimer ou en PDF : santé du disque, image et fichiers récupérés.", tip:"Ouvre le rapport client.", run:() => go("report")},
-  {k:"x-mon", cat:"surveiller", icon:"activity", pro:true, name:"Surveillance et Ultra Turbo", desc:"Température, CPU et RAM en direct avec pause automatique ; image disque sur tous les cœurs.", tip:"Mosaïk Pro : actifs automatiquement.", run:() => $("navPro").click()},
 ];
 const ICONS = {disk:"disk", usb:"usb", file:"file"};
 function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
@@ -60,7 +59,8 @@ async function init(){
   else{
     loadDevices();
   }
-  renderTools(); setStep(2);          // l'accueil ouvre directement la boîte à outils
+  renderTools(); setStep(2);
+  hubInit();                           // Hub central (accueil)
   setTimeout(tCmd, 0);
   const st = await api("/api/status");
   if(st.running || st.phase !== "attente"){ show("navRun", true); if(st.running){ startPolling(); go("run"); } }
@@ -127,7 +127,7 @@ function renderTools(){
     const cls = (t.hero ? "tool hero" : "tool") + (tool === t.k ? " sel" : "");
     const b = badge ? `<span class="badge ${t.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && t.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
     return [t.cat, `<button class="${cls}" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${caps}${b}</button>`];
-  }).concat(WEB ? [] : EXTRA.map(t => [t.cat, `<button class="tool" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span>${t.pro ? '<span class="badge brand">Pro</span>' : ""}</button>`]));
+  }).concat(WEB ? [] : EXTRA.map(t => [t.cat, `<button class="tool" data-k="${t.k}" data-tip="${esc(t.tip)}"><span class="ti">${svg(t.icon)}</span><b>${esc(t.name)}</b><span class="d">${esc(t.desc)}</span></button>`]));
   $("tools").innerHTML = CATS.map(([c, title]) => {
     const h = tiles.filter(x => c.split(" ").includes(x[0])).map(x => x[1]).join("");
     return h ? `<h3 class="tbx">${esc(title)}</h3><div class="tools">${h}</div>` : "";

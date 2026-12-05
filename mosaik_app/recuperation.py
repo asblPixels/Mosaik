@@ -105,7 +105,10 @@ def run_scan(cfg, job):
                 raise RuntimeError("Pas assez de place pour l'image : il faut %s, il reste %s"
                                    % (human(src_size), human(st.free)))
             job.started = time.time()
-            clone_image(source, img, job)
+            # Réglages matériels (bloc 3 du tableau de bord), bornés.
+            clone_image(source, img, job, retries=max(1, min(10, int(cfg.get("retries", 2)))),
+                        scrape_budget=float(max(0, min(86400, int(cfg.get("scrape", 600))))),
+                        chunk=max(4096, min(64 << 20, int(cfg.get("chunk", 1 << 20)))))
             if job.stop_flag:
                 raise KeyboardInterrupt
             job.say("Image créée. Les fichiers seront extraits de l'image (le disque n'est plus sollicité).")

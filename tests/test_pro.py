@@ -9,9 +9,9 @@ from mosaik_app.api.routes import ROUTES
 from mosaik_app.job import JOB
 
 
-def test_sans_pro():
-    assert pro.load() is False
-    assert not any(p.startswith("/api/pro/") for p in ROUTES["GET"])
+def test_outils_avances_charges():
+    assert pro.load() is True
+    assert "/api/pro/outil/ecran" in ROUTES["GET"] and "/api/pro/surveillance" in ROUTES["GET"]
 
 
 def test_avec_pro(monkeypatch):
@@ -26,7 +26,8 @@ def test_avec_pro(monkeypatch):
         seen["app"] = app
         return True
 
-    monkeypatch.setitem(sys.modules, "mosaik_pro", types.SimpleNamespace(register=register))
+    monkeypatch.setitem(sys.modules, "mosaik_outils", types.SimpleNamespace(register=register))
+    pro.TOOLS.clear()
     info = ROUTES["GET"]["/api/info"]
     try:
         assert pro.load() is True
@@ -49,7 +50,7 @@ def test_avec_pro(monkeypatch):
 def test_pro_casse(monkeypatch):
     def register(app):
         raise RuntimeError("module abîmé")
-    monkeypatch.setitem(sys.modules, "mosaik_pro", types.SimpleNamespace(register=register))
+    monkeypatch.setitem(sys.modules, "mosaik_outils", types.SimpleNamespace(register=register))
     assert pro.load() is False
 
 

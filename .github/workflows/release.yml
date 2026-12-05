@@ -47,6 +47,7 @@ jobs:
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules mosaik_app \
             --collect-submodules turbo \
+            --collect-submodules mosaik_outils \
             --hidden-import turbo.partitions --hidden-import turbo.fs_undelete --hidden-import turbo.imager \
             --hidden-import turbo.health --hidden-import turbo.client_report --hidden-import turbo.sanitize \
             --hidden-import turbo.sanitize_win --hidden-import winreg \
