@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-05 — Tous les supports, toutes les langues
+
+### Ajouté
+- **Systèmes de fichiers lus en lecture seule, sans outil externe** : Btrfs (sous-volumes, snapshots, compression zlib/lzo, fichiers supprimés via les anciennes racines), XFS v4/v5, F2FS (Android, cartes SD), JFS, HFS, HFS+ (même en conteneur HFS), MFS, UDF et ISO 9660 ; table de partitions Apple (APM) ; titres des morceaux d'iPod retrouvés (iTunesDB, ID3/M4A).
+- **Reconnaissance** de plus de 30 systèmes de fichiers et conteneurs (ReFS, ZFS, NILFS2, bcachefs, ReiserFS, LVM2, RAID Linux, LUKS, BitLocker…), affichée pour chaque disque et partition avec ou sans lecture des noms.
+- **Recherche par signatures élargie** : vidéos de caméras et drones (MTS/M2TS, MPG, MOV, GoPro, DJI), RAW X3F/MRW, AMR, MIDI, mails EML/MBOX, bases SQLite aux pages écrasées réparées, sauvegardes iPhone, KeePass, PDF fragmentés recollés ; volumes chiffrés signalés. Les fichiers abîmés sont gardés en « partiel », jamais écartés.
+- **Copier depuis un téléphone ou une tablette** (Android MTP, iPhone/iPad) : copie reprenable en lecture seule des fichiers exposés, empreintes SHA-256 et rapport CSV.
+- **Température toujours visible en couleur** avec bridage automatique : vert = pleine vitesse, orange = 75 %, rouge = 40 % ; pause seulement en forte surchauffe. LibreHardwareMonitorLib (MPL-2.0) intégrée à l'exe pour lire le processeur.
+- **Rapport client complet** (logo et coordonnées de l'atelier, état avant/après, résultat, empreintes, devis avec TVA 21 % en option) et page **Historique** des interventions (recherche, export CSV).
+- **Aide au tri des photos** : doublons visuels, regroupement par date et appareil, rangement en copie Année/Mois. Aucun tri sur la qualité : toutes les photos restent disponibles.
+- **Interface en français, anglais et néerlandais**.
+- **Installeur Windows** Mosaik-Setup.exe (non signé) et **clé USB de secours** bootable (docs/SECOURS.md).
+- **Banc d'essai hebdomadaire** sur disques virtuels (clonage, RAID, LUKS, effacement, récupération).
+
+### Limites connues
+- Ces nouveautés sont testées sur des images et des disques virtuels, pas encore sur du vrai matériel.
+
 ## [7.0.1] - 2026-12-05
 
 ### Modifié
