@@ -18,8 +18,9 @@ from .disques import smart_health
 from .clonage import clone_image
 
 
-def native_recover(source, out_root, job, hashdb, include_live=False):
-    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS)."""
+def native_recover(source, out_root, job, hashdb, include_live=False, only=None):
+    """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, Btrfs).
+    only : types de volumes à traiter (ex. ("Btrfs",) : The Sleuth Kit ne lit pas Btrfs, le moteur intégré complète)."""
     from turbo import fs_undelete, partitions
     src = Source(source)
     try:
@@ -30,10 +31,11 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
             lines.append("  #%s  %-28s %-10s début %s  taille %s" % (p["index"], p["type"], p.get("fs", ""),
                                                                     human(p["start"]), human(p["size"])))
         lines += [""] + ["Anomalie : " + x for x in an["problems"]] + ["Note : " + x for x in an["notes"]]
-        with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
-        for pb in an["problems"]:
-            job.say("Partitions : %s" % pb, "WARN", "PART")
+        if not only:
+            with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
+                fh.write("\n".join(lines) + "\n")
+            for pb in an["problems"]:
+                job.say("Partitions : %s" % pb, "WARN", "PART")
         if not vols:
             vols = [(0, "volume")]
         base = os.path.join(out_root, "Noms d'origine")
@@ -52,7 +54,10 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
-        if not any(fs_undelete.open_volume(src, off) for off, _ in vols):
+        if only:
+            if not any(getattr(fs_undelete.open_volume(src, off), "kind", None) in only for off, _ in vols):
+                return 0
+        elif not any(fs_undelete.open_volume(src, off) for off, _ in vols):
             # Aucun système de fichiers lisible (reformaté, partition supprimée) : on cherche les MFT NTFS restées sur le disque.
             job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues sur tout le disque…", "INFO", "MFT")
             lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop)
@@ -60,7 +65,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
                 job.say("MFT NTFS retrouvée : volume à l'octet %d, clusters de %d octets" % (start, cs), "OK", "MFT")
                 vols.append((start, "ntfs_retrouve%d" % k, (cs, mft, rs)))
         out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=job.should_stop,
-                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
+                                  on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"), kinds=only)
         job.message = ""
         return len(out)
     finally:
@@ -122,8 +127,14 @@ def run_scan(cfg, job):
             if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz"):
                 job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
                 n = tsk_recover(source, out_root, job, hashdb)
+                if not job.stop_flag and not WEB:
+                    # The Sleuth Kit ne lit pas Btrfs : le moteur intégré s'en charge, s'il y a un volume Btrfs.
+                    try:
+                        n += native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")), only=("Btrfs",))
+                    except (OSError, ValueError) as exc:
+                        job.say("Moteur intégré Btrfs : %s" % exc, "WARN", "UNDEL")
             else:
-                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS)", "INFO", "UNDEL")
+                job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, Btrfs)", "INFO", "UNDEL")
                 n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
