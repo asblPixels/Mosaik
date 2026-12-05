@@ -30,6 +30,12 @@ class App:
         if isinstance(card, dict):
             TOOLS.append({k: card[k] for k in _CARD if k in card})
 
+    def set_turbo(self, name, fn):
+        # Ultra Turbo : version parallèle d'une étape de l'imageur, au résultat identique (octet pour octet).
+        if name in ("compress", "hash_file") and callable(fn):
+            import turbo.imager
+            setattr(turbo.imager, name, fn)
+
     def pause_job(self):
         JOB.paused = True
 
