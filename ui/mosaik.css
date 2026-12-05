@@ -401,3 +401,5 @@ html[data-theme="light"]{color-scheme:light;--bg:#F2F4F7;--panel:#FFFFFF;--panel
 .hub-main #p-run > .head{display:none}
 @media (max-width:980px){.hub-grid{grid-template-columns:1fr}.hub-ctl{position:static;max-height:none}}
 .kpi b{font-size:inherit}
+pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
+#hexOff{width:140px}

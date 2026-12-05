@@ -72,7 +72,7 @@ $("hGo").onclick = async () => {
   try{
     await api("/api/start", {source, types, out: $("hOut").value, clone: $("hClone").checked && sourceIsDevice, aligned: !$("hDeep").checked,
       tsk: $("hNames").checked, carve: $("hCarve").checked, dedup: $("hDedup").checked, include_live: $("hLive").checked,
-      retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value});
+      retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked});
     startRun();
   }catch(e){ alertBox("hErr", e.erreur || "Erreur inconnue"); }
 };
@@ -98,3 +98,25 @@ function hubToolsList(){
 $("hParts").onclick = guided("parts");
 $("hRaid").onclick = () => outilOpen("raid_nas");
 $("hUnlock").onclick = () => outilOpen("dechiffrement");
+
+// Analyse hexadécimale (lecture seule) du disque ou de l'image choisi.
+async function hexShow(off){
+  let r;
+  try{ r = await api("/api/hex?src=" + encodeURIComponent(source) + "&off=" + Math.max(0, off)); }
+  catch(e){ $("hexOut").textContent = (e && e.erreur) || "Lecture impossible."; return; }
+  $("hexOff").value = r.offset; $("hexOut").textContent = r.lines.join("\n");
+  $("hexPos").textContent = "Secteur " + (r.offset / 512).toLocaleString("fr-BE") + " sur " + Math.ceil(r.size / 512).toLocaleString("fr-BE");
+}
+$("hHex").onclick = () => {
+  if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut.");
+  proPane();
+  $("destBox").innerHTML = `<h3>Analyse hexadécimale</h3><p>${esc(sourceLabel)} — lecture seule, 512 octets par page.</p>
+    <div class="pro-acts"><button class="btn" id="hexPrev" data-tip="Secteur précédent.">◀</button>
+    <input id="hexOff" type="number" min="0" step="512" value="0" data-tip="Décalage en octets (arrondi au secteur).">
+    <button class="btn" id="hexNext" data-tip="Secteur suivant.">▶</button><span class="muted" id="hexPos"></span></div>
+    <pre class="dest-info hex" id="hexOut"></pre>`;
+  $("hexPrev").onclick = () => hexShow(+$("hexOff").value - 512);
+  $("hexNext").onclick = () => hexShow(+$("hexOff").value + 512);
+  $("hexOff").onchange = () => hexShow(+$("hexOff").value);
+  hexShow(0);
+};

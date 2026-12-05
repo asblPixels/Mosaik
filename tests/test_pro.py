@@ -69,3 +69,12 @@ def test_set_turbo(monkeypatch):
     pro.App().set_turbo("compress", fast)
     pro.App().set_turbo("Imager", fast)                     # refusé : hors liste
     assert ti.compress is fast and not hasattr(ti, "Imager") or ti.Imager is not fast
+
+
+def test_hexa(tmp_path):
+    from mosaik_app.api import hexa
+    p = tmp_path / "d.img"
+    p.write_bytes(b"\x00" * 512 + b"MOSAIK" + b"\xff" * 1018)
+    d = hexa.dump(str(p), 600)
+    assert d["offset"] == 512 and d["lines"][0].startswith("000000000200  4D 4F 53 41 49 4B") and "MOSAIK" in d["lines"][0]
+    assert hexa._hex({"src": ["/etc/passwd-inexistant"]})[0] == 400

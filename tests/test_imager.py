@@ -138,3 +138,17 @@ def test_destination_differente_de_la_source():
     except ValueError:
         return
     raise AssertionError("l'image a pu écraser la source")
+
+
+def test_lecture_inversee():
+    """La lecture de la fin vers le début donne une image identique."""
+    import os as _os
+    from turbo.sector_reader import SectorReader
+    tmp = tempfile.mkdtemp()
+    src = _os.path.join(tmp, "d.bin")
+    data = _os.urandom(5 * 65536 + 1536)
+    open(src, "wb").write(data)
+    out = _os.path.join(tmp, "o.img")
+    r = SectorReader(src, out_image=out, chunk=65536, reverse=True)
+    r.run() if hasattr(r, "run") else r._copy_pass(False)
+    assert open(out, "rb").read() == data

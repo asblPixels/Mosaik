@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.0] - 2026-12-05
+
+### Ajouté
+- **Lecture inversée** (bloc « Erreurs matérielles ») : le disque est lu de la fin vers le début, utile quand il bloque dès le début.
+- **Analyse hexadécimale** (bloc « Options avancées ») : octets bruts du disque ou de l'image, secteur par secteur, en lecture seule.
+
 ## [6.0.0] - 2026-12-05 — Tout gratuit, Hub central
 
 ### Ajouté
