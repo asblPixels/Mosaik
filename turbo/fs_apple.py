@@ -20,6 +20,7 @@ import re
 import struct
 import unicodedata
 
+from turbo import fs_detect
 from turbo.dense_logger import Issues
 from turbo.fs_undelete import _rd
 
@@ -789,3 +790,76 @@ def retitle_ipod(reader, entries, say=None):
     if say and (by_db or by_tag):
         say("iPod : %d titre(s) retrouvé(s) via iTunesDB, %d via les balises" % (by_db, by_tag))
     return out
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+#  Lecteurs enregistrés dans turbo.fs_detect (clés « hfs », « hfsplus », « mfs »)
+# ═════════════════════════════════════════════════════════════════════════════
+
+class VolumeApple:
+    """Interface fs_detect : lister(chemin), lire(chemin, offset, n), fermer(), infos."""
+
+    def __init__(self, reader, vol):
+        self.reader, self.vol = reader, vol
+        self.fichiers, self.dossiers = {}, {"": set()}
+        for e in vol.walk():
+            parts = [p for p in e["path"].split("/") if p]
+            if not parts:
+                continue
+            for i in range(len(parts)):
+                parent, nom = "/".join(parts[:i]), parts[i]
+                self.dossiers.setdefault(parent, set()).add(nom)
+                if i < len(parts) - 1:
+                    self.dossiers.setdefault("/".join(parts[:i + 1]), set())
+            self.fichiers["/".join(parts)] = e
+        self.infos = {"systeme": vol.kind, "etiquette": getattr(vol, "label", ""), "fichiers": len(self.fichiers),
+                      "avertissements": [m for m, _d in vol.issues.lines()] if hasattr(vol.issues, "lines") else []}
+
+    @staticmethod
+    def _cle(chemin):
+        return "/".join(p for p in (chemin or "/").replace("\\", "/").split("/") if p)
+
+    def lister(self, chemin="/"):
+        c = self._cle(chemin)
+        if c in self.fichiers:
+            raise NotADirectoryError(chemin)
+        if c not in self.dossiers:
+            raise FileNotFoundError(chemin)
+        out = []
+        for nom in sorted(self.dossiers[c]):
+            k = (c + "/" + nom) if c else nom
+            e = self.fichiers.get(k)
+            if e is not None and k not in self.dossiers:
+                out.append({"nom": nom, "dir": False, "taille": e["size"], "mtime": e.get("mtime")})
+            else:
+                out.append({"nom": nom, "dir": True, "taille": 0, "mtime": None})
+        return out
+
+    def lire(self, chemin, offset=0, n=None):
+        c = self._cle(chemin)
+        if c in self.dossiers and c not in self.fichiers:
+            raise IsADirectoryError(chemin)
+        e = self.fichiers.get(c)
+        if e is None:
+            raise FileNotFoundError(chemin)
+        offset = max(0, int(offset or 0))
+        n = e["size"] - offset if n is None else max(0, min(int(n), e["size"] - offset))
+        return _Runs(self.reader, e["runs"], e["size"]).read(offset, n) if n > 0 else b""
+
+    def fermer(self):
+        self.fichiers, self.dossiers = {}, {"": set()}
+
+
+def _ouvrir(reader, offset=0, taille=None):
+    why = []
+    vol = open_volume(reader, offset or 0, None, why)
+    if vol is None:
+        raise fs_detect.LectureImpossible("Volume Apple illisible : %s" % (why[0] if why else "signature absente"))
+    try:
+        return VolumeApple(reader, vol)
+    except _ERR as e:
+        raise fs_detect.LectureImpossible("Volume Apple endommagé : %s" % (str(e) or e.__class__.__name__))
+
+
+for _cle in ("hfs", "hfsplus", "mfs"):
+    fs_detect.enregistrer(_cle, _ouvrir)

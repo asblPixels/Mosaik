@@ -589,7 +589,7 @@ def test_ipod_hfsplus_apm_titres_via_itunesdb_puis_balises(tmp_path):
         msgs = []
         rec = fs_undelete.recover(r, [(a["partitions"][-1]["start"], "partition3")], str(tmp_path / "out"),
                                   log=msgs.append)
-    rel = {os.path.relpath(x["dest"], str(tmp_path / "out")).split(os.sep, 1)[1]: x for x in rec}
+    rel = {os.path.relpath(x["dest"], str(tmp_path / "out")).replace(os.sep, "/").split("/", 1)[1]: x for x in rec}
     assert "Musique iPod/Mon Artiste/Mon Album/04 - Mon Titre.mp3" in rel                 # via iTunesDB
     assert "Musique iPod/Groupe ID3/Disque ID3/02 - Sous ID3.mp3" in rel                  # via ID3 (absent de la base)
     assert "iPod_Control/Music/F49/QRST.mp3" in rel                                        # sans titre : nom d'origine
@@ -630,3 +630,40 @@ def test_robustesse_images_aleatoires_et_mutees():
                 assert isinstance(res, list)
                 for e in res:
                     assert e["size"] >= 0 and all(o >= 0 and n >= 0 for o, n in e["runs"])
+
+
+# ───────────────────────────── fs_detect ─────────────────────────────
+
+def test_fs_detect_reconnait_et_ouvre_les_volumes_apple():
+    from turbo import fs_detect as fd
+    hfs = build_hfs([{"name": "Lisez-moi", "parent": 20, "data": b"abc" * 500, "mtime": T2}], dirs=[(20, 2, "Docs")])
+    plus = build_hfsplus([{"name": "a.txt", "parent": 2, "data": b"plus" * 100}])
+    mfs = build_mfs([{"name": "Note", "data": b"mfs" * 10}])
+    nb = 3 + len(plus) // 4096 + 2
+    wrap = bytearray(4 * 512 + nb * 4096 + 1024)
+    wrap[4 * 512 + 3 * 4096:4 * 512 + 3 * 4096 + len(plus)] = plus
+    m = hfs_mdb(1, nb, 4096, 4)
+    m[124:126] = b"H+"
+    struct.pack_into(">HH", m, 126, 3, len(plus) // 4096)
+    wrap[1024:1186] = m
+    for img, cle in ((hfs, "hfs"), (plus, "hfsplus"), (mfs, "mfs"), (bytes(wrap), "hfsplus")):
+        r = fd.detect(Mem(img))
+        assert r["cle"] == cle and r["lecture_noms"], r
+        v = fd.ouvrir_volume(r, Mem(img))
+        assert v.lister("/")
+        v.fermer()
+    v = fd.ouvrir_volume(fd.detect(Mem(hfs)), Mem(hfs))
+    assert v.lister("/") == [{"nom": "Docs", "dir": True, "taille": 0, "mtime": None}]
+    assert v.lister("/Docs") == [{"nom": "Lisez-moi", "dir": False, "taille": 1500, "mtime": T2}]
+    assert v.lire("/Docs/Lisez-moi") == b"abc" * 500 and v.lire("Docs/Lisez-moi", 3, 4) == b"abca"
+    for bad, exc in (("/Docs/x", FileNotFoundError), ("/Docs", IsADirectoryError)):
+        try:
+            v.lire(bad)
+            raise AssertionError(bad)
+        except exc:
+            pass
+    try:
+        fd.ouvrir_volume({"cle": "hfs"}, Mem(b"\0" * 4096))
+        raise AssertionError("volume vide accepté")
+    except fd.LectureImpossible:
+        pass
