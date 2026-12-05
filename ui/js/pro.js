@@ -2,8 +2,9 @@
    Le menu « Mosaïk Pro » est toujours visible ; en version Basic il présente les outils Pro. */
 let pro = null, proTimer = 0;
 const PRO_LISTE = ["Moteur Ultra Turbo (image disque sur tous les cœurs)", "Déverrouillage BitLocker, LUKS et VeraCrypt (clé connue)",
-  "Destruction certifiée NIST SP 800-88 avec certificat PDF", "Surveillance CPU, RAM et température, pause automatique",
-  "RAID et NAS (bientôt)", "Clonage de disque à disque (bientôt)"];
+  "RAID et NAS (Synology, QNAP, mdadm, LVM)", "Clonage de disque à disque", "Découpage, recollage et formatage",
+  "Destruction certifiée NIST SP 800-88, certificats à votre logo", "Surveillance CPU, RAM et température, pause automatique",
+  "Gestionnaire d'outils (téléchargements officiels vérifiés)"];
 
 async function proInit(){
   const open = () => { $("proModal").classList.add("show"); $("proClose").focus(); };

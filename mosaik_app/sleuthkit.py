@@ -9,7 +9,12 @@ import re
 import shutil
 import subprocess
 
-from .config import WINDOWS
+from .config import HERE, WINDOWS
+
+# The Sleuth Kit livré dans Mosaik.exe (Windows) : utilisé en priorité, sans installation.
+TSK_BUNDLED = os.path.join(HERE, "tsk", "bin")
+if os.path.isdir(TSK_BUNDLED):
+    os.environ["PATH"] = TSK_BUNDLED + os.pathsep + os.environ.get("PATH", "")
 
 
 CONTAINER_EXT = (".e01", ".ex01", ".s01", ".l01", ".vhd", ".vhdx", ".vmdk", ".aff", ".afd", ".afm")

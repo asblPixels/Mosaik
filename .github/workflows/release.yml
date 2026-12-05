@@ -30,6 +30,10 @@ jobs:
         shell: bash
         run: |
           pip install pyinstaller pillow pytest pywebview==6.2.1
+          # The Sleuth Kit pour Windows intégré à l'exe (version officielle, empreinte vérifiée).
+          curl -sSL -o tsk.zip https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.14.0/sleuthkit-4.14.0-win32.zip
+          echo "76a803a0dbbe203cf19c79e583413a2aa470aaf1f6349488f35d3ef7cb779a2a  tsk.zip" | sha256sum -c -
+          python -c "import zipfile,shutil;z=zipfile.ZipFile('tsk.zip');[z.extract(n,'tsk_x') for n in z.namelist() if '/bin/' in n or '/licenses/' in n];shutil.move('tsk_x/sleuthkit-4.14.0-win32','tsk')"
           # Interface (ui.html, ui/), logo et polices embarqués ; tout le paquet mosaik_app (contrôleurs
           # de l'API importés dynamiquement par le serveur) et tous les moteurs turbo/ (partitions,
           # fichiers supprimés, image disque, santé, rapport client…) collectés explicitement.
@@ -38,6 +42,7 @@ jobs:
             --paths . \
             --add-data "ui.html;." \
             --add-data "ui;ui" \
+            --add-data "tsk;tsk" \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules mosaik_app \
@@ -68,11 +73,12 @@ jobs:
           $line = Get-Content "$env:LOCALAPPDATA\Mosaik\mosaik.log" | Select-String '^MOSAIK_URL ' | Select-Object -Last 1
           $url = [uri]($line.Line.Substring(11))
           $info = Invoke-RestMethod ("http://127.0.0.1:18765/api/info" + $url.Query)
+          if (-not $info.tsk) { throw "The Sleuth Kit intégré introuvable dans l'exécutable" }
           if ($info.root -ne $true -or $info.windows -ne $true) { throw "Elevated Windows executable reported incorrect privileges" }
           $v = (Select-String -Path mosaik_app\config.py -Pattern '^VERSION = "(.+)"').Matches[0].Groups[1].Value
           if ($info.version -ne $v) { throw "Version inattendue : $($info.version)" }
           $ui = Invoke-WebRequest -UseBasicParsing ("http://127.0.0.1:18765/" + $url.Query)
-          if ($ui.Content -notmatch 'Choisir le disque' -or $ui.Content -notmatch 'id="tipbox"') { throw "Interface 4.0 absente de l'exécutable" }
+          if ($ui.Content -notmatch 'Que voulez-vous faire' -or $ui.Content -notmatch 'id="tipbox"') { throw "Interface 4.0 absente de l'exécutable" }
           # style et scripts de l'interface embarqués (ui/)
           foreach ($uf in @("ui/mosaik.css", "ui/js/base.js", "ui/js/demarrage.js")) {
             $s = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18765/$uf"
