@@ -9,6 +9,9 @@ Fonctionne sous Windows comme sous Linux, sans outil externe, en lecture seule :
     parents), données résidentes ou listes de fragments (runlists), dates d'origine, contrôle
     des clusters réattribués depuis la suppression ($Bitmap).
 
+XFS : lecteur dédié (turbo/fs_xfs.py) — clusters d'inodes libres dont le mode et les extents ont été
+conservés, noms retrouvés dans les répertoires (y compris l'espace libéré des blocs de répertoire).
+
 ext2/3/4 : ext4 efface les pointeurs des fichiers supprimés ; Mosaïk passe alors par
 The Sleuth Kit s'il est installé, et par la recherche par signature dans tous les cas.
 
@@ -1037,6 +1040,9 @@ def open_volume(reader, offset=0, issues=None, why=None):
             return NtfsVolume(reader, offset, issues)
         if b[3:11] == b"EXFAT   ":
             return ExFatVolume(reader, offset, issues)
+        if b[0:4] == b"XFSB":
+            from turbo.fs_xfs import XfsVolume
+            return XfsVolume(reader, offset, issues)
         if len(b) >= 512 and b[510:512] == b"\x55\xaa" and b[0] in (0xEB, 0xE9) and (
                 b[82:87] == b"FAT32" or b[54:57] == b"FAT"):
             return FatVolume(reader, offset, issues)
