@@ -7,22 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [6.1.0] - 2026-12-05
+## [7.0.0] - 2026-12-05 — Tout gratuit, Hub central
 
 ### Ajouté
 - **Lecture inversée** (bloc « Erreurs matérielles ») : le disque est lu de la fin vers le début, utile quand il bloque dès le début.
 - **Analyse hexadécimale** (bloc « Options avancées ») : octets bruts du disque ou de l'image, secteur par secteur, en lecture seule.
-
-## [6.0.0] - 2026-12-05 — Tout gratuit, Hub central
-
-### Ajouté
 - **Tous les outils avancés intégrés et gratuits** (fin de Mosaïk Pro, plus de licence) : RAID et NAS (0, 1, 5, JBOD, membre manquant), clonage de disque à disque, découpage/recollage d'image et formatage, déverrouillage BitLocker/LUKS/VeraCrypt (clé connue), destruction certifiée NIST SP 800-88 avec certificat PDF au nom et au logo de l'atelier, surveillance CPU/RAM/température avec pause automatique, Ultra Turbo, gestionnaire d'outils.
-- **Hub central** (accueil) sans menu caché : disque et santé S.M.A.R.T. en haut avec le bloqueur d'écriture ; à gauche toutes les options avec une explication sous chacune (méthode, types de fichiers et extensions, erreurs matérielles : image d'abord, relectures, taille des blocs, temps maximal sur les zones abîmées ; options avancées ; autres outils) ; au centre la carte du disque, le journal et les fichiers trouvés.
+- **Hub central** (accueil) sans menu caché : disque et santé S.M.A.R.T. en haut avec le bloqueur d'écriture ; à gauche toutes les options, une seule ouverte à la fois repliées en 5 groupes (une aide au survol de chacune) (méthode, types de fichiers et extensions, erreurs matérielles : image d'abord, relectures, taille des blocs, temps maximal sur les zones abîmées ; options avancées ; autres outils) ; au centre la carte du disque, le journal et les fichiers trouvés.
 - Les écrans d'outils proposent la liste des disques dans les champs disque/volume.
 
 ### Modifié
 - Charte « Labo & Technique » : sombre par défaut (#12151A), bleu électrique pour les actions, vert/ambre/rouge pour sain/lent/défectueux.
-
 
 ## [5.1.0] - 2026-12-05 — The Sleuth Kit intégré
 
