@@ -67,10 +67,10 @@ async function proWatch(){
   let s;
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
   const n = v => v == null ? "–" : Math.round(v), m = $("proMon");
-  m.className = "promon " + (s.niveau || "ok");
+  m.className = "kpi promon " + (s.niveau || "ok");
   m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · Proc. <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
     + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
-  m.setAttribute("data-tip", "Surveillance Mosaïk Pro : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
+  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance Mosaïk Pro : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
   show(m, true);
 }
 

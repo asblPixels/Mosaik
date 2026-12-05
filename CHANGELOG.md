@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-05 — Nouvelle interface (1/4)
+
+### Modifié
+- **Style « macOS »** : fenêtre claire et aérée, barre latérale translucide, cartes aux angles doux, typographie système ; mode sombre automatique selon le système.
+- **Barre d'outils en haut de chaque page** : page en cours, tâche en direct (étape, %, vitesse, pause ; un clic l'ouvre), température et charge (Mosaïk Pro), lecture seule.
+- **Navigation regroupée** : Accueil, Outils, Mosaïk Pro.
+
 ## [4.5.0] - 2026-12-05 — MFT retrouvée sans partition
 
 ### Ajouté

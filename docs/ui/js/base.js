@@ -57,6 +57,8 @@ function go(p){
   PAGES.forEach(x => show("p-" + x, x === p));
   document.querySelectorAll("#nav button[data-p]").forEach(b => b.classList.toggle("on", b.dataset.p === p));
   if(p === "turbo") tPoll(); if(p === "sanit") sLoad(); if(p === "report") rPrep();
+  const nb = document.querySelector(`#nav button[data-p="${p}"]`); if(nb) $("crumb").textContent = nb.textContent.trim();
   Tip.hide(); scrollTo(0, 0);
 }
+$("kTask").onclick = () => { if(!$("navRun").hidden) go("run"); };
 $("nav").onclick = e => { const b = e.target.closest("button[data-p]"); if(b) go(b.dataset.p); };
