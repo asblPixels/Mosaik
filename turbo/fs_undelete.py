@@ -1045,6 +1045,12 @@ def open_volume(reader, offset=0, issues=None, why=None):
         from turbo import fs_btrfs                      # import tardif : fs_btrfs importe ce module
         if fs_btrfs.probe(reader, offset):
             return fs_btrfs.BtrfsVolume(reader, offset, issues)
+        from turbo import fs_f2fs                     # import tardif : fs_f2fs importe ce module
+        if fs_f2fs.probe(reader, offset):
+            return fs_f2fs.F2fsVolume(reader, offset, issues)
+        from turbo import fs_jfs
+        if fs_jfs.probe(reader, offset):
+            return fs_jfs.JfsVolume(reader, offset, issues)
     except (ValueError, struct.error, IndexError, OverflowError) as e:
         if why is not None:
             why.append(str(e) or e.__class__.__name__)

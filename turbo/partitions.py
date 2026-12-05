@@ -157,6 +157,11 @@ def _probe_fs(reader, off):
                 return kind, total * bps, b[43:54].decode("latin-1").strip()
     if b[0:6] == b"LUKS\xba\xbe":
         return "LUKS (chiffré)", None, ""
+    if len(b) >= 1024 + 1280 and struct.unpack_from("<I", b, 1024)[0] == 0xF2F52010:
+        lbs, lbps = struct.unpack_from("<II", b, 1024 + 16)[0], struct.unpack_from("<I", b, 1024 + 20)[0]
+        blocks = struct.unpack_from("<Q", b, 1024 + 36)[0]
+        if 12 <= lbs <= 16 and lbps == 9 and blocks:
+            return "F2FS", blocks << lbs, b[1024 + 124:1024 + 124 + 128].decode("utf-16-le", "replace").split("\0")[0]
     if len(b) >= 1024 + 0x78 and b[1024 + 56:1024 + 58] == b"\x53\xef":
         sb = b[1024:]
         blocks = struct.unpack_from("<I", sb, 4)[0]
