@@ -56,7 +56,8 @@ Name: "{group}\Désinstaller {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon; Comment: "Récupération de fichiers"
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+; shellexec : Mosaïk demande les droits administrateur ; sans ce drapeau, le lancement en fin d'installation échoue (erreur 740).
+Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent shellexec
 
 [UninstallDelete]
 ; Le journal et les réglages de l'utilisateur (%LOCALAPPDATA%\Mosaik) sont volontairement conservés.
