@@ -217,12 +217,13 @@ class SectorReader:
     TRIM_MAX_FAILS = 8
 
     def __init__(self, source, out_image=None, sector_size=512, offset_start=0, offset_end=None,
-                 retries=1, map_path=None, chunk=1024 * 1024, logger=None, stop=None, progress=None):
+                 retries=1, map_path=None, chunk=1024 * 1024, logger=None, stop=None, progress=None, reverse=False):
         self.source = source
         self.out_image = out_image
         self.ss = int(sector_size)
         self.retries = max(1, int(retries))
         self.chunk = max(self.ss, int(chunk) - int(chunk) % self.ss)
+        self.reverse = bool(reverse)     # lecture de la fin vers le début (tête qui accroche au début du disque)
         self.logger, self.stop, self.progress = logger, stop, progress
         self.stopped = False
         self.fd = os.open(source, os.O_RDONLY | O_BINARY)  # lecture seule, toujours
@@ -302,6 +303,8 @@ class SectorReader:
     # --- passes ------------------------------------------------------------------
     def _copy_pass(self, skipping):
         """Lecture par gros blocs ; après 3 erreurs consécutives, saut exponentiel (si skipping)."""
+        if self.reverse:
+            return self._copy_reverse()
         max_skip = max(self.chunk, (self.map.end - self.map.start) // 100)
         max_skip -= max_skip % self.ss
         for pos, ln in self.map.pending():
@@ -323,6 +326,26 @@ class SectorReader:
                     if skipping and errors >= 3:
                         cur += skip  # zone sautée : reste '/', relue à la passe suivante
                         skip = min(skip * 2, max_skip)
+                self._tick()
+
+    def _copy_reverse(self):
+        """Copie de la fin vers le début, bloc par bloc (sans saut : les zones '-' sont reprises ensuite)."""
+        for pos, ln in reversed(list(self.map.pending())):
+            end = pos + ln
+            while end > pos:
+                if self._should_stop():
+                    return
+                n = min(self.chunk, end - pos)
+                start = end - n
+                try:
+                    data = self._read(start, n)
+                    self._store(start, data)
+                    if len(data) < n:
+                        self.map.mark(start + len(data), n - len(data), "-")
+                except OSError as e:
+                    self.map.mark(start, n, "-")
+                    self._note_bad(start, n, e)
+                end = start
                 self._tick()
 
     def _trim_pass(self):

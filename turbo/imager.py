@@ -200,7 +200,7 @@ class Imager:
 
     def __init__(self, source, dest, map_path=None, compress=False, keep_raw=None, verify=True,
                  retries=2, scrape_budget=600.0, sector_size=512, logger=None, stop=None,
-                 on_map=None, on_phase=None, reader_cls=RescueReader, chunk=1024 * 1024):
+                 on_map=None, on_phase=None, reader_cls=RescueReader, chunk=1024 * 1024, reverse=False):
         if not dest.lower().endswith((".img", ".dd", ".raw", ".bin")):
             dest += ".img"
         self.source, self.dest = source, dest
@@ -208,7 +208,7 @@ class Imager:
         self.compress, self.verify = compress, verify
         self.keep_raw = (not compress) if keep_raw is None else keep_raw
         self.retries, self.scrape_budget, self.ss = retries, scrape_budget, sector_size
-        self.chunk = chunk
+        self.chunk, self.reverse = chunk, reverse
         self.logger, self.stop = logger, stop
         self.on_map, self.on_phase = on_map, on_phase
         self.reader_cls = reader_cls
@@ -239,7 +239,7 @@ class Imager:
         resumed = os.path.exists(self.map_path)
         rd = self.reader_cls(self.source, out_image=self.dest, sector_size=self.ss,
                              retries=self.retries, map_path=self.map_path, logger=self.logger, stop=self.stop,
-                             chunk=self.chunk)
+                             chunk=self.chunk, reverse=self.reverse)
         rd.SCRAPE_BUDGET = self.scrape_budget
 
         def prog(done, total):

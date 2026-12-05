@@ -401,3 +401,16 @@ html[data-theme="light"]{color-scheme:light;--bg:#F2F4F7;--panel:#FFFFFF;--panel
 .hub-main #p-run > .head{display:none}
 @media (max-width:980px){.hub-grid{grid-template-columns:1fr}.hub-ctl{position:static;max-height:none}}
 .kpi b{font-size:inherit}
+pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
+#hexOff{width:140px}
+
+/* Hub épuré : un bloc ouvert à la fois, aides en infobulle */
+.hub .help{display:none}
+.blk{padding:0;gap:0}
+.blk>summary{list-style:none;cursor:pointer;padding:12px 14px;font:600 14px var(--ui);display:flex;justify-content:space-between}
+.blk>summary::-webkit-details-marker{display:none}
+.blk>summary::after{content:"+";color:var(--fg2)} .blk[open]>summary::after{content:"–"}
+.blk[open]{gap:10px;padding-bottom:12px} .blk>*:not(summary){margin:0 14px 10px}
+.hub-top{padding:8px 12px} .hub-top .wb small{display:none}
+.hub-hint{padding:48px 24px;text-align:center;font-size:15px}
+.blk>.btn.wide{width:auto}

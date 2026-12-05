@@ -7,7 +7,7 @@
 <meta name="description" content="Mosaïk : récupérez vos fichiers depuis une image disque, directement dans le navigateur. Recollage des fichiers fragmentés. Rien n'est envoyé sur internet.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="mosaik-token" content="">
-<link rel="stylesheet" href="ui/mosaik.css?v=6.0.0">
+<link rel="stylesheet" href="ui/mosaik.css?v=7.0.0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,7 +48,7 @@
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v6.0.0</span></div>
+    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v7.0.0</span></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -90,6 +90,7 @@
       </div>
       <div class="blk"><h4>3 · Erreurs matérielles</h4>
       <label class="tg" data-tip="Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image."><input type="checkbox" id="hClone"><span class="sw"></span><span><b>Ignorer les secteurs défectueux (image d'abord)</b><small class="help">Activez si le disque cliquette, ralentit le système ou affiche des erreurs : Mosaïk copie d'abord les zones saines dans une image, puis récupère depuis l'image.</small></span></label>
+      <label class="tg" data-tip="Lit le disque de la fin vers le début. Activez si la lecture bloque ou ralentit dès le début du disque (zone abîmée en tête)."><input type="checkbox" id="hReverse"><span class="sw"></span><span><b>Lecture inversée</b><small class="help">Activez si le disque bloque dès le début : la fin est lue d'abord.</small></span></label>
         <div class="nums">
           <label data-tip="Nombre de relectures d'un secteur illisible. Plus = plus de chances, mais plus d'usure.">Relectures<input type="number" id="hRetries" min="1" max="10" value="2"></label>
           <label data-tip="Taille des blocs lus d'un coup. Petits blocs = plus précis autour des zones abîmées ; gros blocs = plus rapide.">Taille des blocs<select id="hChunk"><option value="65536">64 Ko</option><option value="262144">256 Ko</option><option value="1048576" selected>1 Mo</option><option value="4194304">4 Mo</option></select></label>
@@ -99,6 +100,7 @@
       </div>
       <div class="blk"><h4>4 · Options avancées</h4>
         <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule.">Reconstruction RAID virtuel</button>
+        <button class="btn ghost wide" id="hHex" data-tip="Affiche les octets bruts du disque, secteur par secteur (lecture seule).">Analyse hexadécimale</button>
         <button class="btn ghost wide" id="hUnlock" data-tip="BitLocker, LUKS, VeraCrypt avec la clé connue.">Déverrouiller un volume chiffré</button>
       <label class="tg" data-tip="Une seule copie de chaque fichier identique."><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b>Écarter les doublons</b><small class="help">Une seule copie de chaque fichier identique.</small></span></label>
       <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)."><input type="checkbox" id="hLive"><span class="sw"></span><span><b>Inclure les fichiers non supprimés</b><small class="help">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
@@ -438,17 +440,17 @@
 <div id="tipbox" role="tooltip"></div>
 
 <script src="app/web.js"></script>
-<script src="ui/js/base.js?v=6.0.0"></script>
-<script src="ui/js/accueil.js?v=6.0.0"></script>
-<script src="ui/js/partitions.js?v=6.0.0"></script>
-<script src="ui/js/sante.js?v=6.0.0"></script>
-<script src="ui/js/progression.js?v=6.0.0"></script>
-<script src="ui/js/systeme.js?v=6.0.0"></script>
-<script src="ui/js/rapport.js?v=6.0.0"></script>
-<script src="ui/js/effacement.js?v=6.0.0"></script>
-<script src="ui/js/tri.js?v=6.0.0"></script>
-<script src="ui/js/pro.js?v=6.0.0"></script>
-<script src="ui/js/hub.js?v=6.0.0"></script>
-<script src="ui/js/demarrage.js?v=6.0.0"></script>
+<script src="ui/js/base.js?v=7.0.0"></script>
+<script src="ui/js/accueil.js?v=7.0.0"></script>
+<script src="ui/js/partitions.js?v=7.0.0"></script>
+<script src="ui/js/sante.js?v=7.0.0"></script>
+<script src="ui/js/progression.js?v=7.0.0"></script>
+<script src="ui/js/systeme.js?v=7.0.0"></script>
+<script src="ui/js/rapport.js?v=7.0.0"></script>
+<script src="ui/js/effacement.js?v=7.0.0"></script>
+<script src="ui/js/tri.js?v=7.0.0"></script>
+<script src="ui/js/pro.js?v=7.0.0"></script>
+<script src="ui/js/hub.js?v=7.0.0"></script>
+<script src="ui/js/demarrage.js?v=7.0.0"></script>
 </body>
 </html>
