@@ -402,3 +402,8 @@ pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
 .hub-top{padding:8px 12px} .hub-top .wb small{display:none}
 .hub-hint{padding:48px 24px;text-align:center;font-size:15px}
 .blk>.btn.wide{width:auto}
+
+/* Température : vert pleine vitesse, orange 75 %, rouge bridé */
+.promon .t-ok{color:#10B981} .promon .t-avertissement{color:#F59E0B} .promon .t-critique{color:#EF4444}
+.promon .dot{background:#10B981} .promon.avertissement .dot{background:#F59E0B} .promon.critique .dot{background:#EF4444}
+.promon.avertissement,.promon.critique{color:var(--fg)}
