@@ -7,7 +7,7 @@ reçoit une position sur le disque et renvoie un Carved ou None."""
 
 import struct
 
-from .fragments import Carved
+from .fragments import Carved, fin_estimee
 from .octets import u16be, u32be, u32le
 
 
@@ -140,7 +140,7 @@ class CamerasCarvers:
             if len(blk) < 4 * 1024 * 1024:
                 break
             p += 4 * 1024 * 1024
-        return None
+        return Carved("x3f", [(off, fin_estimee(s, off + 28) - off)], "partiel", "répertoire de fin introuvable")
 
     # ── MRW (Minolta / Konica Minolta) ──────────────────────────────────────
     def mrw(self, off):
@@ -156,15 +156,17 @@ class CamerasCarvers:
         while q + 8 <= len(blocks):
             t, ln = blocks[q:q + 4], u32be(blocks, q + 4)
             if t[:1] != b"\x00" or not t[1:].isalpha() or q + 8 + ln > len(blocks):
-                return None
+                break
             if t == b"\x00PRD":
                 prd = blocks[q + 8:q + 8 + ln]
             q += 8 + ln
-        if q != data_at or prd is None or len(prd) < 19:
-            return None
-        h_, w_ = u16be(prd, 8), u16be(prd, 10)
-        if not 64 <= h_ <= 20000 or not 64 <= w_ <= 20000:
-            return None
+        h_ = w_ = 0
+        if prd is not None and len(prd) >= 19:
+            h_, w_ = u16be(prd, 8), u16be(prd, 10)
+        if q != data_at or not 64 <= h_ <= 20000 or not 64 <= w_ <= 20000:
+            if not q:
+                return None
+            return Carved("mrw", [(off, fin_estimee(s, off + 8) - off)], "partiel", "en-tête abîmé : taille estimée")
         bits = prd[16]
         raw = h_ * w_ * 3 // 2 if (bits == 12 and prd[18] == 89) else h_ * w_ * 2
         end = 8 + data_at + raw
@@ -205,7 +207,7 @@ class CamerasCarvers:
             if i == 0 and not done:
                 break
         if frames < 50:
-            return None
+            return Carved("amr", [(off, p - off)], "partiel", "enregistrement très court ou abîmé") if frames else None
         return Carved("amr", [(off, p - off)], "complet", "fin repérée au premier octet qui n'est plus une trame AMR")
 
     # ── MIDI : en-tête puis pistes « MTrk » de longueur connue ──────────────

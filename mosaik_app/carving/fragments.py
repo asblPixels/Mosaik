@@ -79,6 +79,22 @@ class Carved:
         return sum(l for _, l in self.frags) + len(self.tail)
 
 
+def fin_estimee(src, debut, limit=64 * 1024 * 1024):
+    """Fin probable d'un fichier abîmé dont la taille est inconnue : premier secteur vide ou début
+    d'un autre fichier connu après debut (au plus limit octets). Sert à garder un fichier « partiel »
+    plutôt qu'à l'écarter."""
+    from .octets import looks_like_header
+    q = debut
+    while q < debut + limit:
+        blk = src.read(q, 512)
+        if not blk.strip(b"\0") or (q > debut and looks_like_header(blk)):
+            break
+        q += len(blk)
+        if len(blk) < 512:
+            break
+    return q
+
+
 class GapSearch:
     """Quand un fichier « casse » (CRC faux, structure invalide), on suppose
     qu'il continue plus loin sur le disque, à une frontière de cluster.

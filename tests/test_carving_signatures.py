@@ -239,7 +239,8 @@ def test_x3f_et_mrw():
     d = x3f()
     r = carve(d, "x3f", off=1024, pad=4000)
     assert r.ext == "x3f" and r.frags == [(1024, len(d))]
-    assert carve(d[:-4] + b"\0\0\0\0", "x3f") is None             # pointeur de répertoire faux
+    abime = carve(d[:-4] + b"\0\0\0\0", "x3f")                      # pointeur de répertoire faux : gardé, partiel
+    assert abime.ext == "x3f" and abime.status == "partiel"
     assert carve(b"FOVb" + rnd(5000), "x3f") is None
     m = mrw()
     r = carve(m, "mrw", pad=100)
@@ -293,7 +294,10 @@ def test_wal():
     cass[32 + 24 + 512 + 30] ^= 0xFF                             # 2e trame corrompue
     r = carve(bytes(cass), "sqlwal")
     assert r.size == 32 + 24 + 512
-    assert carve(b"\x37\x7f\x06\x82" + rnd(600), "sqlwal") is None
+    assert carve(b"\x37\x7f\x06\x82" + rnd(600), "sqlwal") is None   # en-tête faux : pas un WAL
+    assert carve(d[:32] + rnd(600), "sqlwal").status == "partiel"        # en-tête juste, trames perdues
+    assert carve(b"#!AMR\n" + bytes([0x3C]) + rnd(31) + bytes(500), "amr").status == "partiel"
+    assert carve(b"%PDF-1.4\n" + rnd(3000, 0x41, 0x7A) + bytes(512), "pdf").status == "partiel"
 
 
 def test_sqlite_pages_ecrasees_reconstruites(tmp_path):
@@ -351,7 +355,8 @@ def test_ibackup_plist_mbdb():
     r = carve(x + rnd(200), "ibackup")
     assert r.ext == "plist" and r.size == len(x) and "Info.plist" in r.note
     assert carve(b'<?xml version="1.0"?><svg></svg>' + bytes(100), "ibackup") is None
-    assert carve(b"bplist00" + rnd(3000), "ibackup") is None
+    abime = carve(b"bplist00" + rnd(3000) + bytes(1024), "ibackup")    # sans fin lisible : gardé, partiel
+    assert abime.status == "partiel" and 3008 <= abime.size <= 3008 + 512
     m = mbdb()
     r = carve(m + rnd(100), "ibackup")
     assert r.ext == "mbdb" and r.size == len(m)
@@ -439,7 +444,6 @@ def test_pdf_contigu_fragmente_et_incoherent():
     faux[CS:CS + 3 * CS] = rnd(3 * CS, 0x41, 0x7A)
     res = carve(bytes(faux), "pdf", pad=100)
     assert res and "xref" in res.note
-    assert carve(b"%PDF-1.4\n" + rnd(300, 0x41, 0x7A), "pdf") is None
 
 
 # ── faux positifs, cohérence de la configuration ────────────────────────────

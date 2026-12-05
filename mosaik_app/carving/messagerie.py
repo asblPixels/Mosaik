@@ -8,7 +8,7 @@ reçoit une position sur le disque et renvoie un Carved ou None."""
 import re
 import struct
 
-from .fragments import Carved
+from .fragments import Carved, fin_estimee
 from .octets import u16be, u32be, u32le, looks_like_header
 
 _BINAIRE = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1a\x1c-\x1f]")
@@ -128,7 +128,7 @@ class MessagerieCarvers:
                 break
             s0, s1, p, frames = c0, c1, p + 24 + ps, frames + 1
         if not frames:
-            return None
+            return Carved("wal", [(off, 32)], "partiel", "en-tête seul : aucune trame valide") if p == off + 32 else None
         return Carved("wal", [(off, p - off)], "complet", "%d page(s) récente(s) d'une base SQLite" % frames)
 
     # ── Sauvegardes iPhone / iTunes : plist et Manifest.mbdb ────────────────
@@ -176,7 +176,7 @@ class MessagerieCarvers:
             if len(blk) < 4 * 1024 * 1024 + 32:
                 break
             p += 4 * 1024 * 1024
-        return None
+        return Carved("plist", [(off, fin_estimee(s, off + 8) - off)], "partiel", "fin de liste introuvable")
 
     def _mbdb(self, off):
         d = self.src.read(off, 16 * 1024 * 1024)
@@ -238,7 +238,7 @@ class MessagerieCarvers:
                     return Carved("kdbx", [(off, min(p, s.size) - off)], "partiel", "bloc final manquant") if blocs else None
                 ln = u32le(b, 32)
                 if ln > 64 * 1024 * 1024:
-                    return None
+                    return Carved("kdbx", [(off, p - off)], "partiel", "bloc abîmé") if blocs else None
                 p += 36 + ln
                 blocs += 1
                 if ln == 0:
@@ -256,6 +256,6 @@ class MessagerieCarvers:
                 break
         taille = (q - debut) // 16 * 16
         if taille < 32:
-            return None
+            taille = 0
         return Carved("kdbx", [(off, debut + taille - off)], "partiel",
                       "KDBX 3 : taille estimée (pas de marqueur de fin), la fin peut contenir des octets en trop")

@@ -9,7 +9,7 @@ import struct
 import time
 import zlib
 
-from .fragments import Layout, Carved
+from .fragments import Layout, Carved, fin_estimee
 from .octets import u16be, u32be, u16le, u32le
 
 
@@ -24,8 +24,14 @@ class DocumentsCarvers:
         """PDF : fin à « %%EOF », puis contrôle de la table xref (chaque objet est-il bien là ?).
         Si la table ne correspond pas, tentative de recollage de deux fragments (coupure + reprise)."""
         res = self._pdf_simple(off)
-        if res is None or len(res.frags) != 1:
-            return res if res is not None else self._pdf_glue(off, None)
+        if res is None:
+            res = self._pdf_glue(off, None)
+            if res is None:             # ni « %%EOF » ni recollage : on garde ce qui reste, marqué partiel
+                end = fin_estimee(self.src, off + 5)
+                res = Carved("pdf", [(off, end - off)], "partiel", "fin « %%EOF » introuvable") if end - off > 512 else None
+            return res
+        if len(res.frags) != 1:
+            return res
         size = res.frags[0][1]
         lay = Layout(self.src, off, size)
         info = self._pdf_xref(lay.read, size)
