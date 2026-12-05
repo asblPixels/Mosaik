@@ -16,11 +16,12 @@ function proPane(){ $("proModal").classList.add("show"); $("proClose").focus(); 
 async function proWatch(){
   let s;
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
-  const n = v => v == null ? "–" : Math.round(v), m = $("proMon");
-  m.className = "kpi promon " + (s.niveau || "ok");
-  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · <span data-tip="Température du processeur. « – » : Windows ne la fournit pas sur ce PC (fréquent sur portables). Lancez LibreHardwareMonitor avec son serveur web (port 8085) : Mosaïk la lira.">Proc.</span> <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
-    + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
-  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
+  const n = v => v == null ? "–" : Math.round(v), m = $("proMon"), niv = s.niveau || "ok";
+  const vit = s.en_pause ? "En pause" : niv === "critique" ? "Bridé 40 %" : niv === "avertissement" ? "Vitesse 75 %" : "Pleine vitesse";
+  m.className = "kpi promon " + niv;
+  m.innerHTML = `<i class="dot"></i><b class="t-${niv}">${vit}</b> · CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b>`
+    + ` · Proc. <b class="t-${s.niv_cpu || "ok"}">${n(s.temp_cpu)} °C</b> · Disque <b class="t-${s.niv_disque || "ok"}">${n(s.temp_disque)} °C</b>`;
+  m.setAttribute("data-tip", (s.message || "") + " Vert : pleine vitesse. Orange : vitesse réduite à 75 %. Rouge : vitesse bridée à 40 % pour soulager processeur, mémoire et disque ; au-delà, pause jusqu'au refroidissement. « – » : capteur indisponible sur ce PC.");
   show(m, true);
 }
 

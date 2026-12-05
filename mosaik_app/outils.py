@@ -28,6 +28,7 @@ OUTILS = {
     "effacement": ("effacer", "Effacement sécurisé"),
     "sante": ("surveiller", "Santé du disque"),
     "rapport": ("surveiller", "Rapport client"),
+    "historique": ("surveiller", "Historique des interventions"),
 }
 
 _IDS = {c[0] for c in CATEGORIES}
