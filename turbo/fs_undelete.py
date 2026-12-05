@@ -639,6 +639,25 @@ class NtfsVolume:
         self.mft_size = min(data["size"], data.get("init") or data["size"])
         self.bitmap = None
 
+    @classmethod
+    def from_mft(cls, reader, start, cs, mft_off, rec_size=1024, bps=512, issues=None):
+        """Volume NTFS dont le secteur de démarrage est perdu (formatage, partition supprimée) :
+        reconstruit à partir de l'enregistrement $MFT retrouvé à l'octet `mft_off`."""
+        self = cls.__new__(cls)
+        self.r, self.off, self.issues = reader, start, issues if issues is not None else Issues(MODULE)
+        self.bps, self.cs, self.rec_size = bps, cs, rec_size
+        avail = _size_of(reader)
+        self.total = max(0, avail - start) if avail else 1 << 62
+        self.nclusters = self.total // cs
+        self.mft_lcn, self.mirr_lcn = (mft_off - start) // cs, 0
+        data = self._mft_data(self.record_at(mft_off, []))
+        if data is None:
+            raise ValueError("MFT illisible")
+        self.mft_runs = data["runs"]
+        self.mft_size = min(data["size"], data.get("init") or data["size"])
+        self.bitmap = None
+        return self
+
     def _mft_data(self, rec):
         if rec is None:
             return None
@@ -730,7 +749,8 @@ class NtfsVolume:
                     continue
                 start_vcn = struct.unpack_from("<Q", rec, pos + 0x10)[0]
                 roff = struct.unpack_from("<H", rec, pos + 0x20)[0]
-                a.update(size=struct.unpack_from("<Q", rec, pos + 0x30)[0],
+                a.update(alloc=struct.unpack_from("<Q", rec, pos + 0x28)[0],
+                         size=struct.unpack_from("<Q", rec, pos + 0x30)[0],
                          init=struct.unpack_from("<Q", rec, pos + 0x38)[0],
                          runs=decode_runlist(rec[pos:pos + ln], roff) if roff < ln else [], start_vcn=start_vcn)
             else:
@@ -955,6 +975,52 @@ class NtfsVolume:
 #  Aiguillage et extraction
 # ═════════════════════════════════════════════════════════════════════════════
 
+_MFT_NAME = "$MFT".encode("utf-16-le")
+
+
+def find_lost_ntfs(reader, stop=None, block=4 * 1024 * 1024, limit=8, progress=None):
+    """Cherche sur tout le support les MFT de volumes NTFS dont le secteur de démarrage a disparu
+    (disque reformaté, partition supprimée, table de partitions écrasée).
+
+    Repère l'enregistrement $MFT (signature FILE, nom « $MFT », données non résidentes) ;
+    la taille de cluster se déduit de sa taille allouée, le début du volume de son premier fragment.
+    Renvoie [(début du volume, taille de cluster, octet de l'enregistrement $MFT, taille d'enregistrement)]."""
+    size, found, pos = _size_of(reader), [], 0
+    probe = NtfsVolume.__new__(NtfsVolume)
+    probe.r, probe.bps, probe.issues = reader, 512, Issues(MODULE)
+    while pos < size and len(found) < limit:
+        if stop and stop():
+            break
+        try:
+            b = reader.read(pos, block + 4096)
+        except OSError:
+            pos += block
+            continue
+        i = b.find(b"FILE")
+        while i != -1 and i < block:
+            if i % 512 == 0 and _MFT_NAME in b[i:i + 1024]:
+                for rec_size in (1024, 4096):
+                    probe.rec_size = rec_size
+                    try:
+                        d = probe._mft_data(probe.record_at(pos + i))
+                    except _PARSE_ERRORS:
+                        d = None
+                    n = sum(c for _, c in d["runs"]) if d else 0
+                    if not n or d["runs"][0][0] is None or not d.get("alloc") or d["alloc"] % n:
+                        continue
+                    cs = d["alloc"] // n
+                    start = pos + i - d["runs"][0][0] * cs
+                    if cs in [512 << k for k in range(13)] and start >= 0 and start % 512 == 0 and \
+                            all(x[0] != start for x in found):
+                        found.append((start, cs, pos + i, rec_size))
+                        break
+            i = b.find(b"FILE", i + 4)
+        pos += block
+        if progress:
+            progress(min(pos, size), size)
+    return found
+
+
 def open_volume(reader, offset=0, issues=None, why=None):
     """Ouvre le système de fichiers pris en charge à l'octet `offset`, sinon None.
 
@@ -1037,6 +1103,7 @@ def _bound(entry, reader_size, issues):
 
 def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=None, log=None, logger=None):
     """Parcourt les volumes [(offset, étiquette)] et extrait les fichiers supprimés.
+    Un volume NTFS perdu s'écrit (offset, étiquette, (taille de cluster, octet de $MFT, taille d'enregistrement)).
 
     log    : fonction log(texte) pour les étapes ;
     logger : objet .log(statut, module, message, **m) (DenseLogger…) : les anomalies non bloquantes
@@ -1052,12 +1119,20 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
         elif log:
             log(msg if status in ("INFO", "OK") else "Avertissement : " + msg)
 
-    for offset, label in volumes:
+    for v in volumes:
+        offset, label, lost = v[0], v[1], (v[2] if len(v) > 2 else None)
         if stop and stop():
             break
         issues = Issues(MODULE)
         why = []
-        vol = open_volume(reader, offset, issues, why)
+        if lost:                              # NTFS sans secteur de démarrage (find_lost_ntfs)
+            try:
+                vol = NtfsVolume.from_mft(reader, offset, lost[0], lost[1], lost[2], issues=issues)
+            except _PARSE_ERRORS as e:
+                vol = None
+                why.append(str(e))
+        else:
+            vol = open_volume(reader, offset, issues, why)
         if not vol:
             if why:
                 say("WARN", "%s : volume ignoré (structure inutilisable)" % label, octet=offset, raison=why[0])

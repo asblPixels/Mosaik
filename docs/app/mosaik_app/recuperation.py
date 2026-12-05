@@ -52,6 +52,13 @@ def native_recover(source, out_root, job, hashdb, include_live=False):
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
+        if not any(fs_undelete.open_volume(src, off) for off, _ in vols):
+            # Aucun système de fichiers lisible (reformaté, partition supprimée) : on cherche les MFT NTFS restées sur le disque.
+            job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues sur tout le disque…", "INFO", "MFT")
+            lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop)
+            for k, (start, cs, mft, rs) in enumerate(lost, 1):
+                job.say("MFT NTFS retrouvée : volume à l'octet %d, clusters de %d octets" % (start, cs), "OK", "MFT")
+                vols.append((start, "ntfs_retrouve%d" % k, (cs, mft, rs)))
         out = fs_undelete.recover(src, vols, base, include_live=include_live, stop=job.should_stop,
                                   on_file=on_file, log=lambda msg: job.say(msg, "INFO", "UNDEL"))
         job.message = ""
