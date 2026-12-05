@@ -78,8 +78,9 @@ async function loadDevices(){
     const title = isPart ? (d.label || d.name) : (d.model || d.name);
     const sub = [d.path, human(d.size), d.fs, isPart ? "partition" : (d.tran||"").toUpperCase()].filter(Boolean).join(" · ");
     const warn = d.mount ? `<div class="w">⚠ En cours d'utilisation (${esc(d.mount)})${d.mount === "/" ? " — c'est le système !" : ""}</div>` : "";
-    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
-    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${warn}</span></button>`;
+    const fsm = d.fs_message ? `<div class="fsmsg">${esc(d.fs_message)}</div>` : "";
+    const tip = (isPart ? "Partition " : "Disque entier ") + title + " (" + human(d.size) + "). " + (d.fs_message ? d.fs_message + ". " : "") + (isPart ? "Choisissez plutôt le disque entier si la partition a été supprimée ou reformatée." : "Analyse tout le disque, y compris les partitions supprimées.") + (d.mount ? " Attention : il est utilisé, évitez d'y écrire pendant la récupération." : "");
+    return `<button class="dev ${isPart ? "part" : ""}" data-p="${esc(d.path)}" data-l="${esc(title)}" data-tip="${esc(tip)}"><span class="di">${svg(ic)}</span><span><b>${esc(title)}</b><small>${esc(sub)}</small>${fsm}${warn}</span></button>`;
   }).join("");
 }
 $("devs").onclick = e => {
