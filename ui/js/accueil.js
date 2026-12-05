@@ -192,8 +192,8 @@ document.querySelector(".stepper").onclick = e => { const b = e.target.closest("
 $("back3").onclick = () => setStep(2);
 
 /* types de fichiers (groupes) */
-const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","psd","mp4"], docs:["pdf","zip","ole","rtf","sqlite","pst"],
-                 media:["mp3","flac","ogg","aiff","mp4","riff","mkv","asf","flv"], all:null};
+const PRESETS = {photos:["jpg","png","gif","bmp","tiff","raf","x3f","mrw","psd","mp4"], docs:["pdf","zip","ole","rtf","sqlite","sqlwal","pst","eml","mbox"],
+                 media:["mp3","mpa","flac","ogg","aiff","amr","midi","mp4","mov","mts","mpg","riff","mkv","asf","flv"], all:null};
 function buildTypes(){
   const fam = info.families || {};
   let groups = info.groups && info.groups.length ? info.groups : [["Formats", Object.keys(fam)]];

@@ -13,7 +13,7 @@ import time
 import webbrowser
 
 from . import etat
-from .config import APP, ENTRY, HERE, VERSION, WINDOWS, human
+from .config import APP, ENTRY, HERE, VERSION, WINDOWS, FAMILIES, human
 from .disques import same_physical_device
 from .job import JOB
 from .plateforme import is_admin
@@ -24,8 +24,12 @@ from .vie import serve
 def cli(args):
     if same_physical_device(args.cli, args.sortie or etat.DEFAULT_OUT):
         sys.exit("Refusé : le dossier de sortie est sur le disque à récupérer.")
+    types = [x.strip() for x in args.types.split(",") if x.strip()] if args.types else None
+    inconnus = [x for x in types or [] if x not in FAMILIES]
+    if inconnus:
+        sys.exit("Types inconnus : %s. Types possibles : %s" % (", ".join(inconnus), ", ".join(FAMILIES)))
     cfg = {"source": args.cli, "out": args.sortie or etat.DEFAULT_OUT, "clone": args.cloner,
-           "types": args.types.split(",") if args.types else None,
+           "types": types,
            "aligned": not args.profond, "owner": None, "tsk": not args.sans_tsk,
            "carve": not args.sans_signatures, "hashdb": args.hachages}
     JOB.reset()
@@ -118,7 +122,7 @@ def main():
     ap = argparse.ArgumentParser(prog="mosaik", description="%s — récupération visuelle de fichiers" % APP)
     ap.add_argument("--cli", metavar="SOURCE", help="mode texte : disque, partition ou image à analyser")
     ap.add_argument("--sortie", metavar="DOSSIER", help="dossier où enregistrer les fichiers")
-    ap.add_argument("--types", help="familles de formats, ex. jpg,png,tiff,raf,psd,pdf,zip,ole,rtf,pst,sevenz,rar,gz,bz2,xz,riff,mp4,mkv,asf,flv,mp3,flac,ogg,aiff,sqlite")
+    ap.add_argument("--types", help="familles de formats séparées par des virgules, parmi : " + ",".join(FAMILIES))
     ap.add_argument("--cloner", action="store_true", help="cloner d'abord le disque abîmé vers une image")
     ap.add_argument("--profond", action="store_true", help="chercher aussi hors des limites de secteur (plus lent)")
     ap.add_argument("--sans-tsk", action="store_true", help="ne pas utiliser The Sleuth Kit")

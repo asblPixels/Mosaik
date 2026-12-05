@@ -13,7 +13,9 @@ def u32le(b, o=0): return struct.unpack_from("<I", b, o)[0]
 HEADER_SIGS = [b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a", b"%PDF-",
                b"PK\x03\x04", b"RIFF", b"ID3", b"SQLite format 3\x00", b"8BPS\x00",
                b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", b"7z\xbc\xaf\x27\x1c", b"Rar!\x1a\x07", b"OggS\x00\x02",
-               b"fLaC\x00", b"FUJIFILMCCD-RAW", b"!BDN", b"\xfd7zXZ\x00", b"{\\rtf1"]
+               b"fLaC\x00", b"FUJIFILMCCD-RAW", b"!BDN", b"\xfd7zXZ\x00", b"{\\rtf1",
+               b"bplist00", b"\x03\xd9\xa2\x9a\x67\xfb\x4b\xb5", b"\x37\x7f\x06\x82", b"\x37\x7f\x06\x83",
+               b"MThd", b"#!AMR", b"FOVb", b"\x00MRM"]
 
 
 def looks_like_header(b):
