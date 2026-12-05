@@ -3,7 +3,6 @@
 
 function hubInit(){
   if(WEB) return;
-  $("hubMain").append($("p-run"));          // le suivi en direct vit dans le Hub
   $("hOut").value = info.out || "";
   show("stop", false);
   hubTypes(); hubDevices(); hubToolsList();
@@ -65,7 +64,6 @@ $("hImg").onchange = () => { const v = $("hImg").value.trim(); if(!v) return; $(
 $("hRefresh").onclick = hubDevices;
 
 $("hGo").onclick = async () => {
-  show("p-run", true); $("hHint").hidden = true;
   alertBox("hErr", "");
   const types = [...document.querySelectorAll("#hTypes .chip.on")].map(c => c.dataset.k);
   if(!$("hNames").checked && !$("hCarve").checked) return alertBox("hErr", "Activez au moins une méthode d'analyse.");
@@ -79,7 +77,7 @@ $("hGo").onclick = async () => {
 };
 
 // Tous les autres outils, visibles en permanence (aucun menu).
-function guided(k){ return () => { if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut."); tool = k; renderTools(); prepareTool(); go("guide"); setStep(3); }; }
+function guided(k){ return () => { if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut."); tool = k; renderTools(); prepareTool(); go("home"); setStep(3); }; }
 const HUB_TOOLS = [
   ["Image disque", "Copie un disque fragile, zones saines d'abord.", guided("image")],
   ["Santé du disque", "Rapport S.M.A.R.T. complet et conseil.", guided("health")],

@@ -24,9 +24,13 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 
 ## Une seule fenêtre, tous les outils
 
-<img src="docs/v7-reglages.png" width="900" alt="Accueil : réglages repliables, lancement en un clic">
+<img src="docs/v7-accueil.png" width="900" alt="Accueil : tous les outils, parcours en 3 étapes">
 
-En haut : le disque, sa santé S.M.A.R.T. et la **lecture seule** (bloqueur d'écriture). À gauche : cinq groupes de réglages, un seul ouvert à la fois, l'aide s'affiche au survol. Au centre : la carte du disque, le journal et les fichiers retrouvés, avec aperçu des photos, audio, vidéo et PDF.
+**Accueil en 3 étapes** : choisir l'outil (tous visibles, rangés par usage), choisir le disque, lancer. La page « Tâche en cours » montre la carte du disque, le journal et les fichiers retrouvés, avec aperçu des photos, audio, vidéo et PDF.
+
+<img src="docs/v7-reglages.png" width="900" alt="Mode avancé : tous les réglages sur une page">
+
+**Mode avancé** (menu de gauche) : tous les réglages sur une seule page, en groupes repliables (méthode, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). La santé S.M.A.R.T. et la lecture seule restent en haut.
 
 ## Ce que Mosaïk fait, très exactement
 
