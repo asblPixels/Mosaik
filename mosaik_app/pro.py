@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Mosaïk Pro (facultatif). Basic ne contient aucune logique de licence : si le paquet privé
-`mosaik_pro` est livré avec Mosaïk (version Pro), il ajoute ses routes /api/pro/* et ses outils.
-Sinon rien ne change. Contrat : dépôt Mosaik-Pro, docs/integration.md."""
+"""Branchement des outils avancés (paquet `mosaik_outils`, livré avec Mosaïk et gratuit depuis la 6.0) :
+routes /api/pro/* seulement (aucune route de base remplacée) et cartes d'outils, sans HTML venu du paquet."""
 
 from .api.routes import ROUTES
 from .job import JOB
 
-TOOLS = []          # cartes d'outils Pro (vide en version Basic)
+TOOLS = []          # cartes des outils avancés
 LOADED = False
 _CARD = ("id", "name", "category", "tier", "locked", "ready", "ecran", "tooltip")
 
@@ -50,13 +49,13 @@ def load():
     """Charge mosaik_pro s'il est présent. Ne lève jamais : en cas de problème, Basic continue."""
     global LOADED
     try:
-        import mosaik_pro
-        LOADED = bool(mosaik_pro.register(App()))
+        import mosaik_outils
+        LOADED = bool(mosaik_outils.register(App()))
     except ImportError as e:
-        if getattr(e, "name", None) != "mosaik_pro":
-            print("Mosaïk Pro non chargé (%s) : version Basic." % e, flush=True)
+        if getattr(e, "name", None) != "mosaik_outils":
+            print("Outils avancés non chargés (%s)." % e, flush=True)
         LOADED = False
     except Exception as e:
-        print("Mosaïk Pro non chargé (%s) : version Basic." % e, flush=True)
+        print("Outils avancés non chargés (%s)." % e, flush=True)
         LOADED = False
     return LOADED

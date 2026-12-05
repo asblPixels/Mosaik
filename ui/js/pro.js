@@ -1,69 +1,18 @@
-/* Mosaïk — Pro : licence, outils Pro et mini-moniteur CPU / RAM / température.
-   Le menu « Mosaïk Pro » est toujours visible ; en version Basic il présente les outils Pro. */
-let pro = null, proTimer = 0;
-const PRO_LISTE = ["Moteur Ultra Turbo (image disque sur tous les cœurs)", "Déverrouillage BitLocker, LUKS et VeraCrypt (clé connue)",
-  "RAID et NAS (Synology, QNAP, mdadm, LVM)", "Clonage de disque à disque", "Découpage, recollage et formatage",
-  "Destruction certifiée NIST SP 800-88, certificats à votre logo", "Surveillance CPU, RAM et température, pause automatique",
-  "Gestionnaire d'outils (téléchargements officiels vérifiés)"];
+/* Mosaïk — outils avancés (RAID, clonage, déverrouillage, destruction certifiée…) et mini-moniteur
+   CPU / RAM / température. Tout est gratuit depuis la 6.0 : plus de licence ni de version Pro. */
+let proTimer = 0;
 
-async function proInit(){
-  const open = () => { $("proModal").classList.add("show"); $("proClose").focus(); };
-  const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; show("destBox", false); proPane(false); };  // efface aussi une clé saisie
-  $("navPro").addEventListener("click", open);
-  $("proBadge").addEventListener("click", open);
+function proInit(){
+  if(WEB) return;
+  const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; clearInterval(dest.timer); };  // efface aussi une clé saisie
   $("proClose").addEventListener("click", close);
   document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
-  try{ if(WEB) throw 0; pro = await api("/api/pro/status"); }catch(e){
-    // Version Basic : présentation des outils Pro, sans licence ni clé.
-    $("proMsg").textContent = "Vous utilisez Mosaïk Basic, gratuit et complet. Ces outils avancés sont dans Mosaïk Pro (MosaikPro.exe), avec 15 jours d'essai gratuit :";
-    $("proTools").innerHTML = PRO_LISTE.map(t => `<li><span>${esc(t)}</span><span class="badge">Pro</span></li>`).join("");
-    show(document.querySelector("#proModal .pro-key"), false);
-    $("proNote").innerHTML = 'Mosaïk Pro : <a href="mailto:info@asblpixels.be" data-tip="Écrire à Pixel\x27s ASBL pour obtenir Mosaïk Pro.">info@asblpixels.be</a> — Pixel\'s ASBL.';
-    $("proNote").className = "alert ok show";
-    return;
-  }
-  $("proTrial").addEventListener("click", () => proAct("/api/pro/trial"));
-  $("proActivate").addEventListener("click", () => proAct("/api/pro/activate", {key: $("proKey").value.trim()}));
-  $("proRelease").addEventListener("click", () => proAct("/api/pro/deactivate"));
-  $("proDest").addEventListener("click", destOpen);
-  proRender();
+  proWatch(); proTimer = setInterval(proWatch, 2000);
 }
 
-async function proAct(path, body){
-  let r;
-  try{ r = await api(path, body || {}); }catch(e){ r = e || {}; }
-  if(r.state) Object.assign(pro, r);
-  alertBox("proNote", r.notice || "", r.ok ? "ok" : "warn");
-  proRender();
-}
+// Un outil s'ouvre dans la fenêtre « Outil ».
+function proPane(){ $("proModal").classList.add("show"); $("proClose").focus(); }
 
-function proRender(){
-  const tier = pro.tier, buy = (pro.checkout_url || {}).pro || "";
-  const b = $("proBadge");
-  b.textContent = pro.state === "essai" ? "Pro · essai " + pro.days_left + " j" : tier ? "Pro ✓" : "Pro";
-  b.className = "pill " + (tier ? "ok" : pro.state === "aucun" ? "" : "warn");
-  b.setAttribute("data-tip", (pro.message || "") + " Cliquez pour gérer Mosaïk Pro.");
-  show(b, true);
-  $("proMsg").textContent = pro.message || "";
-  show("proTrial", pro.state === "aucun");
-  show("proRelease", tier === "pro" || tier === "technicien");
-  show("proDest", !!tier);
-  $("proBuy").href = /^https:\/\//.test(buy) ? buy : "#";
-  show("proBuy", !tier && /^https:\/\//.test(buy));
-  const ok = c => tier === "essai" || tier === "technicien" || (tier && tier === c.tier);
-  api("/api/outils").then(o => {
-    $("proTools").innerHTML = (o.pro || []).map(c => {
-      const lk = !ok(c), st = lk ? ["", "Verrouillé"] : c.ready ? ["ok", "Disponible"] : ["warn", "Bientôt"];
-      const open = !lk && c.ready && c.ecran ? ` <button class="btn ghost" data-outil="${esc(c.id)}" data-tip="Ouvrir cet outil.">Ouvrir</button>` : "";
-      return `<li data-tip="${esc(c.tooltip || "")}"><span>${esc(c.name)}</span><span><span class="badge ${st[0]}">${st[1]}</span>${open}</span></li>`;
-    }).join("");
-    $("proTools").querySelectorAll("[data-outil]").forEach(b => b.addEventListener("click", () => outilOpen(b.dataset.outil)));
-  }).catch(() => {});
-  clearInterval(proTimer); show("proMon", false);
-  if(tier){ proWatch(); proTimer = setInterval(proWatch, 2000); }
-}
-
-// Le relevé pilote aussi la pause automatique en cas de surchauffe (côté Pro).
 async function proWatch(){
   let s;
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
@@ -71,7 +20,7 @@ async function proWatch(){
   m.className = "kpi promon " + (s.niveau || "ok");
   m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · Proc. <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
     + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
-  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance Mosaïk Pro : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
+  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
   show(m, true);
 }
 
@@ -83,7 +32,7 @@ let dest = {etapes: [], i: 0, dossier: "", token: "", timer: 0};
 
 async function destOpen(){
   try{ dest.etapes = (await api("/api/pro/destruction/ecran")).etapes; }catch(e){ return; }
-  Object.assign(dest, {i: 0, dossier: "", token: ""}); proPane(true); destStep();
+  Object.assign(dest, {i: 0, dossier: "", token: ""}); proPane(); destStep();
 }
 
 function destVal(k){ const e = $("dest_" + k); return e ? e.value.trim() : ""; }
@@ -112,11 +61,6 @@ async function destPost(etape, body){
 }
 function destNext(){ dest.i++; destStep(); if(dest.etapes[dest.i] && dest.etapes[dest.i].id === "purge") destPurge("plan"); }  // méthodes proposées d'emblée
 
-// Un outil ouvert occupe toute la fenêtre Pro : liste, clé de licence et boutons sont masqués.
-function proPane(tool){
-  show("proTools", !tool); show("destBox", tool);
-  document.querySelectorAll("#proModal .pro-key, #proModal .pro-acts").forEach(e => e.style.display = tool ? "none" : "");
-}
 
 async function destIdent(){
   const r = await destPost("identification", {device: destVal("device"), inventaire: destVal("inventaire"), origine: destVal("origine"), photo: destVal("photo")});
@@ -172,7 +116,7 @@ async function destCert(){
 async function outilOpen(id){
   let e;
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
-  proPane(true);
+  proPane();
   $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
     `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}" data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`

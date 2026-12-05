@@ -44,13 +44,10 @@
     <button data-p="sanit" id="navSanit" data-tip="Effacement sécurisé : détruit définitivement tout le contenu d'un disque avant de le donner ou de le recycler. Irréversible, confirmation forte demandée."><svg class="ic"><use href="#i-erase"/></svg>Effacement sécurisé</button>
     <button data-p="report" id="navReport" data-tip="Rapport client : une page claire à imprimer ou enregistrer en PDF, qui résume la santé du disque, l'image et les fichiers récupérés."><svg class="ic"><use href="#i-report"/></svg>Rapport client</button>
     <div class="sep"></div>
-    <div class="lbl">Mosaïk Pro</div>
-    <button id="navPro" data-tip="Mosaïk Pro : licence, essai de 15 jours et outils avancés (Ultra Turbo, déverrouillage, destruction certifiée, surveillance)."><svg class="ic"><use href="#i-activity"/></svg>Outils Pro<i class="probadge">PRO</i></button>
-    <div class="sep"></div>
     <button data-p="about" data-tip="À propos de Mosaïk : licence, crédits et conseils pour maximiser les chances de récupération."><svg class="ic"><use href="#i-info"/></svg>À propos</button>
   </nav>
   <div class="foot">
-    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span><button class="pill" id="proBadge" hidden data-tip="Mosaïk Pro : licence et outils avancés.">Pro</button></div>
+    <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé."><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés."><svg class="ic"><use href="#i-x"/></svg>Quitter</button>
@@ -383,22 +380,9 @@
 </div>
 <div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <div class="box pro-box">
-    <div class="bh"><b id="proTitle">Mosaïk Pro</b>
+    <div class="bh"><b id="proTitle">Outil</b>
       <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)."><svg class="ic"><use href="#i-x"/></svg></button></div>
-    <div class="bb">
-      <p id="proMsg"></p>
-      <div class="alert" id="proNote"></div>
-      <ul class="pro-tools" id="proTools"></ul>
-      <div class="dest" id="destBox" hidden></div>
-      <div class="pro-key"><input id="proKey" placeholder="Clé de licence" autocomplete="off" spellcheck="false" data-tip="La clé figure dans l'e-mail de confirmation de votre achat.">
-        <button class="btn" id="proActivate" data-tip="Active la clé sur ce PC. Elle fonctionne ensuite hors ligne.">Activer</button></div>
-      <div class="pro-acts">
-        <button class="btn" id="proDest" hidden data-tip="Effacement, destruction physique et certificat NIST SP 800-88 numéroté.">Destruction certifiée</button>
-        <button class="btn" id="proTrial" hidden data-tip="Tous les outils Pro pendant 15 jours, sans carte bancaire.">Essayer 15 jours</button>
-        <a class="btn ghost" id="proBuy" hidden target="_blank" rel="noopener" data-tip="Ouvre la page d'achat dans votre navigateur.">Acheter</a>
-        <button class="btn ghost" id="proRelease" hidden data-tip="Libère ce PC pour utiliser votre clé sur un autre ordinateur.">Désactiver ce PC</button>
-      </div>
-    </div>
+    <div class="bb"><div class="dest" id="destBox"></div></div>
   </div>
 </div>
 <div id="tipbox" role="tooltip"></div>
