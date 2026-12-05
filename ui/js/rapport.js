@@ -2,9 +2,9 @@
 /* ═══════════ Rapport client ═══════════ */
 function rPrep(){
   alertBox("rErr", "");
-  $("rHealthS").textContent = lastHealth && lastHealth.available ? lastHealth.title : "non lue pendant cette session";
-  $("rPartsS").textContent = pLast ? "table " + pLast.analysis.scheme + (pLast.candidates.length ? ", " + pLast.candidates.length + " partition(s) retrouvée(s)" : "") : "non analysées";
-  $("rImageS").textContent = lastImage || "aucune image";
+  $("rHealthS").textContent = lastHealth && lastHealth.available ? lastHealth.title : t("js.rap.health.none");
+  $("rPartsS").textContent = pLast ? t("js.rap.parts.table", {s: pLast.analysis.scheme}) + (pLast.candidates.length ? ", " + t("js.rap.parts.found", {n: pLast.candidates.length}) : "") : t("js.rap.parts.none");
+  $("rImageS").textContent = lastImage || t("js.rap.image.none");
 }
 $("rGo").onclick = async () => {
   alertBox("rErr", "");
@@ -13,5 +13,5 @@ $("rGo").onclick = async () => {
       health:$("rHealth").checked, partitions:$("rParts").checked, image:$("rImage").checked});
     $("rPath").textContent = r.path;
     window.open("/api/report/client?t=" + TOKEN, "_blank");
-  }catch(e){ alertBox("rErr", e.erreur || "Erreur"); }
+  }catch(e){ alertBox("rErr", errMsg(e)); }
 };

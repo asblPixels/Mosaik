@@ -25,5 +25,5 @@ def _check_readable(src):
 
 def _busy():
     if JOB.running:
-        return 409, {"erreur": "Une tâche est déjà en cours : attendez la fin ou arrêtez-la."}
+        return 409, {"erreur": "Une tâche est déjà en cours : attendez la fin ou arrêtez-la.", "code": "busy"}
     return None

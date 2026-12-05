@@ -18,9 +18,9 @@ async function proWatch(){
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
   const n = v => v == null ? "–" : Math.round(v), m = $("proMon");
   m.className = "kpi promon " + (s.niveau || "ok");
-  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · <span data-tip="Température du processeur. « – » : Windows ne la fournit pas sur ce PC (fréquent sur portables). Lancez LibreHardwareMonitor avec son serveur web (port 8085) : Mosaïk la lira.">Proc.</span> <b>${n(s.temp_cpu)} °C</b> · Disque <b>${n(s.temp_disque)} °C</b>`
+  m.innerHTML = `CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b> · <span data-tip="${esc(t("js.mon.cpu.tip"))}">${esc(t("js.mon.cpu"))}</span> <b>${n(s.temp_cpu)} °C</b> · ${esc(t("js.mon.disk"))} <b>${n(s.temp_disque)} °C</b>`
     + (s.niveau && s.niveau !== "ok" && s.message ? `<div>${esc(s.message)}</div>` : "");
-  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + "Surveillance : en cas de surchauffe, la lecture se met en pause puis reprend toute seule une fois refroidie.");
+  m.setAttribute("data-tip", (s.niveau && s.niveau !== "ok" && s.message ? s.message + " " : "") + t("js.mon.tip"));
   show(m, true);
 }
 
@@ -28,6 +28,7 @@ proInit();
 
 /* Destruction certifiée (Pro) : 4 étapes guidées, données fournies par /api/pro/destruction/ecran. */
 const METHODES_PHYS = ["perçage", "broyage", "démagnétisation", "désintégration", "autre"];
+const PHYS_LBL = {"perçage":"js.phys.percage", "broyage":"js.phys.broyage", "démagnétisation":"js.phys.demagnetisation", "désintégration":"js.phys.desintegration", "autre":"js.phys.autre"};
 let dest = {etapes: [], i: 0, dossier: "", token: "", timer: 0};
 
 async function destOpen(){
@@ -41,23 +42,23 @@ function destNote(msg, kind){ alertBox("destNote", msg, kind || "warn"); }
 function destStep(){
   const e = dest.etapes[dest.i];
   const field = ([k, l, a]) => k === "emetteur" ? "" : `<label class="dest-f" data-tip="${esc(a)}"><span>${esc(l)}</span>` +
-    (k === "methode" ? `<select id="dest_methode" data-tip="${esc(a)}">${METHODES_PHYS.map(m => `<option>${m}</option>`).join("")}</select>`
+    (k === "methode" ? `<select id="dest_methode" data-tip="${esc(a)}">${METHODES_PHYS.map(m => `<option value="${m}">${esc(t(PHYS_LBL[m]))}</option>`).join("")}</select>`
      : k === "method" ? `<select id="dest_method" data-tip="${esc(a)}"></select>` : `<input id="dest_${k}" data-tip="${esc(a)}" autocomplete="off" spellcheck="false">`) + `</label>`;
   $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>${e.champs.map(field).join("")}
     <div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts" id="destActs"></div>`;
   const acts = {
-    identification: [["Lire le disque", destIdent]],
-    purge: [["Préparer", () => destPurge("plan")], ["Lancer l'effacement", () => destPurge("start")], ["Purge impossible", () => destPurge("ignorer")]],
-    physique: [["Enregistrer", destPhys]],
-    certificat: [["Émettre le certificat", destCert]],
+    identification: [["js.dest.a.read", destIdent]],
+    purge: [["js.dest.a.plan", () => destPurge("plan")], ["js.dest.a.start", () => destPurge("start")], ["js.dest.a.skip", () => destPurge("ignorer")]],
+    physique: [["js.dest.a.save", destPhys]],
+    certificat: [["js.dest.a.cert", destCert]],
   }[e.id];
-  $("destActs").innerHTML = acts.map(([t], i) => `<button class="btn" data-i="${i}" data-tip="${esc(t)}">${esc(t)}</button>`).join("");
+  $("destActs").innerHTML = acts.map(([lbl], i) => `<button class="btn" data-i="${i}" data-tip="${esc(t(lbl))}">${esc(t(lbl))}</button>`).join("");
   $("destActs").querySelectorAll("button").forEach(b => b.addEventListener("click", acts[+b.dataset.i][1]));
 }
 
 async function destPost(etape, body){
   try{ return await api("/api/pro/destruction/" + etape, Object.assign({dossier: dest.dossier}, body)); }
-  catch(e){ destNote((e && e.erreur) || "Erreur inattendue."); return null; }
+  catch(e){ destNote(errMsg(e, "js.err.unexpected")); return null; }
 }
 function destNext(){ dest.i++; destStep(); if(dest.etapes[dest.i] && dest.etapes[dest.i].id === "purge") destPurge("plan"); }  // méthodes proposées d'emblée
 
@@ -67,7 +68,7 @@ async function destIdent(){
   if(!r) return;
   dest.dossier = r.dossier; const d = r.identification;
   destNext();
-  $("destInfo").textContent = `Disque : ${d.modele} · n° ${String(d.serie || "?").replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, "").trim() || "?"} · ${human(d.capacite)}${d.ssd ? " · SSD" : ""}`;
+  $("destInfo").textContent = t("js.dest.disk", {m: d.modele, s: String(d.serie || "?").replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, "").trim() || "?", c: human(d.capacite)}) + (d.ssd ? " · SSD" : "");
 }
 
 async function destPurge(action){
@@ -83,7 +84,7 @@ async function destPurge(action){
     sel.innerHTML = (r.choices || []).map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
     if(cur) sel.value = cur;
     $("destInfo").textContent = [r.label, r.guarantee, ...(r.problems || []).map(p => "⚠ " + p),
-      r.confirm_phrase ? "Phrase à taper : " + r.confirm_phrase : "", r.zones ? `Zones cachées : HPA ${r.zones.hpa} · DCO ${r.zones.dco}` : ""].filter(Boolean).join("\n");
+      r.confirm_phrase ? t("js.dest.phrase", {p: r.confirm_phrase}) : "", r.zones ? t("js.dest.zones", {a: r.zones.hpa, b: r.zones.dco}) : ""].filter(Boolean).join("\n");
     return;
   }
   if(r.purge){ clearInterval(dest.timer); destNext(); return; }
@@ -102,12 +103,12 @@ async function destPhys(){
 async function destCert(){
   const r = await destPost("certificat", {destination: destVal("destination")});
   if(!r) return;
-  destNote("Certificat " + r.numero + " émis et inscrit au registre.", "ok");
-  $("destInfo").textContent = `N° ${r.numero}\nSHA-256 : ${r.sha256}\nFichier : ${r.pdf}`;
+  destNote(t("js.dest.issued", {n: r.numero}), "ok");
+  $("destInfo").textContent = t("js.dest.certinfo", {n: r.numero, h: r.sha256, f: r.pdf});
   try{
     const f = await api("/api/pro/destruction/pdf?numero=" + encodeURIComponent(r.numero));
     const bin = Uint8Array.from(atob(f.pdf_base64), c => c.charCodeAt(0));
-    $("destActs").innerHTML = `<a class="btn" id="destPdf" data-tip="Enregistre le certificat PDF sur ce PC.">Télécharger le PDF</a>`;
+    $("destActs").innerHTML = `<a class="btn" id="destPdf" data-tip="${esc(t("js.dest.pdf.tip"))}">${esc(t("js.dest.pdf"))}</a>`;
     $("destPdf").href = URL.createObjectURL(new Blob([bin], {type: "application/pdf"})); $("destPdf").download = f.nom;
   }catch(e){}
 }
@@ -130,7 +131,7 @@ async function outilOpen(id){
     e.champs.forEach(c => valeurs[c.id] = $("out_" + c.id).value);
     b.disabled = true;
     let r;
-    try{ r = await api("/api/pro/outil/action", {id, action: b.dataset.act, valeurs}); }catch(x){ r = {ok: false, message: (x && x.erreur) || "Erreur inattendue."}; }
+    try{ r = await api("/api/pro/outil/action", {id, action: b.dataset.act, valeurs}); }catch(x){ r = {ok: false, message: errMsg(x, "js.err.unexpected")}; }
     b.disabled = false;
     alertBox("destNote", r.message || "", r.ok ? "ok" : "warn");
     $("destInfo").textContent = (r.lignes || []).join("\n");

@@ -86,11 +86,12 @@ def test_interface_et_securite(server):
     assert "script-src 'self'" in csp and "script-src 'self' 'unsafe-inline'" not in csp
     # style et scripts de l'interface : publics (sans jeton ni donnée personnelle), liste blanche de noms
     for path, mime in (("/ui/mosaik.css", "text/css"), ("/ui/js/base.js", "text/javascript"),
-                       ("/ui/js/demarrage.js", "text/javascript")):
+                       ("/ui/js/demarrage.js", "text/javascript"), ("/ui/lang/fr.json", "application/json"),
+                       ("/ui/lang/nl.json", "application/json")):
         with urllib.request.urlopen(server["base"] + path) as r:
             body = r.read().decode("utf-8")
             assert r.status == 200 and r.headers["Content-Type"].startswith(mime) and server["tok"] not in body
-    for path in ("/ui/../mosaik.py", "/ui/js/../../mosaik.py", "/ui/inconnu.js", "/ui/mosaik.html"):
+    for path in ("/ui/../mosaik.py", "/ui/js/../../mosaik.py", "/ui/inconnu.js", "/ui/mosaik.html", "/ui/lang/de.json", "/ui/lang/../js/base.js"):
         with pytest.raises(urllib.error.HTTPError) as e:
             urllib.request.urlopen(server["base"] + path)
         assert e.value.code in (403, 404)

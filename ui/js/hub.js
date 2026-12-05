@@ -12,9 +12,9 @@ async function hubDevices(){
   let list; try{ list = await api("/api/devices"); }catch(e){ list = []; }
   devices = list;
   const cur = $("hDev").value;
-  $("hDev").innerHTML = '<option value="">Choisissez un disque…</option>' + list.map(d => {
+  $("hDev").innerHTML = '<option value="">' + t("js.hub.pick") + '</option>' + list.map(d => {
     const part = d.type !== "disk", name = part ? (d.label || d.name) : (d.model || d.name);
-    const warn = d.mount ? " — en cours d'utilisation" + (d.mount === "/" ? " (système)" : "") : "";
+    const warn = d.mount ? " — " + t("js.hub.inuse") + (d.mount === "/" ? " (" + t("js.hub.system") + ")" : "") : "";
     return `<option value="${esc(d.path)}">${part ? "   ↳ " : ""}${esc(name)} · ${esc(d.path)} · ${human(d.size)}${esc(warn)}</option>`;
   }).join("");
   $("hDev").value = cur;
@@ -28,11 +28,11 @@ function hubSource(path, label, isDev){
 
 async function hubSmart(dev){
   const box = $("hSmart");
-  if(!dev){ box.innerHTML = '<span class="kpi"><i class="dot"></i>Image disque : pas de S.M.A.R.T.</span>'; return; }
-  box.innerHTML = '<span class="kpi"><i class="dot"></i>Lecture S.M.A.R.T.…</span>';
+  if(!dev){ box.innerHTML = '<span class="kpi"><i class="dot"></i>' + esc(t("js.hub.smart.image")) + '</span>'; return; }
+  box.innerHTML = '<span class="kpi"><i class="dot"></i>' + esc(t("js.hub.smart.read")) + '</span>';
   let h; try{ h = await api("/api/health?dev=" + encodeURIComponent(dev)); }catch(e){ h = null; }
   if($("hDev").value !== dev) return;
-  if(!h || !h.available){ box.innerHTML = '<span class="kpi"><i class="dot"></i>Santé non disponible</span>'; return; }
+  if(!h || !h.available){ box.innerHTML = '<span class="kpi"><i class="dot"></i>' + esc(t("js.hub.smart.na")) + '</span>'; return; }
   const lv = {bon: "ok", surveiller: "warn", critique: "bad"}[h.verdict] || "";
   const pick = (h.items || []).filter(i => /temp|réallou|realloc|attente|usure|heures/i.test(i.label)).slice(0, 3);
   box.innerHTML = `<span class="kpi ${lv}" data-tip="${esc(h.advice || "")}"><i class="dot"></i><b>${esc(h.title || h.verdict)}</b></span>`
@@ -67,32 +67,32 @@ $("hGo").onclick = async () => {
   show("p-run", true); $("hHint").hidden = true;
   alertBox("hErr", "");
   const types = [...document.querySelectorAll("#hTypes .chip.on")].map(c => c.dataset.k);
-  if(!$("hNames").checked && !$("hCarve").checked) return alertBox("hErr", "Activez au moins une méthode d'analyse.");
-  if($("hCarve").checked && !types.length) return alertBox("hErr", "Choisissez au moins un type de fichier.");
+  if(!$("hNames").checked && !$("hCarve").checked) return alertBox("hErr", t("js.hub.err.method"));
+  if($("hCarve").checked && !types.length) return alertBox("hErr", t("js.err.notype"));
   try{
     await api("/api/start", {source, types, out: $("hOut").value, clone: $("hClone").checked && sourceIsDevice, aligned: !$("hDeep").checked,
       tsk: $("hNames").checked, carve: $("hCarve").checked, dedup: $("hDedup").checked, include_live: $("hLive").checked,
       retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked});
     startRun();
-  }catch(e){ alertBox("hErr", e.erreur || "Erreur inconnue"); }
+  }catch(e){ alertBox("hErr", errMsg(e, "js.err.unknown")); }
 };
 
 // Tous les autres outils, visibles en permanence (aucun menu).
-function guided(k){ return () => { if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut."); tool = k; renderTools(); prepareTool(); go("home"); setStep(3); }; }
+function guided(k){ return () => { if(!source) return alertBox("hErr", t("js.hub.err.pick")); tool = k; renderTools(); prepareTool(); go("home"); setStep(3); }; }
 const HUB_TOOLS = [
-  ["Image disque", "Copie un disque fragile, zones saines d'abord.", guided("image")],
-  ["Santé du disque", "Rapport S.M.A.R.T. complet et conseil.", guided("health")],
-  ["Cloner un disque", "Disque vers disque, secteur par secteur.", () => outilOpen("clonage")],
-  ["Découper, formater", "Image en morceaux, formatage NTFS/exFAT/FAT32.", () => outilOpen("partitions")],
-  ["Effacement sécurisé", "Avant de donner ou recycler un disque.", () => go("sanit")],
-  ["Destruction certifiée", "Certificat PDF NIST 800-88 numéroté.", () => destOpen()],
-  ["Mon atelier", "Nom et logo sur les certificats.", () => outilOpen("certificat_logo")],
-  ["Trier & rechercher", "Classer des milliers de fichiers récupérés.", () => go("turbo")],
-  ["Rapport client", "Page claire à imprimer ou en PDF.", () => go("report")],
-  ["Gestionnaire d'outils", "Outils externes officiels, vérifiés.", () => outilOpen("outils")],
+  ["js.hub.t1.name", "js.hub.t1.desc", guided("image")],
+  ["js.hub.t2.name", "js.hub.t2.desc", guided("health")],
+  ["js.hub.t3.name", "js.hub.t3.desc", () => outilOpen("clonage")],
+  ["js.hub.t4.name", "js.hub.t4.desc", () => outilOpen("partitions")],
+  ["js.hub.t5.name", "js.hub.t5.desc", () => go("sanit")],
+  ["js.hub.t6.name", "js.hub.t6.desc", () => destOpen()],
+  ["js.hub.t7.name", "js.hub.t7.desc", () => outilOpen("certificat_logo")],
+  ["js.hub.t8.name", "js.hub.t8.desc", () => go("turbo")],
+  ["js.hub.t9.name", "js.hub.t9.desc", () => go("report")],
+  ["js.hub.t10.name", "js.hub.t10.desc", () => outilOpen("outils")],
 ];
 function hubToolsList(){
-  $("hTools").innerHTML = HUB_TOOLS.map((t, i) => `<button class="xt" data-i="${i}" data-tip="${esc(t[1])}"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></button>`).join("");
+  $("hTools").innerHTML = HUB_TOOLS.map((x, i) => `<button class="xt" data-i="${i}" data-tip="${esc(t(x[1]))}"><b>${esc(t(x[0]))}</b><small>${esc(t(x[1]))}</small></button>`).join("");
   $("hTools").onclick = e => { const b = e.target.closest(".xt"); if(b) HUB_TOOLS[+b.dataset.i][2](); };
 }
 $("hParts").onclick = guided("parts");
@@ -103,17 +103,17 @@ $("hUnlock").onclick = () => outilOpen("dechiffrement");
 async function hexShow(off){
   let r;
   try{ r = await api("/api/hex?src=" + encodeURIComponent(source) + "&off=" + Math.max(0, off)); }
-  catch(e){ $("hexOut").textContent = (e && e.erreur) || "Lecture impossible."; return; }
+  catch(e){ $("hexOut").textContent = errMsg(e, "js.hex.fail"); return; }
   $("hexOff").value = r.offset; $("hexOut").textContent = r.lines.join("\n");
-  $("hexPos").textContent = "Secteur " + (r.offset / 512).toLocaleString("fr-BE") + " sur " + Math.ceil(r.size / 512).toLocaleString("fr-BE");
+  $("hexPos").textContent = t("js.hex.pos", {a: num(r.offset / 512), b: num(Math.ceil(r.size / 512))});
 }
 $("hHex").onclick = () => {
-  if(!source) return alertBox("hErr", "Choisissez d'abord un disque en haut.");
+  if(!source) return alertBox("hErr", t("js.hub.err.pick"));
   proPane();
-  $("destBox").innerHTML = `<h3>Analyse hexadécimale</h3><p>${esc(sourceLabel)} — lecture seule, 512 octets par page.</p>
-    <div class="pro-acts"><button class="btn" id="hexPrev" data-tip="Secteur précédent.">◀</button>
-    <input id="hexOff" type="number" min="0" step="512" value="0" data-tip="Décalage en octets (arrondi au secteur).">
-    <button class="btn" id="hexNext" data-tip="Secteur suivant.">▶</button><span class="muted" id="hexPos"></span></div>
+  $("destBox").innerHTML = `<h3>${esc(t("js.hex.title"))}</h3><p>${esc(t("js.hex.lead", {s: sourceLabel}))}</p>
+    <div class="pro-acts"><button class="btn" id="hexPrev" data-tip="${esc(t("js.hex.prev"))}">◀</button>
+    <input id="hexOff" type="number" min="0" step="512" value="0" data-tip="${esc(t("js.hex.off"))}">
+    <button class="btn" id="hexNext" data-tip="${esc(t("js.hex.next"))}">▶</button><span class="muted" id="hexPos"></span></div>
     <pre class="dest-info hex" id="hexOut"></pre>`;
   $("hexPrev").onclick = () => hexShow(+$("hexOff").value - 512);
   $("hexNext").onclick = () => hexShow(+$("hexOff").value + 512);

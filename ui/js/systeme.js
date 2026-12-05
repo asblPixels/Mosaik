@@ -4,8 +4,8 @@ function setupWeb(){
   document.body.classList.add("web");
   ["devs","imgRow","quit","navTurbo","navSanit","navReport","navToolsLbl"].forEach(id => show(id, false));
   show("webPick", true);
-  $("s1title").textContent = "Quelle image disque voulez-vous analyser ?";
-  $("s1lead").innerHTML = "Mosaïk lit l'image <b>sans jamais la modifier</b>, directement sur votre ordinateur : rien n'est envoyé sur internet.";
+  $("s1title").textContent = t("js.web.s1title");
+  $("s1lead").innerHTML = t("js.web.s1lead");
   const pick = f => { if(!f) return; window.MosaikWeb.file = f; $("drop").querySelector("b").textContent = "✔ " + f.name + " (" + human(f.size) + ")"; setSource(f.name, f.name, false); };
   $("imgFile").onchange = e => pick(e.target.files[0]);
   const d = $("drop");
@@ -17,9 +17,9 @@ function setupWeb(){
 }
 
 $("quit").onclick = async () => {
-  if(cur && cur.running && !confirm("Une tâche est en cours. Quitter quand même ?")) return;
+  if(cur && cur.running && !confirm(t("js.quit.confirm"))) return;
   try{ await api("/api/quit", {}); }catch(e){}
-  document.body.innerHTML = '<div class="closed"><div><h2>Mosaïk est fermé.</h2><p>Vous pouvez fermer cet onglet.</p></div></div>';
+  document.body.innerHTML = '<div class="closed"><div><h2>' + esc(t("js.quit.closed")) + '</h2><p>' + esc(t("js.quit.close")) + '</p></div></div>';
 };
 /* signale au programme que l'interface est ouverte : onglet fermé → Mosaïk s'arrête seul (mode navigateur) */
 if(!WEB){ const ping = () => api("/api/ping").catch(()=>{}); ping(); setInterval(ping, 20000); }
