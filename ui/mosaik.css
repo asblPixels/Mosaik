@@ -412,3 +412,5 @@ pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
 .blk>summary::after{content:"+";color:var(--fg2)} .blk[open]>summary::after{content:"–"}
 .blk[open]{gap:10px;padding-bottom:12px} .blk>*:not(summary){margin:0 14px 10px}
 .hub-top{padding:8px 12px} .hub-top .wb small{display:none}
+.hub-hint{padding:48px 24px;text-align:center;font-size:15px}
+.blk>.btn.wide{width:auto}
