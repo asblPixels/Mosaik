@@ -164,7 +164,7 @@ function prepareTool(){
     $("optNames").checked = tool !== "deep" && !WEB; $("optCarve").checked = tool !== "undelete";
     show("namesRow", !WEB); show("cloneRow", !WEB && sourceIsDevice); show("liveRow", !WEB); show("hashRow", !WEB); show("outBox", !WEB);
     syncTypes();
-    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
+    $("namesHint").textContent = info.tsk ? "Avec The Sleuth Kit : NTFS, FAT, exFAT, ext2/3/4, HFS+, APFS… et une chronologie." : "Moteur intégré : NTFS, FAT12/16/32, exFAT, HFS, HFS+, MFS, iPod. Installez The Sleuth Kit pour ext2/3/4, HFS+, APFS.";
   }
   if(tool === "parts"){ $("pOut").innerHTML = ""; alertBox("pErr", ""); }
   if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">La santé se lit sur un disque branché, pas sur une image. Revenez à l\'étape 1 et choisissez un disque.</div>'; else if(lastHealth) renderHealth(lastHealth); }

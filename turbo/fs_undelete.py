@@ -1027,6 +1027,11 @@ def open_volume(reader, offset=0, issues=None, why=None):
     issues : Issues où noter les anomalies non bloquantes du volume ; why : liste qui reçoit la
     raison du refus quand une signature est présente mais la structure inutilisable."""
     b = _rd(reader, offset, 512, issues)
+    from turbo import fs_apple                       # HFS, HFS+ (même en conteneur HFS), MFS
+    n_why = len(why) if why is not None else 0
+    vol = fs_apple.open_volume(reader, offset, issues, why)
+    if vol is not None or (why is not None and len(why) > n_why):
+        return vol
     try:
         if b[3:11] == b"NTFS    ":
             return NtfsVolume(reader, offset, issues)
@@ -1148,6 +1153,8 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
             continue
         entries = [_bound(e, size, issues) for e in entries]
         entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None)]
+        from turbo import fs_apple                   # iPod : artiste/titre rendus aux fichiers F00-F49
+        entries = fs_apple.retitle_ipod(reader, entries, lambda m: say("OK", m))
         if log:
             log("%s : %d fichier(s) %s avec leur nom" % (label, len(entries),
                                                         "trouvé(s)" if include_live else "supprimé(s) retrouvé(s)"))
@@ -1156,7 +1163,7 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
         for e in entries:
             if stop and stop():
                 break
-            rel = [safe_component(p) for p in e["path"].split("/") if p]
+            rel = [safe_component(p) for p in e.get("dest_path", e["path"]).split("/") if p]
             dest = os.path.join(folder, *rel) if rel else os.path.join(folder, "sans_nom")
             if dest.lower() in used or os.path.exists(dest):
                 root, ext = os.path.splitext(dest)
