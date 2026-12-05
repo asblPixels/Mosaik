@@ -19,7 +19,8 @@ from turbo.dense_logger import Issues
 
 
 def rb(n, seed):
-    return random.Random(seed).randbytes(n)
+    r = random.Random(seed)
+    return bytes(r.getrandbits(8) for _ in range(n))     # randbytes : Python 3.9+
 
 
 def content(data, e):
