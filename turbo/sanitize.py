@@ -57,8 +57,17 @@ METHODS = {
     # Windows (sanitize_win.py) ; la garantie de l'écrasement dépend du disque (élevée sur disque dur)
     "win-nvme-sanitize-crypto": ("NVMe sanitize — effacement cryptographique (Windows)", "win-nvme", "totale"),
     "win-nvme-sanitize-block": ("NVMe sanitize — effacement des blocs (Windows)", "win-nvme", "totale"),
+    "win-nvme-sanitize-overwrite": ("NVMe sanitize — réécriture par le contrôleur (Windows)", "win-nvme", "totale"),
+    "win-nvme-format-crypto": ("NVMe Format NVM — effacement cryptographique (Windows)", "win-nvme", "élevée"),
+    "win-nvme-format-user": ("NVMe Format NVM — effacement des données (Windows)", "win-nvme", "élevée"),
+    "win-ata-sanitize-crypto": ("ATA sanitize — brouillage cryptographique (Windows)", "win-ata", "totale"),
+    "win-ata-sanitize-block": ("ATA sanitize — effacement des blocs (Windows)", "win-ata", "totale"),
+    "win-ata-secure-erase-enhanced": ("ATA Secure Erase amélioré (Windows)", "win-ata", "élevée"),
+    "win-ata-secure-erase": ("ATA Secure Erase (Windows)", "win-ata", "élevée"),
     "win-overwrite-zero": ("Écrasement complet — zéros (1 passage)", "win", "élevée"),
     "win-overwrite-random-zero": ("Écrasement complet — aléatoire puis zéros (2 passages)", "win", "élevée"),
+    "win-overwrite-zero-verify": ("Écrasement complet — zéros puis relecture intégrale (2× plus long)", "win",
+                                  "élevée"),
 }
 
 
@@ -275,9 +284,12 @@ _PLANS = {}
 _PLANS_LOCK = threading.Lock()
 
 
-def make_plan(device, method=None, protected_paths=(), runner=None):
-    """Prépare un effacement. Renvoie le plan avec la phrase de confirmation et un jeton."""
+def make_plan(device, method=None, protected_paths=(), runner=None, init_gpt=False):
+    """Prépare un effacement. Renvoie le plan avec la phrase de confirmation et un jeton.
+    init_gpt (Windows) : après l'effacement, initialiser le disque en GPT vierge au lieu de le laisser
+    « non initialisé »."""
     info = inspect(device, runner)
+    info["init_gpt"] = bool(init_gpt)
     method = method or (info["methods"][0] if info["methods"] else None)
     if method not in info["methods"]:
         raise SanitizeError("méthode non disponible sur ce disque : %s" % method)
@@ -507,28 +519,86 @@ def _worker(plan, logger, report_dir):
 
 
 def write_certificate(result, folder):
-    """Certificat d'effacement (JSON + TXT) pour la traçabilité du matériel recyclé."""
+    """Certificat d'effacement (JSON + TXT + PDF) pour la traçabilité du matériel recyclé."""
     os.makedirs(folder, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     base = os.path.join(folder, "certificat_effacement_%s_%s" % (re.sub(r"\W+", "_", result["serial"]), stamp))
+    pdf_bytes = certificate_pdf(result)
+    result["certificate_pdf"] = base + ".pdf" if pdf_bytes else None
     with open(base + ".json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
-    v = result["verification"]
     with open(base + ".txt", "w", encoding="utf-8") as f:
-        f.write("CERTIFICAT D'EFFACEMENT\n=======================\n"
-                "Disque        : %s\nModèle        : %s\nN° de série   : %s\nCapacité      : %d octets\n"
-                "Méthode       : %s (garantie %s)\nDébut / fin   : %s / %s (%s s)\n"
-                "Vérification  : %d/%d échantillons modifiés, %d à zéro après — %s\n" % (
-                    result["device"], result["model"], result["serial"], result["size"], result["label"],
-                    result["guarantee"], result["started"], result["finished"], result["duration_s"],
-                    v["changed"], v["comparable"], v["zeros_after"], "CONFORME" if v["ok"] else "NON CONFORME"))
-        if result.get("platform"):
-            f.write("Système       : %s\n" % result["platform"])
-        for op in result.get("operations") or ():
-            f.write("Opération     : %s\n" % op)
-        for note in result.get("notes") or ():
-            f.write("Remarque      : %s\n" % note)
+        f.write("CERTIFICAT D'EFFACEMENT\n=======================\n")
+        for label, value in certificate_rows(result):
+            f.write("%-14s: %s\n" % (label, value))
+    if pdf_bytes:
+        with open(base + ".pdf", "wb") as f:
+            f.write(pdf_bytes)
     return base + ".txt"
+
+
+def verification_text(v):
+    """Résultat de vérification en une phrase (échantillons, début/fin du disque, relecture intégrale)."""
+    if not v:
+        return "pas de vérification logicielle"
+    txt = "%d/%d échantillons modifiés, %d à zéro après" % (v.get("changed", 0), v.get("comparable", 0),
+                                                            v.get("zeros_after", 0))
+    if "edges_zero" in v:
+        txt += " ; premiers et derniers Mio %s" % ("à zéro" if v["edges_zero"] else "NON effacés")
+    full = v.get("full_read")
+    if full:
+        txt += " ; relecture intégrale : %d octets, %d blocs non nuls, %d illisibles" % (
+            full["read"], full["nonzero_blocks"], full["unreadable"])
+    return txt + " — " + ("CONFORME" if v.get("ok") else "NON CONFORME")
+
+
+def describe_state(st):
+    if not st:
+        return ""
+    if st.get("erreur"):
+        return "illisible (%s)" % st["erreur"]
+    from turbo.sanitize_win_natif import state_text
+    return state_text(st)
+
+
+def certificate_rows(result):
+    """Lignes du certificat (TXT et PDF) : identité, méthode prévue et réellement exécutée, étapes,
+    vérification, état avant/après, remarques."""
+    rows = [("Disque", result["device"]), ("Modèle", result["model"]), ("N° de série", result["serial"]),
+            ("Capacité", "%d octets" % result["size"]),
+            ("Méthode", "%s (garantie %s)" % (result["label"], result["guarantee"]))]
+    if result.get("executed"):
+        rows.append(("Exécuté", result["executed"]))
+    rows += [("Début / fin", "%s / %s (%s s)" % (result["started"], result["finished"], result["duration_s"])),
+             ("Vérification", verification_text(result["verification"]))]
+    h = result.get("hidden_areas")
+    if h:
+        rows.append(("Zones cachées", "HPA : %s ; DCO : %s" % (h.get("hpa"), h.get("dco"))))
+    if result.get("state_before"):
+        rows.append(("État avant", describe_state(result["state_before"])))
+    if result.get("state_after"):
+        rows.append(("État après", describe_state(result["state_after"])))
+    if result.get("platform"):
+        rows.append(("Système", result["platform"]))
+    rows += [("Étape", "%s : %s — %s" % (x["etape"], x["statut"], x["detail"])) for x in result.get("steps") or ()]
+    rows += [("Opération", op) for op in result.get("operations") or ()]
+    rows += [("Remarque", note) for note in result.get("notes") or ()]
+    if result.get("smart_note"):
+        rows.append(("S.M.A.R.T.", result["smart_note"]))
+    return rows
+
+
+def certificate_pdf(result):
+    """PDF du certificat (générateur PDF de Mosaïk) ; None si indisponible."""
+    try:
+        from mosaik_outils import pdf
+    except ImportError:
+        return None
+    doc = pdf.Doc()
+    doc.title("Certificat d'effacement", 15)
+    doc.text(verification_text(result["verification"]), 9)
+    doc.table(certificate_rows(result))
+    return doc.bytes()
 
 
 def status():
