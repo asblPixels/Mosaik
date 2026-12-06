@@ -30,6 +30,7 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></symbol>
 </svg>
 
@@ -67,6 +68,16 @@
   <span class="kpi promon" id="proMon" hidden role="status" aria-live="polite"></span>
   <span class="kpi ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture." data-i18n-tip="top.lecture_seule.tip"><i class="dot"></i><span data-i18n="top.lecture_seule">Lecture seule</span></span>
 </header>
+<div class="newdev" id="newDev" hidden role="status" aria-live="polite">
+  <span class="nd-ic"><svg class="ic"><use href="#i-usb"/></svg></span>
+  <span class="nd-txt"><b data-i18n="nd.titre">Nouveau support détecté</b><span id="newDevInfo"></span></span>
+  <span class="nd-acts">
+    <button class="btn nd-go" id="ndRecup" data-tip="Rechercher les fichiers supprimés ou perdus sur ce support, en lecture seule. Vous choisissez ensuite les fichiers à garder." data-i18n-tip="nd.ndRecup.tip"><svg class="ic"><use href="#i-puzzle"/></svg><span data-i18n="nd.ndRecup">Récupérer</span></button>
+    <button class="btn" id="ndImage" data-tip="Copier tout le support dans un fichier image avant toute autre manipulation. Recommandé si le support est abîmé ou précieux : il n'est que lu." data-i18n-tip="nd.ndImage.tip"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="nd.ndImage">Copier une image de sécurité</span></button>
+    <button class="btn" id="ndErase" data-tip="Ouvrir l'effacement sécurisé avec ce support déjà choisi. Rien n'est effacé sans votre confirmation écrite." data-i18n-tip="nd.ndErase.tip"><svg class="ic"><use href="#i-erase"/></svg><span data-i18n="nd.ndErase">Effacer</span></button>
+    <button class="btn ghost" id="ndClose" data-tip="Masquer ce bandeau. Le support reste disponible dans la liste des disques." data-i18n-tip="nd.ndClose.tip"><svg class="ic"><use href="#i-x"/></svg></button>
+  </span>
+</div>
 
 <!-- ═══════════ ACCUEIL : PARCOURS EN 3 ÉTAPES ═══════════ -->
 <section id="p-expert" class="hub" hidden>
@@ -280,9 +291,42 @@
         <button class="btn" id="zipAll" hidden data-tip="Télécharger tous les fichiers retrouvés en une seule archive .zip, avec le rapport." data-i18n="run.zipAll" data-i18n-tip="run.zipAll.tip">Tout télécharger (.zip)</button>
       </div>
     </div>
-    <div class="tabs" id="tabs"></div>
+    <div class="exbar">
+      <div class="seg" role="tablist" aria-label="Affichage" data-i18n-aria="ex.affichage.aria">
+        <button class="on" id="exVueArbre" role="tab" data-tip="Afficher les fichiers en arbre de dossiers : chemin d'origine quand il est connu, sinon rangés par type." data-i18n="ex.vue_arbre" data-i18n-tip="ex.vue_arbre.tip">Dossiers</button>
+        <button id="exVueVign" role="tab" data-tip="Afficher les fichiers en vignettes, avec la mosaïque du disque au survol." data-i18n="ex.vue_vign" data-i18n-tip="ex.vue_vign.tip">Vignettes</button>
+      </div>
+      <input type="text" id="exCherche" class="exq" placeholder="Rechercher un nom…" spellcheck="false" data-tip="Ne montrer que les fichiers dont le nom contient ce texte. La liste se met à jour pendant l'analyse." data-i18n-ph="ex.exCherche.ph" data-i18n-tip="ex.exCherche.tip">
+      <select id="exType" data-tip="Ne montrer qu'un type de fichier (photos, documents, vidéos…)." data-i18n-tip="ex.exType.tip"><option value="" data-i18n="ex.type_tous">Tous les types</option></select>
+      <select id="exTaille" data-tip="Ne montrer que les fichiers d'une certaine taille." data-i18n-tip="ex.exTaille.tip">
+        <option value="" data-i18n="ex.taille_toutes">Toutes les tailles</option><option value="p" data-i18n="ex.taille_p">Moins de 1 Mo</option>
+        <option value="m" data-i18n="ex.taille_m">De 1 à 100 Mo</option><option value="g" data-i18n="ex.taille_g">Plus de 100 Mo</option></select>
+      <select id="exDate" data-tip="Filtrer par date de modification d'origine. Elle n'est connue que pour les fichiers retrouvés avec leur nom." data-i18n-tip="ex.exDate.tip">
+        <option value="" data-i18n="ex.date_toutes">Toutes les dates</option><option value="30" data-i18n="ex.date_30">30 derniers jours</option>
+        <option value="365" data-i18n="ex.date_365">12 derniers mois</option><option value="old" data-i18n="ex.date_old">Plus d'un an</option><option value="nd" data-i18n="ex.date_nd">Date inconnue</option></select>
+      <select id="exStatut" data-tip="Filtrer par état : complets, recollés à partir de morceaux, ou à vérifier (partiels). Un fichier abîmé est toujours gardé." data-i18n-tip="ex.exStatut.tip">
+        <option value="" data-i18n="ex.statut_tous">Tous les états</option><option value="ok" data-i18n="ex.statut_ok">Complets</option>
+        <option value="rec" data-i18n="ex.statut_rec">Recollés</option><option value="verif" data-i18n="ex.statut_verif">À vérifier (partiels)</option></select>
+    </div>
     <div id="triJBarre" style="margin:10px 0"></div>
-    <div class="gallery" id="gallery"><div class="empty" data-i18n="run.les_fichiers_apparaitront_ici">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
+    <div id="exVue">
+      <div class="explorer">
+        <div class="extree" id="exArbre" role="tree" aria-label="Fichiers retrouvés" data-i18n-aria="run.fichiers_retrouves"><div class="empty" data-i18n="run.les_fichiers_apparaitront_ici">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
+        <aside class="exside" id="exApercu" aria-live="polite"><div class="empty" data-i18n="ex.apercu_vide">Cliquez sur un fichier pour voir son aperçu ici.</div></aside>
+      </div>
+      <div class="exsel">
+        <button class="btn ghost" id="exTout" data-tip="Cocher tous les fichiers visibles avec les filtres actuels." data-i18n="ex.exTout" data-i18n-tip="ex.exTout.tip">Tout cocher</button>
+        <button class="btn ghost" id="exAucun" data-tip="Décocher tous les fichiers." data-i18n="ex.exAucun" data-i18n-tip="ex.exAucun.tip">Tout décocher</button>
+        <b id="exCompte" class="excount" data-i18n="ex.exCompte">Aucun fichier coché</b>
+        <input type="text" id="exDest" class="grow" spellcheck="false" data-tip="Dossier où copier les fichiers cochés. Il doit être sur un autre disque que celui analysé." data-i18n-tip="ex.exDest.tip">
+        <button class="btn primary" id="exGo" disabled data-tip="Copier les fichiers et dossiers cochés vers le dossier choisi, en gardant leur arborescence. Le disque analysé n'est jamais modifié." data-i18n-tip="ex.exGo.tip"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="ex.exGo">Récupérer la sélection</span></button>
+      </div>
+      <div class="alert" id="exMsg"></div>
+    </div>
+    <div id="galVue" hidden>
+      <div class="tabs" id="tabs"></div>
+      <div class="gallery" id="gallery"><div class="empty" data-i18n="run.les_fichiers_apparaitront_ici">Les fichiers apparaîtront ici au fur et à mesure.</div></div>
+    </div>
   </div>
 </section>
 
@@ -486,6 +530,8 @@
 <script src="ui/js/tri-aide.js?v=__VERSION__"></script>
 <script src="ui/js/pro.js?v=__VERSION__"></script>
 <script src="ui/js/hub.js?v=__VERSION__"></script>
+<script src="ui/js/explorateur.js?v=__VERSION__"></script>
+<script src="ui/js/detection.js?v=__VERSION__"></script>
 <script src="ui/js/demarrage.js?v=__VERSION__"></script>
 </body>
 </html>
