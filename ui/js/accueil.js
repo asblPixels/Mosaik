@@ -31,6 +31,7 @@ const EXTRA = [
   {k:"x-clone", cat:"copier", icon:"copy", name:"js.x.clone.name", desc:"js.x.clone.desc", tip:"js.x.clone.tip", run:() => proOpenTool(() => outilOpen("clonage"))},
   {k:"x-parts", cat:"copier", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
   {k:"x-tel", cat:"sauver", icon:"usb", name:"js.x.tel.name", desc:"js.x.tel.desc", tip:"js.x.tel.tip", run:() => proOpenTool(() => outilOpen("telephones"))},
+  {k:"x-repair", cat:"sauver", icon:"file", name:"js.x.repair.name", desc:"js.x.repair.desc", tip:"js.x.repair.tip", run:() => proOpenTool(() => outilOpen("reparation"))},
   {k:"x-usn", cat:"sauver", icon:"file", name:"js.x.usn.name", desc:"js.x.usn.desc", tip:"js.x.usn.tip", run:() => proOpenTool(() => outilOpen("journal_usn"))},
   {k:"x-raid", cat:"sauver", icon:"disk", name:"js.x.raid.name", desc:"js.x.raid.desc", tip:"js.x.raid.tip", run:() => proOpenTool(raidOpen)},
   {k:"x-outils", cat:"surveiller", icon:"refresh", name:"js.x.outils.name", desc:"js.x.outils.desc", tip:"js.x.outils.tip", run:() => proOpenTool(() => outilOpen("outils"))},
@@ -173,6 +174,7 @@ function prepareTool(){
   else alertBox("err", "");
   $("st3s").textContent = sourceLabel;
   checkGo();
+  guideApres();                        // parcours « Que s'est-il passé ? » et chances de récupération (guidage.js)
 }
 function checkGo(){
   let ok = !!source;
@@ -223,10 +225,12 @@ $("go").onclick = async () => {
       await api("/api/start", {source, types, out:$("out").value, clone:$("optClone").checked && sourceIsDevice, aligned:!$("deep").checked,
         cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024, min_size:+$("minsize").value||0,
         tsk:$("optNames").checked, carve:$("optCarve").checked, dedup:$("optDedup").checked, include_live:$("optLive").checked,
-        hashdb:$("hashdb").value.trim()});
+        hashdb:$("hashdb").value.trim(), ...guideOptions()});
     } else if(tool === "image"){
       const r = await api("/api/image/start", {source, dest:$("imgDest").value.trim(), compress:$("imgGz").checked, verify:$("imgVerify").checked});
       lastImage = r.image;
+    } else if(tool === "parts" && G){
+      await api("/api/partitions/scan", {source, deep:false});   // situation « partition disparue » : recherche rapide
     } else return;
     startRun();
   }catch(e){ alertBox("err", errMsg(e, "js.err.unknown")); }
