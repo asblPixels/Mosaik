@@ -70,7 +70,7 @@ function exLigne(n, prof, cache){
     <small>${num(r.c)} · ${human(r.s)}</small></div>`;
   if(!ouvert) return h;
   for(const sub of [...n.d.values()].sort((a, b) => a.nom.localeCompare(b.nom))) h += exLigne(sub, prof + 1, cache);
-  const vis = n.f.filter(exPasse);
+  const vis = exTrier(n.f.filter(exPasse));
   h += vis.slice(0, EX_MAX).map(f => {
     const stc = f.status === "écrasé ?" ? "ecrase" : esc(f.status);
     const date = f.mtime ? new Date(f.mtime * 1000).toLocaleDateString(LOCALES[LANG]) : "";
@@ -81,6 +81,17 @@ function exLigne(n, prof, cache){
   }).join("");
   if(vis.length > EX_MAX) h += `<div class="exr more" style="--p:${prof + 1}">${esc(t("js.ex.plus", {n: num(vis.length - EX_MAX)}))}</div>`;
   return h;
+}
+
+// Tri des fichiers d'un dossier : ordre de découverte (par défaut), nom, extension, taille (gros d'abord) ou date (récents d'abord,
+// date inconnue à la fin).
+function exTrier(l){
+  const k = $("exTri").value, nom = (a, b) => exNom(a).localeCompare(exNom(b));
+  if(k === "ext") return l.sort((a, b) => (a.ext || "").localeCompare(b.ext || "") || nom(a, b));
+  if(k === "size") return l.sort((a, b) => (b.size || 0) - (a.size || 0) || nom(a, b));
+  if(k === "nom") return l.sort(nom);
+  if(k) return l.sort((a, b) => (b[k] || -Infinity) - (a[k] || -Infinity) || nom(a, b));
+  return l;
 }
 
 let exCache = new Map();
@@ -107,7 +118,7 @@ function exCompte(){
   if(!$("exDest").value && cur && cur.out) $("exDest").value = cur.out + (info.windows ? "\\" : "/") + t("js.ex.dossier");
 }
 function exFiltrer(){ if(EX.vue === "arbre") exRendre(); else renderFiles(); }
-["exType", "exTaille", "exDate", "exStatut"].forEach(id => { $(id).onchange = exFiltrer; });
+["exType", "exTaille", "exDate", "exStatut", "exTri"].forEach(id => { $(id).onchange = exFiltrer; });
 $("exCherche").oninput = () => { clearTimeout(EX.minuteur); EX.minuteur = setTimeout(exFiltrer, 200); };
 
 $("exArbre").onclick = e => {

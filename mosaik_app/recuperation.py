@@ -36,10 +36,23 @@ def apple_native(source):
         for p in an["partitions"])
 
 
-def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None):
+def zone_analyse(cfg, size):
+    """Zone du disque à analyser : (début, fin) en octets, début aligné sur un secteur. Toute la source par défaut."""
+    try:
+        debut = max(0, int(cfg.get("zone_debut") or 0)) // SECTOR * SECTOR
+        taille = max(0, int(cfg.get("zone_taille") or 0))
+    except (TypeError, ValueError):
+        raise RuntimeError("Zone à analyser invalide : indiquez un début et une taille en nombres.")
+    if debut >= size:
+        raise RuntimeError("La zone à analyser commence après la fin du disque (%s)." % human(size))
+    return debut, min(size, debut + taille) if taille else size
+
+
+def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None, zone=None):
     """Fichiers supprimés avec leur nom, sans outil externe (FAT, exFAT, NTFS, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS).
     kinds : si fourni (ex. ("XFS", "Btrfs")), seuls les volumes de ces systèmes de fichiers sont traités
-    (complément à The Sleuth Kit pour ce qu'il ne lit pas)."""
+    (complément à The Sleuth Kit pour ce qu'il ne lit pas).
+    zone : (début, fin) en octets ; seuls les volumes qui commencent dans cette zone sont lus."""
     from turbo import fs_undelete, partitions
     src = Source(source)
     try:
@@ -58,6 +71,14 @@ def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None
                 job.say("Partitions : %s" % pb, "WARN", "PART")
         if not vols:
             vols = [(0, "volume")]
+        if zone:
+            vols = [v for v in vols if zone[0] <= v[0] < zone[1]]
+            if not vols and fs_undelete.open_volume(src, zone[0]):
+                vols = [(zone[0], "zone")]
+            if not vols:
+                job.say("Aucun système de fichiers ne commence dans la zone choisie : seule la recherche par "
+                        "signature s'y applique.", "INFO", "UNDEL")
+                return 0
         if kinds:
             vols = [v for v in vols if getattr(fs_undelete.open_volume(src, v[0]), "kind", None) in kinds]
             if not vols:
@@ -74,11 +95,12 @@ def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None
                                   "cat": "Noms d'origine", "ext": ext, "size": rec["size"], "status": rec["status"],
                                   "frags": 0, "offset": -1, "note": rec["note"], "path": rec["dest"], "cell": -1,
                                   "md5": md5, "sha256": sha, "known": bool(hashdb) and (md5 in hashdb or sha in hashdb),
-                                  "origin": rec["path"], "mtime": rec.get("mtime")})
+                                  "origin": rec["path"], "mtime": rec.get("mtime"), "crtime": rec.get("crtime"),
+                                  "atime": rec.get("atime")})
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
-        if not kinds and not any(fs_undelete.open_volume(src, off) for off, _ in vols):
+        if not kinds and not zone and not any(fs_undelete.open_volume(src, off) for off, _ in vols):
             # Aucun système de fichiers lisible (reformaté, partition supprimée) : on cherche les MFT NTFS restées sur le disque.
             job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues sur tout le disque…", "INFO", "MFT")
             lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop)
@@ -95,6 +117,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None
 
 def run_scan(cfg, job):
     owner = cfg.get("owner")
+    job.cfg = dict(cfg)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     out_root = os.path.join(cfg["out"], "mosaik-" + stamp)
     os.makedirs(out_root, exist_ok=True)
@@ -142,11 +165,20 @@ def run_scan(cfg, job):
             source = img
             job.cells = [c if c == C_BAD else C_UNREAD for c in job.cells]
 
+        zone = None
+        if cfg.get("zone_debut") or cfg.get("zone_taille"):
+            _s = Source(source)
+            try:
+                zone = zone_analyse(cfg, _s.size)
+            finally:
+                _s.close()
+            job.say("Zone analysée : de l'octet %d à l'octet %d (%s)" % (zone[0], zone[1], human(zone[1] - zone[0])),
+                    "INFO", "ZONE")
         if cfg.get("tsk", True) and not job.stop_flag and not WEB:
             job.phase = "noms"
             job.started = time.time()
             if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz") \
-                    and not apple_native(source):
+                    and not apple_native(source) and not zone:
                 job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
                 n = tsk_recover(source, out_root, job, hashdb)
                 if not container:      # The Sleuth Kit ne lit ni XFS ni Btrfs : le moteur intégré prend le relais
@@ -156,7 +188,7 @@ def run_scan(cfg, job):
                         job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
                 job.say("Moteur intégré : recherche des fichiers supprimés avec leur nom (FAT, exFAT, NTFS, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS)", "INFO", "UNDEL")
-                n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")))
+                n = native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")), zone=zone)
             job.say("%d fichier(s) récupéré(s) avec leur nom d'origine" % n)
         if container and cfg.get("carve", True) and not job.stop_flag:
             raw = os.path.join(out_root, "image-brute.img")
@@ -172,7 +204,8 @@ def run_scan(cfg, job):
             return
         job.phase = "analyse"
         src = Source(source, on_bad=lambda o, n: job.mark(o, n, C_BAD))
-        job.size, job.pos, job.started = src.size, 0, time.time()
+        debut, fin = zone or (0, src.size)
+        job.size, job.pos, job.started = src.size, debut, time.time()
         for avis in detecter_chiffre(src):
             job.say(avis, "WARN", "CRYPT")
         families = set(cfg.get("types") or FAMILIES.keys())
@@ -188,11 +221,11 @@ def run_scan(cfg, job):
             by2.setdefault(key, []).append((prefix, rel, fam))
         job.say("Analyse de %s (%s) — %d formats recherchés" % (source, human(src.size), len(families)))
         skip_until = 0
-        pos = 0
+        pos = debut
         seen = set()
         # Lecture anticipée : le bloc suivant est lu pendant l'analyse du bloc courant
         def fetch(p):
-            return src._raw(p, min(SCAN_CHUNK, src.size - p)) if p < src.size else b""
+            return src._raw(p, min(SCAN_CHUNK, fin - p)) if p < fin else b""
 
         class _Now:                          # navigateur : pas de fil d'exécution
             def __init__(self, v): self.v = v
@@ -205,8 +238,8 @@ def run_scan(cfg, job):
             from concurrent.futures import ThreadPoolExecutor
             pool = ThreadPoolExecutor(max_workers=1)
             submit = lambda p: pool.submit(fetch, p)
-        fut = submit(0)
-        while pos < src.size and not job.should_stop():
+        fut = submit(pos)
+        while pos < fin and not job.should_stop():
             if job.on_tick:
                 job.on_tick()
             cur = fut.result()

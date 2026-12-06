@@ -470,3 +470,16 @@ pre.hex{font:12px/1.5 var(--mono);white-space:pre;overflow:auto;max-height:60vh}
 .excount{font-size:13px;min-width:150px}
 @media (max-width:1000px){.explorer{grid-template-columns:1fr}.exside{position:static}}
 @media (prefers-reduced-motion:reduce){.newdev,.newdev::after{animation:none}}
+/* Mode avancé : propriétés et grille RAID */
+.props{margin:6px 0 12px} .props th{width:42%;font-weight:500;color:var(--fg3)}
+.rgrid{overflow:auto;margin:8px 0}
+.rg{display:grid;grid-template-columns:auto repeat(var(--n),minmax(64px,1fr));gap:3px;font-size:12px}
+.rg-h{display:flex;flex-direction:column;align-items:center;padding:4px;color:var(--fg3);text-align:center;overflow:hidden}
+.rg-h small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-n{color:var(--fg3);padding:5px 6px;white-space:nowrap}
+.rg-c{padding:5px;border-radius:5px;text-align:center;font-variant-numeric:tabular-nums;color:#fff}
+.rg-d{background:#2b7a9a} .rg-m{background:#5a6f86} .rg-p{background:#c27a1a} .rg-q{background:#a3446b}
+.rg-c.abs,.rg-h.abs{opacity:.4;outline:1px dashed var(--fg3)}
+.rg-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--fg3);margin-top:6px}
+.rg-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rg-leg i.abs{outline:1px dashed var(--fg3)}

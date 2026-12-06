@@ -124,7 +124,9 @@ async function outilOpen(id){
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
   proPane();
   $("destBox").innerHTML = devList() + `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
-    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}"${/^(volume|source|destination|disque|membres?)$/.test(c.id) ? ' list="devList"' : ""} data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
+    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span>${c.type === "textarea"
+      ? `<textarea id="out_${esc(c.id)}" rows="4" data-tip="${esc(c.aide || "")}" spellcheck="false"></textarea>`
+      : `<input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}"${/^(volume|source|destination|disque|membres?)$/.test(c.id) ? ' list="devList"' : ""} data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false">`}</label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
     + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
   $("destBox").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
@@ -136,5 +138,6 @@ async function outilOpen(id){
     b.disabled = false;
     alertBox("destNote", r.message || "", r.ok ? "ok" : "warn");
     $("destInfo").textContent = (r.lignes || []).join("\n");
+    Object.entries(r.valeurs || {}).forEach(([k, v]) => { const f = $("out_" + k); if(f){ f.value = v; f.dispatchEvent(new Event("input")); } });
   }));
 }

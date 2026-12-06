@@ -52,6 +52,7 @@ class Job:
         self.hashes = {}          # empreinte SHA-256 -> nom (déduplication)
         self.on_tick = None       # rappel de progression (version en ligne)
         self.on_file = None       # rappel à chaque fichier récupéré (version en ligne)
+        self.cfg = {}             # réglages de l'analyse (enregistrés dans une session .mosaik)
 
     # ── mosaïque ──
     def mark(self, off, length, state):

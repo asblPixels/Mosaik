@@ -112,6 +112,14 @@ def _fat_time(d, t):
         return None
 
 
+def _fat_dates(e):
+    """Dates d'une entrée de répertoire FAT : modification (22/24), création (14/16), accès (18, jour seul)."""
+    mt, md, ct, cd, ad = struct.unpack_from("<H", e, 22)[0], struct.unpack_from("<H", e, 24)[0], \
+        struct.unpack_from("<H", e, 14)[0], struct.unpack_from("<H", e, 16)[0], struct.unpack_from("<H", e, 18)[0]
+    return {"mtime": _fat_time(md, mt), "crtime": _fat_time(cd, ct) if cd else None,
+            "atime": _fat_time(ad, 0) if ad else None}
+
+
 class FatVolume:
     def __init__(self, reader, offset=0, issues=None):
         self.r, self.off = reader, offset
@@ -347,9 +355,8 @@ class FatVolume:
                     continue
                 if size == 0 or not self.valid(start):
                     if gone:
-                        res.append({"path": full, "size": size, "deleted": True, "status": "vide", "runs": [],
-                                    "mtime": _fat_time(*struct.unpack_from("<HH", e, 22)[::-1]),
-                                    "note": "fichier supprimé sans données"})
+                        res.append(dict(_fat_dates(e), path=full, size=size, deleted=True, status="vide", runs=[],
+                                        note="fichier supprimé sans données"))
                     continue
                 if gone:
                     cls, skipped = self.deleted_clusters(start, size)
@@ -362,8 +369,7 @@ class FatVolume:
                 if sum(n for _o, n in runs) < size:
                     status = "partiel"
                     note = (note + " ; " if note else "") + "données incomplètes (chaîne courte ou volume tronqué)"
-                res.append({"path": full, "size": size, "deleted": gone, "status": status, "runs": runs,
-                            "mtime": _fat_time(*struct.unpack_from("<HH", e, 22)[::-1]), "note": note})
+                res.append(dict(_fat_dates(e), path=full, size=size, deleted=gone, status=status, runs=runs, note=note))
         return res
 
 
@@ -545,8 +551,11 @@ class ExFatVolume:
                     if sum(n for _o, n in runs) < dlen:
                         status = "partiel"
                         note = (note + " ; " if note else "") + "données incomplètes (taille aberrante ou volume tronqué)"
+                    cts, ats = struct.unpack_from("<II", grp, 8)
                     res.append({"path": full, "size": dlen, "deleted": deleted, "status": status,
-                                "runs": runs, "mtime": mtime, "note": note})
+                                "runs": runs, "mtime": mtime, "note": note,
+                                "crtime": _fat_time(cts >> 16, cts & 0xFFFF) if cts else None,
+                                "atime": _fat_time(ats >> 16, ats & 0xFFFF) if ats else None})
                     continue
                 i += 32
         return res
@@ -881,6 +890,8 @@ class NtfsVolume:
         mtime = _nt_time(struct.unpack_from("<Q", si["value"], 8)[0]) if si and len(si.get("value", b"")) >= 16 else None
         data = at.get((0x80, ""))
         entry = {"rec": n, "deleted": not in_use, "mtime": mtime, "runs": [], "data": None, "note": ""}
+        if si and len(si.get("value", b"")) >= 32:
+            entry["crtime"], entry["atime"] = (_nt_time(x) for x in struct.unpack_from("<Q16xQ", si["value"], 0))
         if data is None:
             if (0x20, "") in at:
                 entry.update(size=fn["size"], status="partiel",
@@ -1233,7 +1244,8 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
                 issues.add("ecriture", "fichier non écrit", "fichiers non écrits", e["path"][:60], _why(exc))
                 continue
             rec = {"dest": dest, "path": e["path"], "size": n, "status": e["status"], "note": e.get("note", ""),
-                   "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True), "mtime": e.get("mtime")}
+                   "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True), "mtime": e.get("mtime"),
+                   "crtime": e.get("crtime"), "atime": e.get("atime")}
             written.append(rec)
             if on_file:
                 on_file(rec)
