@@ -18,7 +18,21 @@ HEADER_SIGS = [b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n", b"GIF87a", b"GIF89a", b"%P
                b"MThd", b"#!AMR", b"FOVb", b"\x00MRM"]
 
 
+_FORTS = {}
+
+
+def _entetes_forts():
+    """En-têtes longs (8 octets et plus) de la table generiques, rangés par leurs 2 premiers octets."""
+    if not _FORTS:
+        from .generiques import ENTETES_FORTS
+        for s in ENTETES_FORTS:
+            _FORTS.setdefault(s[:2], []).append(s)
+    return _FORTS
+
+
 def looks_like_header(b):
     if len(b) >= 8 and b[4:8] == b"ftyp":
         return True
-    return any(b.startswith(s) for s in HEADER_SIGS)
+    if any(b.startswith(s) for s in HEADER_SIGS):
+        return True
+    return any(b.startswith(s) for s in _entetes_forts().get(bytes(b[:2]), ()))

@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Signatures recherchées sur le disque : (préfixe, décalage, famille de carveur)."""
 
+from .generiques import SIGNATURES_GENERIQUES
+
 
 
 
@@ -31,3 +33,6 @@ SIGNATURES = [
     (b"bplist00", 0, "ibackup"), (b"mbdb\x05\x00", 0, "ibackup"), (b"<?xml version=", 0, "ibackup"),
     (b"\x03\xd9\xa2\x9a\x67\xfb\x4b\xb5", 0, "kdbx"),
 ]
+
+# 10.0 : formats décrits par la table generiques.FORMATS (après les carveurs dédiés, prioritaires)
+SIGNATURES += SIGNATURES_GENERIQUES
