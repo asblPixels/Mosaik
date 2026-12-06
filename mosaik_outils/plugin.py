@@ -1,11 +1,12 @@
 """Outils avancés de Mosaïk (ex-Mosaïk Pro, intégrés et gratuits depuis la 6.0) : routes /api/pro/* et cartes d'outils."""
-from . import atelier, destruction, deverrouillage, disques, gestionnaire, raid, surveillance, telephones, ultra_turbo
+from . import atelier, destruction, deverrouillage, disques, gestionnaire, raid, reparation, surveillance, telephones, ultra_turbo
 from .features import FEATURES, PRETS
 from .textes import T
 
 
 # Outils Pro à écran générique : Basic affiche le formulaire décrit par ECRAN et appelle action().
-OUTILS = {"dechiffrement": deverrouillage, "outils": gestionnaire, "clonage": disques, "partitions": disques, "certificat_logo": atelier, "raid_nas": raid, "telephones": telephones}
+OUTILS = {"dechiffrement": deverrouillage, "outils": gestionnaire, "clonage": disques, "partitions": disques, "certificat_logo": atelier, "raid_nas": raid, "telephones": telephones,
+          "reparation": reparation}
 
 
 def _ecran(q=None):

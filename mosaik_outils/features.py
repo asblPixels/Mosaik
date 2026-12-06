@@ -5,6 +5,7 @@ FEATURES = [
     ("dechiffrement", "Déverrouillage et déchiffrement (BitLocker, LUKS, VeraCrypt)", "Récupération", "pro"),
     ("raid_nas", "RAID et NAS", "Récupération", "pro"),
     ("telephones", "Copier depuis un téléphone ou une tablette", "Récupération", "pro"),
+    ("reparation", "Réparer des fichiers abîmés (photos, vidéos, Office, ZIP, PDF)", "Récupération", "pro"),
     ("clonage", "Clonage de disque", "Disques", "pro"),
     ("partitions", "Découpage et formatage", "Disques", "pro"),
     ("surveillance", "Surveillance CPU, RAM et température", "Système", "pro"),
