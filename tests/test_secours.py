@@ -1,4 +1,5 @@
 """Clé de secours Windows PE (scripts/creer-cle-secours.ps1, packaging/winpe/) et installeur Windows.
+(La clé Linux est testée dans test_secours_linux.py.)
 
 Rien ne peut être construit ni démarré ici (il faut Windows, l'ADK et une clé) : les scripts PowerShell
 sont vérifiés par analyse statique (présence et ordre des garde-fous), et par l'analyseur syntaxique
@@ -31,10 +32,10 @@ def code(p):
     return "\n".join(l for l in lire(p).splitlines() if not l.lstrip().startswith("#"))
 
 
-def test_ancienne_cle_linux_retiree():
-    assert not os.path.exists(os.path.join(RACINE, "scripts", "make-rescue-usb.sh"))
+def test_doc_presente_les_deux_cles():
     doc = lire(os.path.join(RACINE, "docs", "SECOURS.md"))
-    assert "make-rescue-usb" not in doc and "creer-cle-secours.ps1" in doc
+    assert "make-rescue-usb.sh" in doc and "creer-cle-secours.ps1" in doc
+    assert "Mosaik-linux.tar.gz" not in doc
 
 
 @pytest.mark.parametrize("p", [CREER, SECOURS])
