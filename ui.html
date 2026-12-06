@@ -10,6 +10,7 @@
 </head>
 <body>
 <script src="ui/js/intro.js?v=__VERSION__"></script>
+<script src="ui/js/formats.js?v=__VERSION__" defer></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h.01M11 15h6"/></symbol>
@@ -526,6 +527,10 @@
       <tr><td data-i18n="about.prix">Prix</td><td class="gratuit" data-i18n="about.gratuit">Gratuit, sans licence, sur autant de PC que vous voulez.</td></tr>
       <tr><td data-i18n="about.licence">Licence</td><td data-i18n="about.mit_libre_utilisation_modification">MIT — libre d'utilisation, de modification et de diffusion</td></tr>
     </table>
+  </div>
+  <div class="panel">
+    <h3><span data-i18n="about.formats_titre">Formats retrouvés par signature</span> (<span id="fmtTotal">420</span>)</h3>
+    <div id="fmtListe" class="fmt-liste"></div>
   </div>
   <div class="panel">
     <h3 data-i18n="about.pour_maximiser_les_chances">Pour maximiser les chances</h3>

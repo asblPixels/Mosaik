@@ -228,6 +228,8 @@ def run_window(url):
         if WINDOWS and not ensure_webview2():
             print("WebView2 absent : ouverture dans le navigateur.", flush=True)
             return False
+        # Le carillon de l'animation d'ouverture doit pouvoir jouer sans clic préalable.
+        os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required")
         import webview
         if WINDOWS:
             from webview.platforms import winforms
