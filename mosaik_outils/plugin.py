@@ -1,6 +1,6 @@
 """Outils avancés de Mosaïk (ex-Mosaïk Pro, intégrés et gratuits depuis la 6.0) : routes /api/pro/* et cartes d'outils."""
 from . import atelier, destruction, deverrouillage, disques, gestionnaire, raid, surveillance, telephones, ultra_turbo
-from .features import FEATURES, PRETS, allowed
+from .features import FEATURES, PRETS
 from .textes import T
 
 
@@ -12,8 +12,6 @@ def _ecran(q=None):
     fid = (q or {}).get("id")
     if fid not in OUTILS:
         return 404, {"erreur": "Outil inconnu."}
-    if not allowed(fid):
-        return 403, {"locked": True, "erreur": T["aide_cadenas"]}
     return 200, dict(OUTILS[fid].ECRAN, id=fid)
 
 
@@ -22,8 +20,6 @@ def _action(body=None):
     fid = b.get("id")
     if fid not in OUTILS:
         return 404, {"erreur": "Outil inconnu."}
-    if not allowed(fid):
-        return 403, {"locked": True, "erreur": T["aide_cadenas"]}
     v = b.get("valeurs") if isinstance(b.get("valeurs"), dict) else {}
     return 200, OUTILS[fid].action(str(b.get("action", "")), v)
 
@@ -37,7 +33,7 @@ def register(app):
     try:
         app.add_route("GET", "/api/pro/surveillance", surveillance.Surveillance(app).route)
         destruction.register(app)
-        ultra_turbo.register(app, allowed)
+        ultra_turbo.register(app)
         app.add_route("GET", "/api/pro/outil/ecran", _ecran)
         app.add_route("POST", "/api/pro/outil/action", _action)
         for fid, name, cat, tier in FEATURES:

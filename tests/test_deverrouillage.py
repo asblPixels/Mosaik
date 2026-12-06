@@ -26,12 +26,8 @@ def test_entrees_refusees(monkeypatch):
         assert "--readonly" in cmd and "secret" not in cmd and secret == "secret"   # clé par l'entrée standard
 
 
-def test_routes_verrouillees(monkeypatch):
-    monkeypatch.setattr(plugin, "allowed", lambda fid: False)
-    assert plugin._ecran({"id": "dechiffrement"})[0] == 403
-    assert plugin._action({"id": "dechiffrement", "action": "lister"})[0] == 403
+def test_routes():
     assert plugin._ecran({"id": "inconnu"})[0] == 404
-    monkeypatch.setattr(plugin, "allowed", lambda fid: True)
     code, e = plugin._ecran({"id": "dechiffrement"})
     assert code == 200 and e["actions"] and os.sep
 

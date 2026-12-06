@@ -39,7 +39,7 @@ def faux(monkeypatch, tmp_path):
         safety_problems=lambda dev, prot=(), deep=False: ["disque système (contient /)"] if dev == "/dev/sys" else [])
     monkeypatch.setattr(d, "_basic", lambda: (san, FauxLecteur))
     monkeypatch.setattr(d, "_job", lambda: None)
-    monkeypatch.setattr(d.licence, "_data_dir", lambda: str(tmp_path / "data"))
+    monkeypatch.setattr(d.stockage, "_data_dir", lambda: str(tmp_path / "data"))
     monkeypatch.setattr(d, "WINDOWS", False)
     return str(src), str(dst), str(petit)
 
@@ -134,7 +134,6 @@ def test_formater_volume_systeme(monkeypatch):
 
 
 def test_enregistre(monkeypatch):
-    monkeypatch.setattr(plugin, "allowed", lambda fid: True)
     for fid in ("clonage", "partitions"):
         code, e = plugin._ecran({"id": fid})
         assert code == 200 and {a["id"] for a in e["actions"]} >= {"lister", "cloner", "decouper", "recoller", "formater"}

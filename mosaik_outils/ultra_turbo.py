@@ -69,11 +69,11 @@ def hash_file(path, progress=None, stop=None):
     return {"sha256": sha.hexdigest(), "md5": md5.hexdigest()}
 
 
-def register(app, allowed):
-    """Remplace les étapes de l'imageur ; sans licence (ou essai fini), la version Basic reprend la main."""
+def register(app):
+    """Remplace les étapes de l'imageur ; les étapes de base restent en repli."""
     if not hasattr(app, "set_turbo"):
         return
     import turbo.imager as ti
     for name, fast in (("compress", compress), ("hash_file", hash_file)):
         base = getattr(ti, name)
-        app.set_turbo(name, lambda *a, _f=fast, _b=base, **k: (_f if allowed("ultra_turbo") else _b)(*a, **k))
+        app.set_turbo(name, lambda *a, _f=fast, _b=base, **k: _f(*a, **k))

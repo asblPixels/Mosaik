@@ -34,7 +34,3 @@ def _write(path, data):
 def config():
     return {}
 
-
-def status():
-    """Compatibilité : plus de licence, tout est disponible."""
-    return {"tier": "pro", "state": "pro"}

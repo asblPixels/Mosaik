@@ -277,8 +277,8 @@ def niveau(temp, kind, seuils=SEUILS):
 def _seuils():
     s = dict(SEUILS)
     try:
-        from . import licence
-        for k, v in (licence.config().get("seuils_temperature") or {}).items():
+        from . import stockage
+        for k, v in (stockage.config().get("seuils_temperature") or {}).items():
             if k in s:
                 s[k] = (float(v[0]), float(v[1]))
     except Exception:
@@ -400,11 +400,7 @@ class Surveillance:
         return self
 
     def route(self, body=None):
-        """GET /api/pro/surveillance : démarre la boucle au premier appel autorisé."""
-        from .features import allowed
-        from .textes import T
-        if not allowed("surveillance"):
-            return 403, {"locked": True, "message": T["err_verrou"]}
+        """GET /api/pro/surveillance : démarre la boucle au premier appel."""
         if not getattr(self, "_actif", False):
             self._actif = True
             self.demarrer()

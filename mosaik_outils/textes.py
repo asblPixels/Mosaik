@@ -1,43 +1,10 @@
-"""Textes des outils avancés de Mosaïk (français). Les textes de licence ne servent plus depuis la 6.0."""
+"""Textes des outils avancés de Mosaïk (français). """
 
 T = {
     # Écran « Mosaïk Pro »
     "titre": "Mosaïk Pro",
-    "intro": "Les outils avancés de Mosaïk. Mosaïk Basic reste gratuit et fonctionne sans clé.",
-    "etat_aucun": "Mosaïk Pro n'est pas activé.",
-    "etat_essai": "Essai gratuit : {n} jour{s} restant{s}.",
-    "etat_essai_expire": "L'essai gratuit est terminé. Mosaïk Basic reste disponible.",
-    "etat_pro": "Mosaïk Pro est activé sur ce PC.",
-    "etat_technicien": "Mosaïk Pro Technicien est activé sur ce PC.",
-    "etat_invalide": "Clé non reconnue. Les outils Pro sont désactivés.",
-    "etat_revoquee": "Cette clé a été désactivée. Contactez Pixel's ASBL si c'est une erreur.",
-    "grace_finie": "Connectez ce PC à Internet pour revalider votre clé.",
-    "champ_cle": "Clé de licence",
-    "placeholder_cle": "XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX",
-    "btn_essayer": "Essayer 15 jours",
-    "btn_activer": "Activer",
-    "btn_acheter": "Acheter",
-    "btn_desactiver": "Désactiver ce PC",
-    "offre_pro": "Mosaïk Pro — 49 € TTC, à vie, jusqu'à 3 PC.",
-    "offre_lancement": "Offre de lancement : 39 € et 119 € pendant le premier mois.",
-    # Info-bulles
-    "aide_cle": "La clé figure dans l'e-mail de confirmation de votre achat.",
-    "aide_desactiver": "Libère ce PC pour utiliser votre clé sur un autre ordinateur.",
-    "aide_essai": "Tous les outils Pro pendant 15 jours, sans carte bancaire.",
     "aide_cadenas": "Outil avancé de Mosaïk, gratuit.",
-    "aide_hors_ligne": "La clé fonctionne hors ligne. Une vérification a lieu quand Internet est disponible.",
-    # Messages
-    "ok_active": "Clé activée. Merci pour votre soutien à Pixel's ASBL !",
-    "ok_desactive": "Ce PC a été désactivé.",
-    "err_vide": "Saisissez votre clé de licence.",
-    "err_cle": "Cette clé n'est pas valide. Vérifiez-la et réessayez.",
-    "err_limite": "Cette clé est déjà utilisée sur le nombre maximal de PC. Désactivez d'abord un autre PC.",
-    "err_produit": "Cette clé ne correspond pas à Mosaïk Pro.",
-    "err_reseau": "Impossible de joindre le serveur de licences. Vérifiez votre connexion et réessayez.",
-    "err_config": "La vente de Mosaïk Pro n'est pas encore ouverte.",
     "err_inconnue": "Une erreur inattendue est survenue. Mosaïk Basic reste utilisable.",
-    "err_verrou": "Outil indisponible.",
-    # Destruction certifiée
     "dest_mention": ("Ce certificat atteste du procédé appliqué et vérifié par l'émetteur, conformément aux lignes "
                      "directrices NIST SP 800-88 (modèle de certificat de l'annexe G, Rev. 1). Il est établi par "
                      "l'émetteur sous sa propre responsabilité : il n'est délivré ni par le NIST ni par une "
