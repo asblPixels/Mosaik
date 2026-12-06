@@ -173,6 +173,7 @@ function prepareTool(){
   else alertBox("err", "");
   $("st3s").textContent = sourceLabel;
   checkGo();
+  guideApres();                        // parcours « Que s'est-il passé ? » et chances de récupération (guidage.js)
 }
 function checkGo(){
   let ok = !!source;
@@ -223,10 +224,12 @@ $("go").onclick = async () => {
       await api("/api/start", {source, types, out:$("out").value, clone:$("optClone").checked && sourceIsDevice, aligned:!$("deep").checked,
         cluster:+$("cluster").value||4096, max_gap:+$("gap").value||1024, min_size:+$("minsize").value||0,
         tsk:$("optNames").checked, carve:$("optCarve").checked, dedup:$("optDedup").checked, include_live:$("optLive").checked,
-        hashdb:$("hashdb").value.trim()});
+        hashdb:$("hashdb").value.trim(), ...guideOptions()});
     } else if(tool === "image"){
       const r = await api("/api/image/start", {source, dest:$("imgDest").value.trim(), compress:$("imgGz").checked, verify:$("imgVerify").checked});
       lastImage = r.image;
+    } else if(tool === "parts" && G){
+      await api("/api/partitions/scan", {source, deep:false});   // situation « partition disparue » : recherche rapide
     } else return;
     startRun();
   }catch(e){ alertBox("err", errMsg(e, "js.err.unknown")); }
