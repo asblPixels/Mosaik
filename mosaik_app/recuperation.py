@@ -13,6 +13,7 @@ from .config import (APP, VERSION, SECTOR, WEB, WINDOWS, SCAN_CHUNK, MAP_CELLS, 
 from .plateforme import chown_tree
 from .source import Source
 from .carving import Carvers, GapSearch, SIGNATURES, detecter_chiffre
+from .carving.generiques import ALIGNEES
 from .sleuthkit import CONTAINER_EXT, tsk_available, tsk_install_hint, tsk_recover, file_hashes, load_hashdb
 from .disques import smart_health
 from .clonage import clone_image
@@ -215,14 +216,23 @@ def run_scan(cfg, job):
         min_size = int(cfg.get("min_size", 2048))
         aligned = cfg.get("aligned", True)
         sigs = [s for s in SIGNATURES if s[2] in families]
-        by2 = {}
-        for prefix, rel, fam in sigs:
-            key = prefix[:2] if rel == 0 else None
-            by2.setdefault(key, []).append((prefix, rel, fam))
+        # recherche alignée : signatures rangées par (décalage, 2 premiers octets) ; l'ordre de SIGNATURES
+        # donne la priorité (carveurs dédiés d'abord) quand plusieurs familles reconnaissent la même position.
+        # En recherche non alignée, les familles de la table generiques restent cherchées en début de secteur
+        # (un fichier commence au début d'un cluster) : des centaines de signatures ralentiraient trop.
+        groupes = {}
+        for rang, (prefix, rel, fam) in enumerate(sigs):
+            if not aligned and fam not in ALIGNEES:
+                continue
+            table, d = groupes.setdefault(rel, (bytearray(256), {}))
+            table[prefix[0]] = 1
+            d.setdefault(prefix[:2], []).append((prefix, rang, fam))
+        groupes = [(rel, bytes(t), d) for rel, (t, d) in sorted(groupes.items())]
+        libres = [(prefix, rel, rang, fam) for rang, (prefix, rel, fam) in enumerate(sigs) if fam not in ALIGNEES]
         job.say("Analyse de %s (%s) — %d formats recherchés" % (source, human(src.size), len(families)))
         skip_until = 0
         pos = debut
-        seen = set()
+        seen, essais = set(), set()      # positions déjà récupérées, essais (position, famille) déjà faits
         # Lecture anticipée : le bloc suivant est lu pendant l'analyse du bloc courant
         def fetch(p):
             return src._raw(p, min(SCAN_CHUNK, fin - p)) if p < fin else b""
@@ -254,37 +264,40 @@ def run_scan(cfg, job):
                 continue
             job.mark(pos, main, C_DATA)
             cands = []
-            if aligned:
-                blk = cur
-                start = (-pos) % SECTOR
-                for i in range(start, main, SECTOR):
-                    for prefix, rel, fam in by2.get(blk[i:i + 2], ()):
-                        if blk.startswith(prefix, i):
-                            cands.append((pos + i, fam))
-                    for prefix, rel, fam in by2.get(None, ()):
+            blk = cur
+            start = (-pos) % SECTOR
+            for rel, table, d in groupes:
+                # un octet par secteur (au décalage rel), marqué s'il peut commencer une signature
+                marks = blk[start + rel:main + rel:SECTOR].translate(table)
+                k = marks.find(1)
+                while k != -1:
+                    i = start + k * SECTOR
+                    for prefix, rang, fam in d.get(blk[i + rel:i + rel + 2], ()):
                         if blk.startswith(prefix, i + rel):
-                            cands.append((pos + i, fam))
-            else:
+                            cands.append((pos + i, rang, fam))
+                    k = marks.find(1, k + 1)
+            if not aligned:
                 blk = cur + src._raw(pos + main, 64) if pos + main < src.size else cur
-                for prefix, rel, fam in sigs:
+                for prefix, rel, rang, fam in libres:
                     i = blk.find(prefix)
                     while i != -1 and i < main + rel:
                         if i - rel >= 0:
-                            cands.append((pos + i - rel, fam))
+                            cands.append((pos + i - rel, rang, fam))
                         i = blk.find(prefix, i + 1)
-                cands.sort()
-            for off, fam in cands:
+            cands.sort()
+            for off, _rang, fam in cands:
                 if job.stop_flag:
                     break
-                if off < skip_until or off in seen:
+                if off < skip_until or off in seen or (off, fam) in essais:
                     continue
-                seen.add(off)
+                essais.add((off, fam))
                 try:
                     res = getattr(carv, fam)(off)
                 except Exception:
                     res = None
                 if not res or res.size < min_size:
                     continue
+                seen.add(off)
                 save_file(res, off, src, out_root, job, cfg.get("dedup", True))
                 f0 = res.frags[0]
                 if res.status == "complet" and len(res.frags) == 1:
@@ -293,6 +306,8 @@ def run_scan(cfg, job):
                     skip_until = max(skip_until, f0[0] + f0[1])
             if len(seen) > 100000:
                 seen = set(x for x in seen if x >= pos)
+            if len(essais) > 100000:
+                essais = set(x for x in essais if x[0] >= pos)
             pos += main
             job.pos = pos
         if pool:

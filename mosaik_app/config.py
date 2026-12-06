@@ -83,18 +83,52 @@ FAMILIES = {
     "mpa": "MP3 sans étiquette ID3", "eml": "Mails EML", "mbox": "Boîtes mail MBOX",
     "sqlwal": "Journaux SQLite (WAL : messages récents)", "ibackup": "Sauvegardes iPhone / iTunes (plist, mbdb)",
     "kdbx": "Coffres de mots de passe KeePass (KDBX)",
+    # 10.0 : formats de la table carving/generiques.py
+    "imagex": "Autres images (JPEG 2000, JPEG XL, ICO, DDS, TGA, PCX, EXR…)",
+    "graphisme": "Dessin et graphisme (GIMP, EPS, Illustrator, EMF, WMF, SVG…)",
+    "rawx": "Autres RAW et cinéma (CRW, ARRI, RED, IIQ…)",
+    "videox": "Autres vidéos (RealMedia, SWF, MXF, Bink, DVD, MPEG-2…)",
+    "audiox": "Autres audio (APE, WavPack, AAC, AC3, DTS, CAF, modules…)",
+    "docsx": "Autres documents (DjVu, MOBI, CHM, OneNote, WordPerfect, LaTeX…)",
+    "mailsx": "Contacts, agendas et autres mails (VCF, ICS, DBX, NSF…)",
+    "bases": "Bases de données (Access, Berkeley DB, ESE, sauvegardes SQL)",
+    "dbf": "Bases dBase / FoxPro (DBF)",
+    "coffres": "Clés, certificats et coffres (PEM, PuTTY, Password Safe, KeePass 1)",
+    "archx": "Autres archives (CAB, TAR, Zstandard, LZ4, LZH, ARJ, RPM, DEB…)",
+    "disques": "Images disque et machines virtuelles (ISO, VHD, VMDK, VDI, QCOW2, WIM, E01…)",
+    "programmes": "Programmes (EXE, DLL, ELF, Mach-O, Java, Android DEX, WebAssembly…)",
+    "windows": "Traces Windows (raccourcis LNK, Prefetch, journaux EVTX, registre…)",
+    "polices": "Polices de caractères (TTF, OTF, WOFF…)",
+    "cao": "CAO, 3D et cartes (DWG, DXF, STL, Blender, FBX, STEP, SHP…)",
+    "jeux": "Jeux, consoles et rétro (ROM, sauvegardes, paquets de jeux)",
+    "textes": "Textes, pages web et scripts (HTML, XML, sous-titres, listes de lecture…)",
 }
 
 # Regroupement des familles dans l'interface (ordre d'affichage)
 FAMILY_GROUPS = [
-    ("Photos et images", ["jpg", "png", "gif", "bmp", "tiff", "raf", "x3f", "mrw", "psd"]),
-    ("Vidéos", ["mp4", "mov", "mts", "mpg", "riff", "mkv", "asf", "flv"]),
-    ("Musique et audio", ["mp3", "mpa", "flac", "ogg", "aiff", "amr", "midi"]),
-    ("Documents", ["pdf", "zip", "ole", "rtf", "sqlite", "sqlwal"]),
-    ("Mails", ["pst", "eml", "mbox"]),
-    ("Sauvegardes et mots de passe", ["ibackup", "kdbx"]),
-    ("Archives", ["sevenz", "rar", "gz", "bz2", "xz"]),
+    ("Photos et images", ["jpg", "png", "gif", "bmp", "tiff", "raf", "x3f", "mrw", "psd", "imagex", "graphisme", "rawx"]),
+    ("Vidéos", ["mp4", "mov", "mts", "mpg", "riff", "mkv", "asf", "flv", "videox"]),
+    ("Musique et audio", ["mp3", "mpa", "flac", "ogg", "aiff", "amr", "midi", "audiox"]),
+    ("Documents", ["pdf", "zip", "ole", "rtf", "sqlite", "sqlwal", "docsx", "textes"]),
+    ("Mails", ["pst", "eml", "mbox", "mailsx"]),
+    ("Sauvegardes et mots de passe", ["ibackup", "kdbx", "coffres"]),
+    ("Archives", ["sevenz", "rar", "gz", "bz2", "xz", "archx"]),
+    ("Bases de données", ["bases", "dbf"]),
+    ("Images disque, programmes et traces Windows", ["disques", "programmes", "windows"]),
+    ("Polices, CAO et jeux", ["polices", "cao", "jeux"]),
 ]
+
+
+def _categories_generiques():
+    """Dossier de sortie et couleur de mosaïque des extensions de la table carving/generiques.py."""
+    from .carving.generiques import categories
+    etat = {"Images": C_IMAGE, "Photos RAW": C_IMAGE, "Vidéos": C_VIDEO, "Audio": C_AUDIO, "Archives": C_ARCH,
+            "Sauvegardes": C_ARCH, "Images disque": C_ARCH, "Programmes": C_ARCH}
+    for ext, cat in categories().items():
+        CATEGORY.setdefault(ext, (cat, etat.get(cat, C_DOC)))
+
+
+_categories_generiques()
 
 
 def human(n):
