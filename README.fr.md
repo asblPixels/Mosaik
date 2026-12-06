@@ -85,4 +85,4 @@ Ligne de commande : `sudo mosaik --cli /dev/sdb --sortie /media/externe/recup` (
 
 Tests : `pip install pillow pytest && python3 -m pytest tests`. Architecture : [CONTRIBUTING.md](CONTRIBUTING.md). Historique : [CHANGELOG.md](CHANGELOG.md).
 
-Créé par **[asblPixels](https://github.com/asblPixels)** (Boussu, Belgique), sur une idée de Stéphane Quain. Licence MIT.
+Conçu et développé par **Mehdy Sghaiar** — **[Pixel's ASBL](https://github.com/asblPixels)** (Boussu, Belgique). Concept de la recherche des fichiers fragmentés et bêta-test : Stéphane Quain. Licence MIT.

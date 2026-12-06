@@ -85,4 +85,4 @@ Command line: `sudo mosaik --cli /dev/sdb --sortie /media/external/recovery` (op
 
 Tests: `pip install pillow pytest && python3 -m pytest tests`. Architecture: [CONTRIBUTING.md](CONTRIBUTING.md). History: [CHANGELOG.md](CHANGELOG.md).
 
-Created by **[asblPixels](https://github.com/asblPixels)** (Boussu, Belgium), from an idea by Stéphane Quain. MIT License.
+Designed and developed by **Mehdy Sghaiar** — **[Pixel's ASBL](https://github.com/asblPixels)** (Boussu, Belgium). Fragmented-file scanning concept and beta testing: Stéphane Quain. MIT License.

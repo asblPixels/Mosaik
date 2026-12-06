@@ -61,6 +61,6 @@ def test_rapport_client():
     p = client_report.write(data, tempfile.mkdtemp())
     html = open(p, encoding="utf-8").read()
     assert "&lt;script&gt;.jpg" in html and "<script>.jpg" not in html
-    assert "Mme Dupont" in html and "Docs/b.pdf" in html and "Stéphane Quain" in html
+    assert "Mme Dupont" in html and "Docs/b.pdf" in html and "Stéphane Quain" in html and "Mehdy Sghaiar" in html
     assert "Disque<br>fatigué" in html and "ab" * 32 in html and "@page" in html
     assert "Boussu" not in html

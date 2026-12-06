@@ -392,7 +392,7 @@ def build(data):
     if data.get("notes"):
         a("<h2>Remarques</h2><div class='note'>%s</div>" % _e(data["notes"]).replace("\n", "<br>"))
     a("<footer>Rapport généré par Mosaïk %s, logiciel libre de récupération de données (licence MIT), "
-      "créé et maintenu par Pixel's ASBL sur une idée de M. Stéphane Quain. Aucun logiciel ne garantit la "
+      "conçu et développé par Mehdy Sghaiar (Pixel's ASBL), concept des fichiers fragmentés : M. Stéphane Quain. Aucun logiciel ne garantit la "
       "récupération : les données écrasées ou effacées par TRIM sont perdues définitivement.</footer>"
       % _e(data.get("version", "")))
     a("</div></body></html>")
