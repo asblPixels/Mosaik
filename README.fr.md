@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/noel.svg" width="900" alt="Joyeuses fêtes">
+
 <img src="assets/mosaik-256.png" width="160" alt="Logo Mosaïk">
 
 # Mosaïk 10
