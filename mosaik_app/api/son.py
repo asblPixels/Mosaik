@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Carillon de fêtes joué par Windows lui-même (winsound) : WebView2 bloque souvent le son du navigateur."""
+import importlib.util
 import io
 import math
 import random
@@ -48,9 +49,7 @@ def _jouer():
 
 @route("POST", "/api/son/carillon")
 def _carillon(cfg=None):
-    try:
-        import winsound  # noqa: F401
-    except ImportError:
+    if importlib.util.find_spec("winsound") is None:
         return 200, {"natif": False}
     threading.Thread(target=_jouer, daemon=True).start()
     return 200, {"natif": True}
