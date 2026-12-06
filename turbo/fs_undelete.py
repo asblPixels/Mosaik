@@ -1012,7 +1012,7 @@ class NtfsVolume:
 _MFT_NAME = "$MFT".encode("utf-16-le")
 
 
-def find_lost_ntfs(reader, stop=None, block=4 * 1024 * 1024, limit=8, progress=None):
+def find_lost_ntfs(reader, stop=None, block=4 * 1024 * 1024, limit=8, progress=None, fin=None):
     """Cherche sur tout le support les MFT de volumes NTFS dont le secteur de démarrage a disparu
     (disque reformaté, partition supprimée, table de partitions écrasée).
 
@@ -1020,6 +1020,8 @@ def find_lost_ntfs(reader, stop=None, block=4 * 1024 * 1024, limit=8, progress=N
     la taille de cluster se déduit de sa taille allouée, le début du volume de son premier fragment.
     Renvoie [(début du volume, taille de cluster, octet de l'enregistrement $MFT, taille d'enregistrement)]."""
     size, found, pos = _size_of(reader), [], 0
+    if fin:
+        size = min(size, fin)                  # zone fouillée bornée : la recherche par signature couvre le reste
     probe = NtfsVolume.__new__(NtfsVolume)
     probe.r, probe.bps, probe.issues = reader, 512, Issues(MODULE)
     while pos < size and len(found) < limit:
