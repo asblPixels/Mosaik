@@ -4,6 +4,7 @@ FEATURES = [
     ("ultra_turbo", "Moteur Ultra Turbo (image disque : compression et empreintes sur tous les cœurs)", "Récupération", "pro"),
     ("dechiffrement", "Déverrouillage et déchiffrement (BitLocker, LUKS, VeraCrypt)", "Récupération", "pro"),
     ("raid_nas", "RAID et NAS", "Récupération", "pro"),
+    ("journal_usn", "Fichiers supprimés récemment (journal des modifications NTFS)", "Récupération", "pro"),
     ("telephones", "Copier depuis un téléphone ou une tablette", "Récupération", "pro"),
     ("reparation", "Réparer des fichiers abîmés (photos, vidéos, Office, ZIP, PDF)", "Récupération", "pro"),
     ("clonage", "Clonage de disque", "Disques", "pro"),

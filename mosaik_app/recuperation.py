@@ -74,7 +74,7 @@ def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None
                                   "cat": "Noms d'origine", "ext": ext, "size": rec["size"], "status": rec["status"],
                                   "frags": 0, "offset": -1, "note": rec["note"], "path": rec["dest"], "cell": -1,
                                   "md5": md5, "sha256": sha, "known": bool(hashdb) and (md5 in hashdb or sha in hashdb),
-                                  "origin": rec["path"]})
+                                  "origin": rec["path"], "mtime": rec.get("mtime")})
             job.message = "Extraction : %s" % rec["path"]
             if job.on_file:
                 job.on_file(job.files[-1])
