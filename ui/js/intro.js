@@ -156,7 +156,14 @@
       setTimeout(() => ac.close().catch(() => {}), 9000);
     }catch(e){}
   }
-  if(NOEL) carillon();
+  // Son joué par Windows (fiable dans l'application) ; sinon carillon du navigateur
+  function son(){
+    const t = (document.querySelector('meta[name="mosaik-token"]') || {}).content;
+    if(!t) return carillon();
+    fetch("/api/son/carillon", {method: "POST", headers: {"X-Mosaik-Token": t, "Content-Type": "application/json"}, body: "{}"})
+      .then(r => r.json()).then(j => { if(!j.natif) carillon(); }).catch(carillon);
+  }
+  if(NOEL) son();
   cv.addEventListener("click", fin); addEventListener("keydown", fin); addEventListener("resize", taille);
   requestAnimationFrame(image);
 })();
