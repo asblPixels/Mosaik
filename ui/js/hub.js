@@ -90,6 +90,7 @@ const HUB_TOOLS = [
   ["js.hub.t8.name", "js.hub.t8.desc", () => go("turbo")],
   ["js.hub.t9.name", "js.hub.t9.desc", () => go("report")],
   ["js.hub.t10.name", "js.hub.t10.desc", () => outilOpen("outils")],
+  ["js.hub.t11.name", "js.hub.t11.desc", () => outilOpen("reparation")],
 ];
 function hubToolsList(){
   $("hTools").innerHTML = HUB_TOOLS.map((x, i) => `<button class="xt" data-i="${i}" data-tip="${esc(t(x[1]))}"><b>${esc(t(x[0]))}</b><small>${esc(t(x[1]))}</small></button>`).join("");

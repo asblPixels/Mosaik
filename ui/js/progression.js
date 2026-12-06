@@ -117,6 +117,8 @@ function openViewer(f){
   $("vBody").innerHTML = kind === "img" ? `<img src="${url}" alt="">` : kind === "audio" ? `<audio controls src="${url}" style="margin:40px" data-tip="${esc(t("js.v.audio.tip"))}"></audio>`
     : kind === "video" ? `<video controls src="${url}" data-tip="${esc(t("js.v.video.tip"))}"></video>` : kind === "pdf" && !WEB ? `<iframe src="${url}" title="${esc(t("js.v.pdf"))}"></iframe>`
     : `<div class="empty">${esc(t("js.v.nopreview", {e: f.ext.toUpperCase(), a: t(WEB ? "js.v.download" : "js.v.open")}))}</div>`;
+  show("vRepair", !WEB && f.status === "partiel" && !!f.path);
+  $("vRepair").onclick = () => { closeViewer(); outilOpen("reparation", {fichier: f.path}); };
   $("vMeta").textContent = [human(f.size), stl(f.status) + (f.note ? " — " + f.note : ""), f.frags > 1 ? t("js.file.frags", {n: f.frags}) : "", f.path || "", f.sha256 ? "SHA-256 " + f.sha256 : ""].filter(Boolean).join(" · ");
   $("viewer").classList.add("show"); $("vClose").focus();
 }
