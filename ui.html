@@ -351,7 +351,8 @@
   <div class="panel">
     <h3 data-i18n="eff.quel_disque_effacer">Quel disque effacer ?</h3>
     <div class="alert warn show" style="margin:10px 0 16px" data-i18n-html="eff.operation_definitive_irreversible_disque">Opération <b>définitive et irréversible</b>. Le disque système, les volumes montés et les disques utilisés par Mosaïk sont refusés.</div>
-    <p class="muted small" id="sWinInfo" hidden data-i18n="eff.sWinInfo">Windows : les volumes du disque sont verrouillés et démontés, et le disque est mis hors ligne pendant l'effacement, puis remis en ligne. Méthodes : sanitize NVMe par le contrôleur quand le SSD l'annonce, sinon écrasement complet. ATA Secure Erase n'est pas proposé sous Windows : pour un SSD SATA, utilisez l'outil du fabricant ou l'effacement sécurisé du BIOS/UEFI.</p>
+    <p class="muted small" id="sWinInfo" hidden data-i18n="eff.sWinInfo">Windows : les volumes du disque sont verrouillés et démontés, et le disque est mis hors ligne pendant l'effacement. Méthodes, selon le disque : sanitize ou Format NVM du contrôleur (NVMe), ATA Sanitize ou ATA Secure Erase (SATA, zones cachées HPA/DCO retirées avant), sinon écrasement complet avec relecture. Ensuite : TRIM (SSD), MBR, GPT et GPT de secours mises à zéro, vérification du début et de la fin du disque : il ressort « non initialisé », comme neuf.</p>
+    <p class="muted small" data-i18n="eff.honnetete">À savoir : les compteurs S.M.A.R.T. (heures de fonctionnement, données écrites) sont tenus par le disque lui-même et ne peuvent pas être remis à zéro. Clés USB et cartes mémoire : aucune commande d'effacement fiable ne traverse l'adaptateur ; Mosaïk écrase tout puis relit tout, mais pour une garantie absolue, détruisez physiquement le support.</p>
     <div class="devs" id="sDevs"><div class="empty" data-i18n="home.recherche_des_disques">Recherche des disques…</div></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="sRefresh" data-tip="Relire la liste des disques." data-i18n-tip="eff.sRefresh.tip"><svg class="ic"><use href="#i-refresh"/></svg><span data-i18n="home.refresh">Actualiser</span></button></div>
     <div class="alert" id="sErr"></div>
@@ -367,6 +368,7 @@
     <div class="cmd" id="sCmds"></div>
     <p class="muted small" id="sNotes"></p>
     <div class="alert" id="sProblems"></div>
+    <label class="chk" id="sGptBox" hidden data-tip="Après l'effacement, créer une table GPT vide (aucune partition) au lieu de laisser le disque « non initialisé ». Windows ne demandera alors pas d'initialiser le disque au prochain branchement." data-i18n-tip="eff.sGpt.tip"><input type="checkbox" id="sGpt" data-tip="Initialiser le disque en GPT vierge après l'effacement." data-i18n-tip="eff.sGpt.tip2"><span data-i18n="eff.sGpt">Initialiser ensuite le disque en GPT vierge (sinon : « non initialisé », comme sorti d'usine)</span></label>
     <div id="sConfirmBox" style="margin-top:12px">
       <label class="chk" data-tip="Confirmation 1 sur 3 : cochez pour reconnaître que toutes les données du disque seront détruites." data-i18n-tip="eff.comprends_que_toutes_les.tip"><input type="checkbox" id="sAck" data-tip="Je comprends que l'effacement est définitif." data-i18n-tip="eff.sAck.tip"><span><b data-i18n="eff.comprends_que_toutes_les">Je comprends que toutes les données de ce disque seront détruites définitivement.</b></span></label>
       <p class="small" style="margin:10px 0 6px"><span data-i18n="eff.pour_confirmer_tapez_exactement">Pour confirmer, tapez exactement :</span> <b class="mono" id="sPhrase"></b></p>

@@ -31,10 +31,11 @@ def sanitize_api(path, body):
         return 409, {"erreur": "Une récupération ou un tri est en cours : attendez la fin avant d'effacer un disque."}
     try:
         if path == "/api/sanitize/plan":
-            plan = sanitize.make_plan(body.get("device") or "", body.get("method") or None, _sanitize_protected())
+            plan = sanitize.make_plan(body.get("device") or "", body.get("method") or None, _sanitize_protected(),
+                                      init_gpt=bool(body.get("init_gpt")))
             keep = ("device", "model", "serial", "size", "rotational", "methods", "method", "label", "guarantee",
                     "problems", "notes", "confirm_phrase", "commands", "token", "frozen", "choices", "transport",
-                    "sector_size", "volumes", "nvme_sanitize", "ssd")
+                    "sector_size", "volumes", "nvme_sanitize", "ssd", "ata", "hidden_text", "init_gpt")
             return 200, {k: plan.get(k) for k in keep}
         from turbo.dense_logger import DenseLogger
         certs = _sanitize_certs_dir()
