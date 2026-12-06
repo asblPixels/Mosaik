@@ -1,23 +1,26 @@
 #!/usr/bin/env bash
 # Mosaïk — préparation d'une clé USB de secours (Linux).
 #
-# À partir du paquet Mosaik-linux.tar.gz et d'une image live Debian ou Ubuntu choisie
-# par vous, prépare une clé bootable : le système live est écrit sur la clé, puis une
+# À partir des sources de Mosaïk (archive du dépôt à une étiquette vX.Y.Z, ou dossier local)
+# et d'une image live Debian ou Ubuntu choisie par vous, prépare une clé bootable : le système live est écrit sur la clé, puis une
 # partition de persistance y ajoute Mosaïk, lancé à l'ouverture de la session, avec les
 # disques internes verrouillés en lecture seule.
 #
-#   sudo bash scripts/make-rescue-usb.sh --iso debian-live.iso --device /dev/sdX
+#   sudo bash scripts/make-rescue-usb.sh --iso debian-live.iso --version v7.0.1 --device /dev/sdX
+#   sudo bash scripts/make-rescue-usb.sh --iso debian-live.iso --source ~/Mosaik --device /dev/sdX
 #   bash scripts/make-rescue-usb.sh --dry-run --iso x.iso --tar y.tar.gz --device fausse-cle.img
 #
 # ATTENTION : ce script EFFACE TOUT le contenu de la clé cible. Voir docs/SECOURS.md.
 set -euo pipefail
 
-REPO_URL="https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz"
+REPO="https://github.com/asblPixels/Mosaik"
+# fichiers de Mosaïk copiés sur la clé (le reste du dépôt n'y sert pas)
+CONTENU="mosaik.py mosaik_app turbo mosaik_outils ui.html ui assets LICENSE"
 MIB=$((1024 * 1024))
 MIN_PERSIST=$((512 * MIB))        # taille minimale de la partition de persistance
 MAX_DEVICE=$((512 * 1024 * MIB))  # au-delà : probablement pas une clé, refusé sauf --allow-large
 
-ISO="" TARBALL="" DEVICE="" DISTRO="" ISO_SHA256=""
+ISO="" TARBALL="" SRCDIR="" TAG="" DEVICE="" DISTRO="" ISO_SHA256=""
 DRY=0 ALLOW_LARGE=0
 TMP=""
 
@@ -34,7 +37,10 @@ Usage : make-rescue-usb.sh --iso IMAGE.iso --device /dev/sdX [options]
 
   --iso FICHIER        image live Debian ou Ubuntu (obligatoire)
   --device PÉRIPH      clé USB cible, disque entier, ex. /dev/sdb (obligatoire) — SERA EFFACÉE
-  --tar FICHIER        Mosaik-linux.tar.gz (sinon : dernière version téléchargée depuis GitHub)
+  --version vX.Y.Z     version de Mosaïk : archive des sources téléchargée depuis GitHub (HTTPS)
+  --source DOSSIER     dossier local des sources de Mosaïk (contient mosaik.py)
+  --tar FICHIER        archive .tar.gz des sources déjà téléchargée
+                       (une seule de ces trois options, obligatoire)
   --distro debian|ubuntu   famille de l'image (sinon devinée d'après le nom du fichier)
   --iso-sha256 SOMME   somme SHA-256 attendue de l'image (recommandé)
   --allow-large        accepter une cible de plus de 512 Gio (déconseillé)
@@ -48,6 +54,8 @@ while [ $# -gt 0 ]; do
     --iso)         [ $# -ge 2 ] || die "--iso demande une valeur"; ISO="$2"; shift 2 ;;
     --device)      [ $# -ge 2 ] || die "--device demande une valeur"; DEVICE="$2"; shift 2 ;;
     --tar)         [ $# -ge 2 ] || die "--tar demande une valeur"; TARBALL="$2"; shift 2 ;;
+    --source)      [ $# -ge 2 ] || die "--source demande une valeur"; SRCDIR="$2"; shift 2 ;;
+    --version)     [ $# -ge 2 ] || die "--version demande une valeur"; TAG="$2"; shift 2 ;;
     --distro)      [ $# -ge 2 ] || die "--distro demande une valeur"; DISTRO="$2"; shift 2 ;;
     --iso-sha256)  [ $# -ge 2 ] || die "--iso-sha256 demande une valeur"; ISO_SHA256="$2"; shift 2 ;;
     --allow-large) ALLOW_LARGE=1; shift ;;
@@ -59,6 +67,9 @@ done
 
 [ -n "$ISO" ]    || { usage >&2; die "--iso est obligatoire"; }
 [ -n "$DEVICE" ] || { usage >&2; die "--device est obligatoire"; }
+n=0; for v in "$TARBALL" "$SRCDIR" "$TAG"; do [ -z "$v" ] || n=$((n + 1)); done
+[ "$n" -eq 1 ] || { usage >&2; die "indiquez une seule source de Mosaïk : --version, --source ou --tar"; }
+if [ -n "$TAG" ]; then printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || die "--version : étiquette attendue au format vX.Y.Z"; fi
 
 # --- Contrôles d'entrée ------------------------------------------------------------
 [ -f "$ISO" ] || die "image introuvable : $ISO"
@@ -92,34 +103,56 @@ TMP=$(mktemp -d)
 ISO_SIZE=$(stat -c %s -- "$ISO")
 [ "$ISO_SIZE" -gt $((100 * MIB)) ] || die "l'image fait moins de 100 Mio : ce n'est pas une image live"
 
-# --- Paquet Mosaïk -----------------------------------------------------------------
-if [ -z "$TARBALL" ]; then
-  TARBALL="$TMP/Mosaik-linux.tar.gz"
+# --- Sources de Mosaïk -------------------------------------------------------------
+if [ -n "$TAG" ]; then
+  TARBALL="$TMP/Mosaik-$TAG.tar.gz"
+  URL="$REPO/archive/refs/tags/$TAG.tar.gz"
   if [ "$DRY" -eq 1 ]; then
-    say "[simulation] téléchargement de $REPO_URL"
+    say "[simulation] téléchargement de $URL"
     : > "$TARBALL"
   else
-    command -v curl >/dev/null 2>&1 || die "curl manquant : indiquez le paquet avec --tar"
-    say "Téléchargement du dernier Mosaik-linux.tar.gz…"
-    curl -fL --proto '=https' --tlsv1.2 -o "$TARBALL" "$REPO_URL" || die "téléchargement impossible"
+    command -v curl >/dev/null 2>&1 || die "curl manquant : indiquez les sources avec --source ou --tar"
+    say "Téléchargement des sources de Mosaïk $TAG…"
+    curl -fL --proto '=https' --tlsv1.2 -o "$TARBALL" "$URL" || die "téléchargement impossible (étiquette $TAG inexistante ?)"
   fi
 fi
-[ -f "$TARBALL" ] || die "paquet introuvable : $TARBALL"
 
-# Le paquet n'est extrait que s'il est sain : aucun chemin absolu, aucun « .. », aucun lien.
+# Dossier de sources sain : mosaik.py présent, aucun lien symbolique.
+check_srcdir() {
+  [ -f "$1/mosaik.py" ] && [ -d "$1/mosaik_app" ] || return 1
+  [ -z "$(find "$1" -type l -print -quit 2>/dev/null)" ] || return 1
+  return 0
+}
+
+# L'archive n'est extraite que si elle est saine : aucun chemin absolu, aucun « .. », aucun lien
+# ni fichier spécial, un seul dossier racine contenant mosaik.py.
+TOP=""
 check_tarball() {
-  local listing
+  local listing tops
   listing=$(tar -tzf "$TARBALL" 2>/dev/null) || return 1
   [ -n "$listing" ] || return 1
   if printf '%s\n' "$listing" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then return 1; fi
-  if tar -tvzf "$TARBALL" 2>/dev/null | grep -Eq '^[lh]'; then return 1; fi
-  printf '%s\n' "$listing" | grep -qx 'Mosaik-linux/mosaik.py' || return 1
+  if tar -tvzf "$TARBALL" 2>/dev/null | grep -Evq '^[-d]'; then return 1; fi
+  tops=$(printf '%s\n' "$listing" | sed 's|/.*||' | sort -u)
+  [ "$(printf '%s\n' "$tops" | wc -l)" -eq 1 ] || return 1
+  case "$tops" in ""|.|-*) return 1 ;; esac
+  printf '%s\n' "$listing" | grep -qx "$tops/mosaik.py" || return 1
+  TOP="$tops"
   return 0
 }
-if [ "$DRY" -eq 1 ] && [ ! -s "$TARBALL" ]; then
-  say "[simulation] paquet vide ignoré (téléchargement simulé)"
+
+if [ -n "$SRCDIR" ]; then
+  [ -d "$SRCDIR" ] || die "dossier des sources introuvable : $SRCDIR"
+  check_srcdir "$SRCDIR" || die "le dossier $SRCDIR n'est pas un dossier de sources de Mosaïk valide (mosaik.py, mosaik_app, sans lien symbolique)"
+  MOSAIK_ORIG="$SRCDIR"
 else
-  check_tarball || die "le paquet $TARBALL est invalide ou dangereux (attendu : Mosaik-linux/mosaik.py, sans chemin absolu ni lien)"
+  [ -f "$TARBALL" ] || die "archive introuvable : $TARBALL"
+  MOSAIK_ORIG="$TARBALL"
+  if [ "$DRY" -eq 1 ] && [ ! -s "$TARBALL" ]; then
+    say "[simulation] archive vide ignorée (téléchargement simulé)"
+  else
+    check_tarball || die "l'archive $TARBALL est invalide ou dangereuse (attendu : un dossier contenant mosaik.py, sans chemin absolu, « .. » ni lien)"
+  fi
 fi
 
 # --- Vérification de l'image -------------------------------------------------------
@@ -155,7 +188,7 @@ protected_reason() {
     done < <(tail -n +2 /proc/swaps)
   fi
   # disque qui contient l'image ou le paquet
-  for f in "$ISO" "$TARBALL"; do
+  for f in "$ISO" "$MOSAIK_ORIG"; do
     src=$(df --output=source -- "$f" 2>/dev/null | tail -1) || true
     case "$src" in /dev/*)
       parents=$(lsblk -nrps -o NAME "$src" 2>/dev/null) || true
@@ -191,7 +224,7 @@ fi
 echo
 if [ "$DRY" -eq 1 ]; then say "MODE SIMULATION : rien ne sera écrit."; fi
 echo "  Image live    : $ISO ($DISTRO)"
-echo "  Mosaïk        : $TARBALL"
+echo "  Mosaïk        : $MOSAIK_ORIG"
 echo "  Clé cible     : $DEVICE ($((DEV_SIZE / MIB)) Mio)"
 if [ "$DRY" -eq 0 ]; then lsblk -o NAME,SIZE,MODEL,TRAN,LABEL,MOUNTPOINT "$DEVICE" || true; fi
 echo
@@ -216,11 +249,23 @@ ROOT="$STAGE"
 if [ "$DISTRO" = "ubuntu" ]; then ROOT="$STAGE/upper"; fi   # casper : couche supérieure dans upper/
 mkdir -p "$ROOT/opt" "$ROOT/usr/local/bin" "$ROOT/etc/xdg/autostart"
 if [ "$DISTRO" = "ubuntu" ]; then mkdir -p "$STAGE/work"; fi
-if [ -s "$TARBALL" ]; then
-  tar -xzf "$TARBALL" -C "$ROOT/opt" --no-same-owner --no-same-permissions
-  mv -- "$ROOT/opt/Mosaik-linux" "$ROOT/opt/mosaik"
+mkdir -p "$ROOT/opt/mosaik"
+SRC_COPIE=""
+if [ -n "$SRCDIR" ]; then
+  SRC_COPIE="$SRCDIR"
+elif [ -s "$TARBALL" ]; then
+  mkdir -p "$TMP/src"
+  tar -xzf "$TARBALL" -C "$TMP/src" --no-same-owner --no-same-permissions
+  SRC_COPIE="$TMP/src/$TOP"
+  check_srcdir "$SRC_COPIE" || die "archive extraite invalide"
+fi
+if [ -n "$SRC_COPIE" ]; then
+  for item in $CONTENU; do
+    if [ -e "$SRC_COPIE/$item" ]; then cp -R -- "$SRC_COPIE/$item" "$ROOT/opt/mosaik/"; fi
+  done
+  find "$ROOT/opt/mosaik" -name '__pycache__' -type d -prune -exec rm -rf {} +
 else
-  mkdir -p "$ROOT/opt/mosaik"; : > "$ROOT/opt/mosaik/mosaik.py"   # simulation uniquement
+  : > "$ROOT/opt/mosaik/mosaik.py"   # simulation uniquement (téléchargement simulé)
 fi
 chmod -R u+rwX,go+rX,go-w "$ROOT/opt/mosaik"
 if [ "$DISTRO" = "debian" ]; then printf '/ union\n' > "$STAGE/persistence.conf"; fi
