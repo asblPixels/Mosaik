@@ -1,4 +1,4 @@
-name: Release (Windows .exe + Linux)
+name: Release (Windows, installeur)
 
 on:
   push:
@@ -304,33 +304,6 @@ jobs:
           if ((Test-Path "$dir\Mosaik.exe") -or (Test-Path $menu) -or (Test-Path $bureau)) { throw "La désinstallation a laissé des fichiers ou raccourcis" }
           Write-Host "Installeur vérifié : installation, raccourcis et désinstallation propres."
           Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
-      - name: Paquet Linux (sources prêtes à installer)
-        shell: bash
-        run: |
-          D="Mosaik-linux"
-          mkdir -p "pkg/$D/turbo" "pkg/$D/scripts"
-          cp mosaik.py ui.html install.sh uninstall.sh LICENSE README.md README.fr.md CHANGELOG.md "pkg/$D/"
-          cp -r mosaik_app ui "pkg/$D/"
-          find "pkg/$D/mosaik_app" -name '__pycache__' -type d -prune -exec rm -rf {} +
-          cp turbo/*.py "pkg/$D/turbo/"
-          cp -r assets packaging "pkg/$D/"
-          cp scripts/install-linux.sh "pkg/$D/scripts/"
-          # Le runner Windows extrait le dépôt en CRLF : fins de ligne Linux obligatoires (shebangs, sh)
-          find "pkg/$D" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.html' -o -name '*.md' \
-            -o -name '*.desktop' -o -name '*.svg' -o -name '*.txt' -o -name '*.css' -o -name '*.js' -o -name 'LICENSE' \) -exec sed -i 's/\r$//' {} +
-          chmod +x "pkg/$D/mosaik.py" "pkg/$D/install.sh" "pkg/$D/uninstall.sh" "pkg/$D/scripts/install-linux.sh"
-          if grep -rlI $'\r' "pkg/$D" --include='*.sh' --include='*.py'; then echo "CRLF restant"; exit 1; fi
-          tar -C pkg -czf "dist/$D.tar.gz" "$D"
-          tar -tvzf "dist/$D.tar.gz" | grep -E 'install.sh|mosaik.py$'   # contrôle des droits d'exécution
-          # le paquet contient l'application découpée : paquet mosaik_app, interface ui/
-          tar -tzf "dist/$D.tar.gz" > pkg-list.txt     # liste lue une fois (grep -q + pipefail : SIGPIPE)
-          for f in mosaik_app/__init__.py mosaik_app/lanceur.py mosaik_app/api/serveur.py mosaik_app/carving/__init__.py ui/mosaik.css ui/js/base.js; do
-            grep -qx "$D/$f" pkg-list.txt || { echo "Absent du paquet Linux : $f"; exit 1; }
-          done
-          # le paquet s'installe et démarre (installation dans un HOME temporaire)
-          T="pkg-test"; rm -rf "$T"; mkdir -p "$T"; tar -C "$T" -xzf "dist/$D.tar.gz"
-          python -c "import sys; sys.path.insert(0, sys.argv[1]); import mosaik; from mosaik_app import lanceur; print('Paquet Linux importable :', mosaik.VERSION)" "$T/$D"
-          ls -la dist
       - name: Publier la release
         if: github.event_name != 'pull_request'
         shell: bash
@@ -343,7 +316,7 @@ jobs:
           import re
           s = open("CHANGELOG.md", encoding="utf-8").read()
           m = re.search(r"\n## \[[0-9][^\n]*\n(.*?)(?=\n## \[|\Z)", s, re.S)
-          print((m.group(1).strip() if m else "") + "\n\n**Windows** : téléchargez `Mosaik.exe` et double-cliquez (Windows demande l'autorisation administrateur, nécessaire pour lire un disque).\n**Windows (installeur)** : `Mosaik-Setup.exe` installe Mosaïk dans Program Files, avec raccourcis et désinstalleur (non signé : SmartScreen peut demander « Exécuter quand même »).\n**Linux** : téléchargez `Mosaik-linux.tar.gz`, puis `tar xzf Mosaik-linux.tar.gz && cd Mosaik-linux && sh install.sh` (Python 3.8+ requis, aucune autre dépendance).\n**En ligne** : https://asblpixels.github.io/Mosaik/")
+          print((m.group(1).strip() if m else "") + "\n\n**Windows 10/11** : `Mosaik-Setup.exe` installe Mosaïk dans Program Files, avec raccourcis et désinstalleur (non signé : SmartScreen peut demander « Exécuter quand même »).")
           PY
           )
           # Une version publiée n'est jamais modifiée : seule une NOUVELLE version (étiquette vX.Y.Z
@@ -353,4 +326,4 @@ jobs:
             echo "($V existe déjà ; changez VERSION dans mosaik_app/config.py pour publier une nouvelle version)"
             exit 0
           fi
-          gh release create "$V" dist/Mosaik.exe dist/Mosaik-Setup.exe dist/Mosaik-linux.tar.gz --target "$GITHUB_SHA" --title "Mosaïk ${{ steps.v.outputs.version }}" --notes "$NOTES" --latest
+          gh release create "$V" dist/Mosaik-Setup.exe --target "$GITHUB_SHA" --title "Mosaïk ${{ steps.v.outputs.version }}" --notes "$NOTES" --latest

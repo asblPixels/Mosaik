@@ -145,4 +145,4 @@ def test_workflow_publie_l_installeur():
     with open(os.path.join(RACINE, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
         wf = f.read()
     assert "packaging\\mosaik.iss" in wf
-    assert "dist/Mosaik.exe dist/Mosaik-Setup.exe dist/Mosaik-linux.tar.gz" in wf
+    assert "gh release create \"$V\" dist/Mosaik-Setup.exe " in wf

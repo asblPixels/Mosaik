@@ -59,7 +59,6 @@ Nous suivons [Conventional Commits](https://www.conventionalcommits.org/) :
 | `mosaik_app/lanceur.py` | Options de la ligne de commande, mode texte `--cli`, `mosaik turbo …`, élévation des droits (UAC, pkexec/sudo/doas). |
 | `turbo/` | Moteurs : partitions, fichiers supprimés (NTFS/FAT/exFAT), image disque, santé, rapport client, effacement, Organiser & rechercher. |
 | `ui.html` · `ui/mosaik.css` · `ui/js/` | Interface : `base.js` (API, info-bulle, thème, navigation), `accueil.js` (parcours en 3 étapes), `partitions.js`, `sante.js`, `progression.js` (suivi, mosaïque, fichiers), `systeme.js` (version en ligne, quitter), `rapport.js`, `effacement.js`, `tri.js`, puis `demarrage.js` (toujours en dernier). |
-| `web/` · `tools/build_web.py` | Version en ligne (Pyodide) : `build_web.py` copie dans `docs/` l'interface et seulement les modules du moteur importés par `mosaik.py`. |
 
 ## Tests
 
