@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.0] - 2026-12-06 — La plateforme de récupération
+
+### Ajouté
+- **Accueil « Que s'est-il passé ? »** : 6 situations en mots simples, tout se règle seul ; **chances de récupération** annoncées en moins de 10 s avant toute analyse ; aide « ? » sur chaque écran.
+- **Hub** : support détecté au branchement (Récupérer, Copier une image, Effacer), fichiers trouvés en arbre filtrable, aperçu latéral, récupération des seuls fichiers cochés.
+- **420 extensions** retrouvées par signature (92 avant).
+- **Réparer des fichiers abîmés** : JPEG, PNG, MP4/MOV, Office/ODF/ZIP, PDF, toujours sur une copie, avec rapport.
+- **Fichiers supprimés récemment** (journal NTFS) : noms et dossiers retrouvés même quand Windows a réutilisé leur place.
+- **Lanceur d'outils gratuits officiels** : TestDisk/PhotoRec (empreinte vérifiée), Windows File Recovery, Recuva (jamais redistribués).
+- **Effacement « comme neuf »** : ATA Secure Erase/Sanitize, Format NVM, retrait HPA/DCO, TRIM complet, MBR/GPT de secours effacées, disque rendu non initialisé, vérification début/fin, certificat PDF enrichi.
+- **Mode avancé** : sessions `.mosaik` (rouvrir une analyse), analyse d'une zone, propriétés du disque et des volumes, RAID 6 et RAID 10 avec grille visuelle, tri par extension et dates.
+- **Clés de secours** : Linux (depuis les sources) et Windows PE.
+
+### Modifié
+- Windows uniquement : seules les versions `Mosaik-Setup.exe` sont publiées ; la version en ligne est retirée.
+
+### Limites connues
+- Nouveautés testées sur images synthétiques et disques virtuels, pas encore sur de vrais disques. Les commandes d'effacement matérielles peuvent être refusées par certains pilotes ou adaptateurs USB : Mosaïk le signale et propose l'écrasement ou la clé de secours.
+
 ## [9.0.0] - 2026-12-05 — Moteur 100 % intégré
 
 ### Ajouté
