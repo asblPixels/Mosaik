@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.2] - 2026-12-06
+
+### Corrigé
+- **Carillon de l'animation** : la fenêtre autorise le son sans clic préalable (sinon il part au premier clic).
+- **Formats** : la carte annonce plus de 400 formats ; À propos liste les 420 extensions, groupe par groupe, sans « … ».
+
+### Modifié
+- **smartctl embarqué** dans l'exe : santé S.M.A.R.T. complète sans rien installer (voir LICENCES-TIERS.md).
+
 ## [10.0.1] - 2026-12-06
 
 ### Modifié

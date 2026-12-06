@@ -11,7 +11,7 @@
 Windows (.exe) and Linux · [🇫🇷 Français](README.fr.md)
 
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-10.0.1-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-10.0.2-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
 ### [⬇ Install Mosaïk for Windows](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-Setup.exe)

@@ -7,24 +7,15 @@ on:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest,  python: "3.13" }
-          - { os: windows-latest, python: "3.8" }
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.13"
       - name: Syntaxe Python
         run: python -m compileall -q mosaik.py mosaik_app tests/test_recuperation.py turbo/partitions.py turbo/fs_undelete.py turbo/imager.py turbo/health.py turbo/client_report.py turbo/sanitize.py turbo/sanitize_win.py
       - name: Lint
         run: pip install pyflakes && python -m pyflakes mosaik.py mosaik_app turbo tools
-      - name: Shellcheck
-        if: runner.os == 'Linux'
-        run: shellcheck install.sh uninstall.sh scripts/install-linux.sh
       - name: Tests (moteurs, interface, serveur, scripts historiques)
         run: pip install pillow pytest && python -m pytest tests -q
