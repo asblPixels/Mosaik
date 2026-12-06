@@ -109,6 +109,14 @@
       <label class="tg" data-tip="Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques)." data-i18n-tip="expert.secteur_par_secteur_non.tip"><input type="checkbox" id="hDeep"><span class="sw"></span><span><b data-i18n="expert.secteur_par_secteur_non">Secteur par secteur (non aligné)</b><small class="help" data-i18n="expert.activez_des_fichiers_manquent">Activez si des fichiers manquent encore : plus lent, trouve les fichiers mal alignés (cartes mémoire, vieux disques).</small></span></label>
         <button class="btn ghost wide" id="hParts" data-tip="Analyse la table MBR/GPT et cherche les partitions perdues." data-i18n="expert.hParts" data-i18n-tip="expert.hParts.tip">Rechercher les partitions perdues</button>
       </details>
+      <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.zone" data-i18n-tip="expert.methode_analyse.tip">Zone du disque</summary>
+        <div class="nums">
+          <label data-tip="Début de la zone à analyser. Vide ou 0 : début du disque." data-i18n-tip="expert.zone_debut.tip"><span data-i18n="expert.zone_debut">Début</span><input type="number" id="hZoneDebut" min="0" step="any" placeholder="0"></label>
+          <label data-tip="Taille de la zone à analyser. Vide ou 0 : jusqu'à la fin du disque." data-i18n-tip="expert.zone_taille.tip"><span data-i18n="expert.zone_taille">Taille</span><input type="number" id="hZoneTaille" min="0" step="any" placeholder="0"></label>
+          <label data-tip="Unité du début et de la taille : mégaoctets, gigaoctets ou secteurs de 512 octets." data-i18n-tip="expert.zone_unite.tip"><span data-i18n="expert.zone_unite">Unité</span><select id="hZoneUnite"><option value="1048576" data-i18n="expert.zone_mo">Mo</option><option value="1073741824" data-i18n="expert.zone_go">Go</option><option value="512" data-i18n="expert.zone_sect">secteurs</option></select></label>
+        </div>
+        <small class="help" id="hZoneInfo" data-i18n="expert.zone_aide">Limite l'analyse à une région du disque (ex. une partition perdue repérée dans les propriétés). Vide : tout le disque.</small>
+      </details>
       <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.types_fichiers" data-i18n-tip="expert.methode_analyse.tip">Types de fichiers</summary>
         <div class="presets"><button class="chip" data-hp="photos" data-tip="Photos et RAW." data-i18n="expert.photos_raw" data-i18n-tip="expert.photos_raw.tip">Photos/RAW</button><button class="chip" data-hp="docs" data-tip="Documents, archives, bases de données, mails." data-i18n="expert.documents" data-i18n-tip="expert.documents.tip">Documents</button><button class="chip" data-hp="media" data-tip="Vidéos et musique." data-i18n="expert.videos_audio" data-i18n-tip="expert.videos_audio.tip">Vidéos/Audio</button><button class="chip" data-hp="all" data-tip="Tous les formats connus." data-i18n="expert.tout" data-i18n-tip="expert.tout.tip">Tout</button></div>
         <div class="htypes" id="hTypes"></div>
@@ -126,9 +134,12 @@
         <small class="help" data-i18n="expert.ces_reglages_appliquent_quand">Ces réglages s'appliquent quand « image d'abord » est activé.</small>
       </details>
       <details class="blk"><summary data-tip="Ouvrir ou replier ce groupe de réglages." data-i18n="expert.options_avancees" data-i18n-tip="expert.methode_analyse.tip">Options avancées</summary>
-        <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule." data-i18n="expert.hRaid" data-i18n-tip="expert.hRaid.tip">Reconstruction RAID virtuel</button>
+        <button class="btn ghost wide" id="hRaid" data-tip="Reconstruit un RAID 0/1/5/6/10 ou JBOD virtuel (Synology, QNAP, mdadm), en lecture seule." data-i18n="expert.hRaid" data-i18n-tip="expert.hRaid.tip">Reconstruction RAID virtuel</button>
         <button class="btn ghost wide" id="hHex" data-tip="Affiche les octets bruts du disque, secteur par secteur (lecture seule)." data-i18n="expert.hHex" data-i18n-tip="expert.hHex.tip">Analyse hexadécimale</button>
         <button class="btn ghost wide" id="hUnlock" data-tip="BitLocker, LUKS, VeraCrypt avec la clé connue." data-i18n="expert.hUnlock" data-i18n-tip="expert.hUnlock.tip">Déverrouiller un volume chiffré</button>
+        <button class="btn ghost wide" id="hProps" data-tip="Propriétés du disque et de ses volumes : secteurs, clusters, position de la MFT et de sa copie, numéro de série, état du journal (lecture seule)." data-i18n="expert.hProps" data-i18n-tip="expert.hProps.tip">Propriétés du disque</button>
+        <button class="btn ghost wide" id="hSessSave" data-tip="Enregistre les résultats de la dernière analyse dans un fichier .mosaik (dans le dossier des résultats) pour les rouvrir plus tard sans relancer l'analyse." data-i18n="expert.hSessSave" data-i18n-tip="expert.hSessSave.tip">Enregistrer l'analyse</button>
+        <button class="btn ghost wide" id="hSessOpen" data-tip="Rouvre une analyse enregistrée (.mosaik). Refusé si le disque a changé depuis." data-i18n="expert.hSessOpen" data-i18n-tip="expert.hSessOpen.tip">Rouvrir une analyse</button>
       <label class="tg" data-tip="Une seule copie de chaque fichier identique." data-i18n-tip="expert.ecarter_les_doublons.tip"><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b data-i18n="expert.ecarter_les_doublons">Écarter les doublons</b><small class="help" data-i18n="expert.une_seule_copie_chaque">Une seule copie de chaque fichier identique.</small></span></label>
       <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)." data-i18n-tip="expert.inclure_les_fichiers_non.tip"><input type="checkbox" id="hLive"><span class="sw"></span><span><b data-i18n="expert.inclure_les_fichiers_non">Inclure les fichiers non supprimés</b><small class="help" data-i18n="expert.recupere_aussi_les_fichiers">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
         <label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé." data-i18n-tip="expert.dossier_sortie.tip"><span data-i18n="expert.dossier_sortie">Dossier de sortie</span><input id="hOut" spellcheck="false"></label>
@@ -332,6 +343,10 @@
       <select id="exStatut" data-tip="Filtrer par état : complets, recollés à partir de morceaux, ou à vérifier (partiels). Un fichier abîmé est toujours gardé." data-i18n-tip="ex.exStatut.tip">
         <option value="" data-i18n="ex.statut_tous">Tous les états</option><option value="ok" data-i18n="ex.statut_ok">Complets</option>
         <option value="rec" data-i18n="ex.statut_rec">Recollés</option><option value="verif" data-i18n="ex.statut_verif">À vérifier (partiels)</option></select>
+      <select id="exTri" data-tip="Ordre des fichiers dans chaque dossier : nom, extension, taille, ou date de création, de modification ou d'accès (les plus récents d'abord)." data-i18n-tip="ex.exTri.tip">
+        <option value="" data-i18n="ex.tri_ordre">Ordre de découverte</option><option value="nom" data-i18n="ex.tri_nom">Par nom</option><option value="ext" data-i18n="ex.tri_ext">Par extension</option>
+        <option value="size" data-i18n="ex.tri_taille">Par taille</option><option value="crtime" data-i18n="ex.tri_crtime">Par date de création</option>
+        <option value="mtime" data-i18n="ex.tri_mtime">Par date de modification</option><option value="atime" data-i18n="ex.tri_atime">Par date d'accès</option></select>
     </div>
     <div id="triJBarre" style="margin:10px 0"></div>
     <div id="exVue">
@@ -559,6 +574,7 @@
 <script src="ui/js/pro.js?v=__VERSION__"></script>
 <script src="ui/js/hub.js?v=__VERSION__"></script>
 <script src="ui/js/explorateur.js?v=__VERSION__"></script>
+<script src="ui/js/expert.js?v=__VERSION__"></script>
 <script src="ui/js/detection.js?v=__VERSION__"></script>
 <script src="ui/js/demarrage.js?v=__VERSION__"></script>
 </body>

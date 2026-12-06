@@ -69,10 +69,12 @@ $("hGo").onclick = async () => {
   const types = [...document.querySelectorAll("#hTypes .chip.on")].map(c => c.dataset.k);
   if(!$("hNames").checked && !$("hCarve").checked) return alertBox("hErr", t("js.hub.err.method"));
   if($("hCarve").checked && !types.length) return alertBox("hErr", t("js.err.notype"));
+  const zone = hubZone(); if(!zone) return alertBox("hErr", t("js.zone.err"));
   try{
     await api("/api/start", {source, types, out: $("hOut").value, clone: $("hClone").checked && sourceIsDevice, aligned: !$("hDeep").checked,
       tsk: $("hNames").checked, carve: $("hCarve").checked, dedup: $("hDedup").checked, include_live: $("hLive").checked,
-      retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked});
+      retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked,
+      zone_debut: zone.debut, zone_taille: zone.taille});
     startRun();
   }catch(e){ alertBox("hErr", errMsg(e, "js.err.unknown")); }
 };
@@ -97,7 +99,7 @@ function hubToolsList(){
   $("hTools").onclick = e => { const b = e.target.closest(".xt"); if(b) HUB_TOOLS[+b.dataset.i][2](); };
 }
 $("hParts").onclick = guided("parts");
-$("hRaid").onclick = () => outilOpen("raid_nas");
+$("hRaid").onclick = () => raidOpen();
 $("hUnlock").onclick = () => outilOpen("dechiffrement");
 
 // Analyse hexadécimale (lecture seule) du disque ou de l'image choisi.
