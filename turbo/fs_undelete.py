@@ -821,6 +821,17 @@ class NtfsVolume:
             buf += bytes(n) if off is None else _rd_chunks(self.r, off, n, self.issues).ljust(n, b"\0")
         return bytes(buf)
 
+    def journal(self):
+        """Journal USN du volume (turbo.fs_usn), lu une fois ; None s'il est absent ou illisible."""
+        if not hasattr(self, "_journal"):
+            from turbo.fs_usn import Journal
+            try:
+                j = Journal(self)
+            except (OSError, MemoryError) + _PARSE_ERRORS:
+                j = None
+            self._journal = j if j is not None and j.trouve else None
+        return self._journal
+
     @staticmethod
     def _fname(a):
         v = a.get("value") or b""
@@ -966,6 +977,14 @@ class NtfsVolume:
         out = []
         for n, fn, e in files:
             parent_path = path_of(fn["parent"])
+            par = info.get(fn["parent"])
+            if par is not None and fn["parent"] != 5 and par[2] and par[3] != fn["pseq"]:
+                parent_path = None          # le dossier d'origine a été supprimé et son entrée MFT réutilisée
+            if parent_path is None and fn["parent"] != n:
+                # chaîne des dossiers rompue (entrée MFT réutilisée) : les noms sont peut-être dans le journal USN
+                parent_path = self.journal().chemin_dossier(fn["parent"], fn["pseq"]) if self.journal() else None
+                if parent_path is not None:
+                    e["note"] = (e["note"] + " ; " if e["note"] else "") + "dossier d'origine retrouvé dans le journal USN"
             if parent_path is None:
                 e["path"] = "_Orphelins/" + fn["name"]
                 e["note"] = (e["note"] + " ; " if e["note"] else "") + "dossier d'origine inconnu"
@@ -1186,6 +1205,11 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
         entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None or e.get("stream"))]
         from turbo import fs_apple                   # iPod : artiste/titre rendus aux fichiers F00-F49
         entries = fs_apple.retitle_ipod(reader, entries, lambda m: say("OK", m))
+        disparus = vol.journal().disparus() if vol.kind == "NTFS" and hasattr(vol, "journal") and vol.journal() else []
+        if disparus:
+            say("INFO", "%s : journal USN — %d fichier(s) supprimé(s) dont l'entrée MFT a été réutilisée : "
+                "nom et dossier connus (ex. %s), contenu à chercher par la recherche profonde"
+                % (label, len(disparus), disparus[0]["chemin"]))
         if log:
             log("%s : %d fichier(s) %s avec leur nom" % (label, len(entries),
                                                         "trouvé(s)" if include_live else "supprimé(s) retrouvé(s)"))
