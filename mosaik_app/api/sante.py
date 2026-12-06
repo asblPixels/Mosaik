@@ -32,3 +32,19 @@ def _smart(q):
     dev = (q.get("dev") or [""])[0]
     ok = any(d["path"] == dev for d in list_devices())   # seulement un disque de la liste
     return 200, (smart_health(dev) if ok else None) or {}
+
+
+@route("GET", "/api/chances", outil="sante")
+def _chances(q):
+    """Chances de récupération : diagnostic rapide (< 10 s, lecture seule) avant toute analyse longue."""
+    import os
+    import time
+    from ..chances import diagnostiquer
+    t0 = time.time()
+    src = (q.get("src") or [""])[0]
+    devs = list_devices()
+    # Seulement un disque de la liste ou un fichier image existant : jamais un chemin arbitraire de périphérique.
+    if not (any(d["path"] == src for d in devs) or os.path.isfile(src)):
+        return 400, {"erreur": "Choisissez un disque de la liste ou un fichier image existant."}
+    # Échéance commune : la réponse part avant 10 s, liste des disques comprise.
+    return 200, diagnostiquer(src, (q.get("cas") or [""])[0], devs, delai=max(2.0, 9.0 - (time.time() - t0)))

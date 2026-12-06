@@ -31,6 +31,11 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-format" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 12a3 3 0 1 0 3-3h-1M11 7.5 12.5 9 11 10.5"/></symbol>
+  <symbol id="i-diskx" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v4M12 15.5h.01"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2l2-5 3 10 3-12 3 14 2-7h3"/></symbol>
+  <symbol id="i-sd" viewBox="0 0 24 24"><path d="M8 3h9a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7z"/><path d="M10 3v4M13 3v4M16 3v4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01"/></symbol>
   <symbol id="i-activity" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></symbol>
 </svg>
 
@@ -66,8 +71,15 @@
   <span class="crumb" id="crumb" data-i18n="nav.accueil">Accueil</span><span class="grow"></span>
   <span class="kpi" id="kTask" data-tip="Tâche en cours : étape, avancement et vitesse. Cliquez pour l'ouvrir." data-i18n-tip="top.kTask.tip"><i class="dot"></i><span id="kTaskTxt" data-i18n="top.kTaskTxt">Aucune tâche</span></span>
   <span class="kpi promon" id="proMon" hidden role="status" aria-live="polite"></span>
+  <button class="aideb" id="aideBtn" aria-haspopup="dialog" aria-controls="aidePanel" data-tip="Aide de cet écran : ce qu'il fait, quand l'utiliser et ce qui ne risque rien." data-i18n-tip="aide.aideBtn.tip" aria-label="Aide" data-i18n-aria="aide.aideBtn.aria"><svg class="ic"><use href="#i-help"/></svg></button>
   <span class="kpi ok" data-tip="Lecture seule : les disques analysés sont ouverts sans aucune écriture." data-i18n-tip="top.lecture_seule.tip"><i class="dot"></i><span data-i18n="top.lecture_seule">Lecture seule</span></span>
 </header>
+<div class="aidep" id="aidePanel" hidden role="dialog" aria-labelledby="aideTitre">
+  <div class="aidep-h"><span class="aidep-q" aria-hidden="true">?</span><b id="aideTitre"></b>
+    <button class="btn ghost" id="aideFermer" data-tip="Fermer l'aide (touche Échap)." data-i18n-tip="aide.aideFermer.tip"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <p id="aideTexte"></p>
+  <p class="aidep-sur" id="aideSur"></p>
+</div>
 <div class="newdev" id="newDev" hidden role="status" aria-live="polite">
   <span class="nd-ic"><svg class="ic"><use href="#i-usb"/></svg></span>
   <span class="nd-txt"><b data-i18n="nd.titre">Nouveau support détecté</b><span id="newDevInfo"></span></span>
@@ -131,7 +143,17 @@
 </section>
 
 <section id="p-home">
-  <div class="head"><h1 data-i18n="home.que_voulez_vous_faire">Que voulez-vous faire ?</h1><p data-i18n="home.tous_les_outils_sont">Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
+  <div class="scen" id="gScen">
+    <div class="head"><h1 data-i18n="guide.titre">Que s'est-il passé ?</h1><p data-i18n="guide.lead">Choisissez ce qui ressemble le plus à votre situation. Mosaïk règle tout pour vous, puis vous choisissez le disque.</p></div>
+    <div class="scen-grid" id="gCartes"></div>
+    <div class="scen-foot"><span class="muted small" data-i18n="guide.rien_ecrit">À aucune étape, rien n'est écrit sur le disque à récupérer.</span>
+      <button class="link" id="gAvance" data-tip="Pour les habitués : tous les réglages techniques sur une seule page (méthode, types, secteurs abîmés, lecture inversée…)." data-i18n="home.reglages_avances" data-i18n-tip="guide.gAvance.tip">Réglages avancés</button></div>
+  </div>
+  <div class="gbar" id="gBar" hidden>
+    <span class="gbar-ic" id="gBarIc"></span><span class="grow"><small data-i18n="guide.situation">Votre situation</small><b id="gBarTxt"></b></span>
+    <button class="link" id="gChanger" data-tip="Revenir aux six situations pour en choisir une autre. Rien n'a encore été lancé." data-i18n="guide.gChanger" data-i18n-tip="guide.gChanger.tip">Changer de situation</button>
+  </div>
+  <div class="head sub" id="homeHead"><h1 data-i18n="home.que_voulez_vous_faire">Que voulez-vous faire ?</h1><p data-i18n="home.tous_les_outils_sont">Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.</p></div>
   <div class="stepper" role="tablist" aria-label="Étapes" data-i18n-aria="home.etapes.aria">
     <button class="on" id="st2" data-s="2" role="tab" data-tip="Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu." data-i18n-tip="home.st2.tip"><span class="n">1</span><span><b data-i18n="home.outil">Outil</b><small id="st2s" data-i18n="home.st2s">Choisissez ci-dessous</small></span></button>
     <button id="st1" data-s="1" role="tab" data-tip="Étape 2 : choisir le disque, la clé USB, la carte mémoire ou l'image disque." data-i18n-tip="home.st1.tip"><span class="n">2</span><span><b data-i18n="expert.disque">Disque</b><small id="st1s" data-i18n="home.st1s">Aucun disque choisi</small></span></button>
@@ -142,6 +164,7 @@
   <div id="s1" class="panel">
     <h3 id="s1title" data-i18n="home.s1title">Quel disque voulez-vous analyser ?</h3>
     <p class="muted" id="s1lead" style="margin:2px 0 16px" data-i18n-html="home.s1lead">Choisissez le <b>disque entier</b> si la partition a été supprimée ou reformatée. Les disques utilisés par le système sont signalés.</p>
+    <p class="ghint" id="gHint" hidden></p>
     <div id="webPick" hidden>
       <label class="drop" id="drop" data-tip="Déposez ici une image disque (.img, .dd, .raw, .iso…) ou cliquez pour la choisir. Elle est lue sur votre ordinateur : rien n'est envoyé sur internet." data-i18n-tip="home.drop.tip">
         <input type="file" id="imgFile" hidden data-tip="Choisir une image disque sur votre ordinateur." data-i18n-tip="home.imgFile.tip">
@@ -165,6 +188,8 @@
 
   <!-- Étape 3 -->
   <div id="s3" hidden>
+    <div class="chances" id="chBox" hidden aria-live="polite"></div>
+    <div class="panel grecap" id="gRecap" hidden></div>
     <!-- Récupération (complète / supprimés / profonde) -->
     <div id="o-recup" class="panel" hidden>
       <h3 id="oRecupTitle" data-i18n="home.oRecupTitle">Récupération</h3>
@@ -483,6 +508,7 @@
       <tr><td data-i18n="about.participation_projet">Participation au projet</td><td><b>M. Stéphane Quain</b></td></tr>
       <tr><td data-i18n="about.beta_test">Bêta-test</td><td><b>M. Stéphane Quain</b></td></tr>
       <tr><td data-i18n="about.developpement_maintenance">Développement et maintenance</td><td>Pixel's ASBL (asblPixels)</td></tr>
+      <tr><td data-i18n="about.prix">Prix</td><td class="gratuit" data-i18n="about.gratuit">Gratuit, sans licence, sur autant de PC que vous voulez.</td></tr>
       <tr><td data-i18n="about.licence">Licence</td><td data-i18n="about.mit_libre_utilisation_modification">MIT — libre d'utilisation, de modification et de diffusion</td></tr>
     </table>
   </div>
@@ -520,6 +546,7 @@
 
 <script src="ui/js/base.js?v=__VERSION__"></script>
 <script src="ui/js/accueil.js?v=__VERSION__"></script>
+<script src="ui/js/guidage.js?v=__VERSION__"></script>
 <script src="ui/js/partitions.js?v=__VERSION__"></script>
 <script src="ui/js/sante.js?v=__VERSION__"></script>
 <script src="ui/js/progression.js?v=__VERSION__"></script>
