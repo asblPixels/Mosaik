@@ -119,7 +119,7 @@ async function destCert(){
 function devList(){
   return `<datalist id="devList">${(devices || []).map(d => `<option value="${esc(d.path)}">${esc((d.model || d.label || d.name) + " · " + human(d.size))}</option>`).join("")}</datalist>`;
 }
-async function outilOpen(id){
+async function outilOpen(id, pre){
   let e;
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
   proPane();
@@ -127,6 +127,7 @@ async function outilOpen(id){
     `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}"${/^(volume|source|destination|disque|membres?)$/.test(c.id) ? ' list="devList"' : ""} data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false"></label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
     + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
+  Object.keys(pre || {}).forEach(k => { const i = $("out_" + k); if(i) i.value = pre[k]; });
   $("destBox").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
     const valeurs = {};
     e.champs.forEach(c => valeurs[c.id] = $("out_" + c.id).value);
