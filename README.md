@@ -12,7 +12,7 @@ Windows (.exe) and Linux · [🇫🇷 Français](README.fr.md)
 [![Version](https://img.shields.io/badge/version-9.0.0-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
-### [⬇ Install Mosaïk for Windows](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-Setup.exe) · [🌐 Online version](https://asblpixels.github.io/Mosaik/)
+### [⬇ Install Mosaïk for Windows](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-Setup.exe)
 
 <img src="docs/v7-analyse.png" width="900" alt="Mosaïk: disk map and recovered files">
 
@@ -53,7 +53,6 @@ Mosaïk recovers photos, documents, music and videos lost from a disk, USB stick
 
 - **Windows 10/11**: download `Mosaik-Setup.exe`, run it and follow the installer (Program Files, shortcuts, uninstaller). Nothing else to install.
 - **Linux**: `curl -fsSL https://raw.githubusercontent.com/asblPixels/Mosaik/main/scripts/install-linux.sh | bash`, or from source: `./install.sh` then `mosaik`.
-- **No install**: the [online version](https://asblpixels.github.io/Mosaik/) scans a disk image in your browser; nothing is uploaded.
 
 Python 3.8+ is enough, no external library. Administrator rights to read a disk (none for an image).
 

@@ -316,7 +316,7 @@ jobs:
           import re
           s = open("CHANGELOG.md", encoding="utf-8").read()
           m = re.search(r"\n## \[[0-9][^\n]*\n(.*?)(?=\n## \[|\Z)", s, re.S)
-          print((m.group(1).strip() if m else "") + "\n\n**Windows 10/11** : `Mosaik-Setup.exe` installe Mosaïk dans Program Files, avec raccourcis et désinstalleur (non signé : SmartScreen peut demander « Exécuter quand même »).\n**En ligne** : https://asblpixels.github.io/Mosaik/")
+          print((m.group(1).strip() if m else "") + "\n\n**Windows 10/11** : `Mosaik-Setup.exe` installe Mosaïk dans Program Files, avec raccourcis et désinstalleur (non signé : SmartScreen peut demander « Exécuter quand même »).")
           PY
           )
           # Une version publiée n'est jamais modifiée : seule une NOUVELLE version (étiquette vX.Y.Z
