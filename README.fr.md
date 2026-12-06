@@ -12,7 +12,7 @@ Windows (.exe) et Linux · [🇬🇧 English](README.md)
 [![Version](https://img.shields.io/badge/version-9.0.0-26EFC5.svg)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
-### [⬇ Windows (.exe)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik.exe) · [🐧 Linux (.tar.gz)](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-linux.tar.gz) · [🌐 Version en ligne](https://asblpixels.github.io/Mosaik/)
+### [⬇ Installer Mosaïk pour Windows](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-Setup.exe) · [🌐 Version en ligne](https://asblpixels.github.io/Mosaik/)
 
 <img src="docs/v7-analyse.png" width="900" alt="Mosaïk : carte du disque et fichiers retrouvés">
 
@@ -51,7 +51,7 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 
 ## Installer
 
-- **Windows 10/11** : télécharger `Mosaik.exe`, double-clic, accepter l'invite administrateur. Rien d'autre à installer.
+- **Windows 10/11** : télécharger `Mosaik-Setup.exe`, l'ouvrir, suivre l'installation (Program Files, raccourcis, désinstalleur). Rien d'autre à installer.
 - **Linux** : `curl -fsSL https://raw.githubusercontent.com/asblPixels/Mosaik/main/scripts/install-linux.sh | bash`, ou depuis les sources : `./install.sh` puis `mosaik`.
 - **Sans installer** : [la version en ligne](https://asblpixels.github.io/Mosaik/) analyse une image disque dans le navigateur, rien n'est envoyé sur internet.
 
