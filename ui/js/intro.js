@@ -133,6 +133,26 @@
     cv.style.opacity = "0"; setTimeout(() => cv.remove(), 620);
     removeEventListener("keydown", fin); removeEventListener("resize", taille);
   }
+  // Petit générique de fêtes : clochettes synthétisées (aucun fichier son), volume discret
+  function carillon(){
+    try{
+      const A = window.AudioContext || window.webkitAudioContext; if(!A) return;
+      const ac = new A(), out = ac.createGain(); out.gain.value = 0.16; out.connect(ac.destination);
+      const cloche = (f, at, dur) => [1, 2.76, 5.4].forEach((m, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t1 = ac.currentTime + at;
+        o.type = "sine"; o.frequency.value = f * m;
+        g.gain.setValueAtTime(0.0001, t1); g.gain.exponentialRampToValueAtTime([0.6, 0.22, 0.08][i], t1 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t1 + dur / (i + 1));
+        o.connect(g); g.connect(out); o.start(t1); o.stop(t1 + dur + 0.1);
+      });
+      [[784, 0], [988, 0.18], [1175, 0.36], [1568, 0.54], [1319, 0.9], [1568, 1.08], [2093, 1.5]]
+        .forEach(([f, at]) => cloche(f, at, at >= 1.5 ? 2.4 : 1.1));
+      for(let i = 0; i < 10; i++) cloche(2600 + Math.random() * 1800, 1.7 + i * 0.07, 0.35);   // scintillement
+      if(ac.state === "suspended") ac.resume().catch(() => {});
+      setTimeout(() => ac.close().catch(() => {}), 5000);
+    }catch(e){}
+  }
+  if(NOEL) carillon();
   cv.addEventListener("click", fin); addEventListener("keydown", fin); addEventListener("resize", taille);
   requestAnimationFrame(image);
 })();
