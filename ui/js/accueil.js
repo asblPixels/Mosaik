@@ -31,6 +31,7 @@ const EXTRA = [
   {k:"x-clone", cat:"copier", icon:"copy", name:"js.x.clone.name", desc:"js.x.clone.desc", tip:"js.x.clone.tip", run:() => proOpenTool(() => outilOpen("clonage"))},
   {k:"x-parts", cat:"copier", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
   {k:"x-tel", cat:"sauver", icon:"usb", name:"js.x.tel.name", desc:"js.x.tel.desc", tip:"js.x.tel.tip", run:() => proOpenTool(() => outilOpen("telephones"))},
+  {k:"x-usn", cat:"sauver", icon:"file", name:"js.x.usn.name", desc:"js.x.usn.desc", tip:"js.x.usn.tip", run:() => proOpenTool(() => outilOpen("journal_usn"))},
   {k:"x-raid", cat:"sauver", icon:"disk", name:"js.x.raid.name", desc:"js.x.raid.desc", tip:"js.x.raid.tip", run:() => proOpenTool(() => outilOpen("raid_nas"))},
   {k:"x-outils", cat:"surveiller", icon:"refresh", name:"js.x.outils.name", desc:"js.x.outils.desc", tip:"js.x.outils.tip", run:() => proOpenTool(() => outilOpen("outils"))},
   {k:"x-atelier", cat:"effacer", icon:"report", name:"js.x.atelier.name", desc:"js.x.atelier.desc", tip:"js.x.atelier.tip", run:() => proOpenTool(() => outilOpen("certificat_logo"))},
