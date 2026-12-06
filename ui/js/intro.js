@@ -41,7 +41,7 @@
     W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
     T = Math.max(9, Math.min(26, Math.floor(Math.min(W * 0.5 / COLS, H * 0.42 / ROWS))));
     G = Math.max(2, Math.round(T / 6));
-    const gw = COLS * (T + G) - G, gh = ROWS * (T + G) - G, texte = T * 1.6 + T * 2.2 + T * 1.6;
+    const gw = COLS * (T + G) - G, gh = ROWS * (T + G) - G, texte = T * 1.6 + T * 2.2 + T * 1.6 + T * 1.8;
     X0 = (W - gw) / 2; Y0 = (H - (gh + texte)) / 2;              // bloc mosaïque + titre centré au pixel près
     YT = Y0 + gh + T * 1.6;
   }
@@ -52,7 +52,7 @@
   for(const c of cases){
     const a = rnd(0, Math.PI * 2), dist = rnd(0.45, 0.85) * Math.max(W, H);
     tuiles.push(Object.assign({}, c, {sx: W / 2 + Math.cos(a) * dist, sy: H / 2 + Math.sin(a) * dist, rot: rnd(-3, 3),
-      de: CASSES[(Math.random() * CASSES.length) | 0], vers: couleur(c.k),
+      de: CASSES[(Math.random() * CASSES.length) | 0], vers: couleur(c.k), p: rnd(0, 6),
       retard: (NOEL ? (ROWS - c.y) * 70 : (c.x + c.y) * 34) + rnd(0, 220)}));
   }
   if(NOEL) for(let i = 0; i < 140; i++) flocons.push({x: rnd(0, 1), y: rnd(-1, 1), r: rnd(0.8, 2.6), v: rnd(0.03, 0.09), p: rnd(0, 6)});
@@ -88,16 +88,40 @@
       let c = melange(u.de, u.vers, Math.min(1, Math.max(0, (k - 0.5) / 0.5)));
       const dd = balayage * (COLS + ROWS) - (u.x + u.y);
       if(dd > 0 && dd < 3) c = melange(u.vers, "#FFFFFF", 0.5 * (1 - Math.abs(dd - 1.5) / 1.5));
+      else if(NOEL && k > 0.95 && BOULES.indexOf(u.vers) >= 0){          // guirlande : les boules scintillent
+        const s2 = 0.5 + 0.5 * Math.sin(t / 170 + u.p * 3);
+        c = melange(u.vers, "#FFFFFF", 0.4 * s2); ctx.shadowColor = u.vers; ctx.shadowBlur = T * 0.9 * s2;
+      }
       if(u.k === "etoile" && k > 0.95){ ctx.shadowColor = "#F5C542"; ctx.shadowBlur = T * (1.2 + 0.6 * Math.sin(t / 180)); }
       ctx.fillStyle = c; arrondi(-T / 2, -T / 2, T, T, Math.max(2, T / 4)); ctx.fill(); ctx.restore();
+      if(u.k === "etoile" && k > 0.95){                                 // rayons de l'étoile
+        ctx.save(); ctx.translate(px + T / 2, py + T / 2); ctx.rotate(t / 2600);
+        ctx.strokeStyle = "rgba(245,197,66,.55)"; ctx.lineWidth = 1.2;
+        for(let i = 0; i < 8; i++){ const l = T * (i % 2 ? 1.1 : 1.9) * (0.85 + 0.15 * Math.sin(t / 220 + i));
+          ctx.beginPath(); ctx.moveTo(0, -T * 0.7); ctx.lineTo(0, -T * 0.7 - l); ctx.stroke(); ctx.rotate(Math.PI / 4); }
+        ctx.restore();
+      }
     }
+    // Ce que fait Mosaïk, en direct : secteurs vérifiés puis fichiers retrouvés
+    const prog = Math.min(1, t / (TITRE + 300)), n = Math.round(ease(prog) * 1284);
+    ctx.globalAlpha = 0.6 * Math.min(1, t / 400) * (t > FONDU - 300 ? Math.max(0, (FONDU - t) / 300) : 1);
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillStyle = "#9FB3C8";
+    ctx.font = "500 " + Math.max(11, Math.round(T * 0.6)) + "px " + FONT;
+    ctx.fillText(prog < 1 ? "Remise en ordre des secteurs… " + Math.round(prog * 100) + " %" : n.toLocaleString("fr-BE") + " fichiers retrouvés",
+                 W / 2, H - Math.max(24, T * 1.6));
+    ctx.globalAlpha = 1;
     const txt = Math.min(1, Math.max(0, (t - TITRE) / 600));          // nom et sous-titre, centrés sous la mosaïque
     if(txt > 0){
       ctx.globalAlpha = txt; ctx.textAlign = "center"; ctx.textBaseline = "top";
       ctx.font = "700 " + Math.round(T * 2.2) + "px " + FONT; ctx.fillStyle = "#FFFFFF";
       ctx.fillText("Mosaïk", W / 2, YT + (1 - txt) * 12);
       ctx.font = "500 " + Math.round(T * 0.8) + "px " + FONT; ctx.fillStyle = NOEL ? "#F5C542" : "#26EFC5";
-      ctx.fillText(NOEL ? "Joyeuses fêtes · Pixel's ASBL" : "Pixel's ASBL", W / 2, YT + T * 2.8 + (1 - txt) * 12);
+      ctx.shadowBlur = 0;
+      const lg = T * 6 * txt;                                         // filet doré
+      ctx.fillRect(W / 2 - lg / 2, YT + T * 2.55, lg, 1);
+      ctx.fillText(NOEL ? "Joyeuses fêtes · Pixel's ASBL" : "Pixel's ASBL", W / 2, YT + T * 2.85 + (1 - txt) * 12);
+      ctx.font = "400 " + Math.round(T * 0.62) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.62)";
+      ctx.fillText("Récupération de données · Réparation · Effacement certifié", W / 2, YT + T * 4.1 + (1 - txt) * 12);
       ctx.globalAlpha = 1;
     }
     if(t >= FONDU && cv.style.opacity !== "0") cv.style.opacity = "0";
