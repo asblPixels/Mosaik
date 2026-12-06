@@ -151,6 +151,8 @@ def purge(body):
     if action == "plan":
         d["zones"] = zones_cachees(d["device"])
         plan = sanitize.make_plan(d["device"], body.get("method") or None, _protected())
+        if plan.get("hidden_text"):                   # Windows : HPA / DCO lues par IOCTL_ATA_PASS_THROUGH
+            d["zones"] = dict(plan["hidden_text"], note="retirées pendant la purge")
         keep = ("method", "label", "guarantee", "choices", "problems", "notes", "confirm_phrase", "commands", "token")
         return dict({k: plan.get(k) for k in keep}, zones=d["zones"])
     if action == "start":
@@ -159,7 +161,9 @@ def purge(body):
     st = sanitize.status()
     res = st.get("result") or {}
     if st.get("state") in ("termine", "erreur") and res.get("serial") == d["identification"]["serie"]:
-        d["purge"] = dict(res, certificate=None)
+        d["purge"] = dict(res, certificate=None, certificate_pdf=None)
+        if res.get("hidden_areas"):
+            d["zones"] = res["hidden_areas"]
     return {"state": st.get("state"), "message": st.get("message"), "progress": st.get("progress"),
             "purge": d.get("purge")}
 
@@ -193,11 +197,28 @@ def donnees(d, em, numero):
     """Contenu du certificat (ce que couvre l'empreinte)."""
     ident, p, phy = d["identification"], d.get("purge") or {}, d["physique"]
     v = p.get("verification") or {}
+    txt = "%d/%d échantillons modifiés, %s" % (v.get("changed", 0), v.get("comparable", 0),
+                                               "conforme" if v.get("ok") else "NON conforme") if v else \
+        "pas de vérification logicielle"
+    if v and "edges_zero" in v:
+        txt += " ; premiers et derniers Mio %s" % ("à zéro" if v["edges_zero"] else "NON effacés")
+    if v and v.get("full_read"):
+        txt += " ; relecture intégrale : %d blocs non nuls" % v["full_read"].get("nonzero_blocks", 0)
     return {"numero": numero, "emetteur": em, "identification": ident, "zones": d.get("zones"),
-            "purge": p, "physique": phy, "destination": d.get("destination") or "",
-            "verification": "%d/%d échantillons modifiés, %s" % (v.get("changed", 0), v.get("comparable", 0),
-                                                                 "conforme" if v.get("ok") else "NON conforme")
-            if v else "pas de vérification logicielle"}
+            "purge": p, "physique": phy, "destination": d.get("destination") or "", "verification": txt}
+
+
+def _etat(st):
+    """État du disque avant/après la purge, en une ligne."""
+    if not st:
+        return ""
+    if st.get("erreur"):
+        return "illisible (%s)" % st["erreur"]
+    tables = [lab for k, lab in (("mbr", "MBR"), ("gpt", "GPT principale"), ("gpt_backup", "GPT de secours"))
+              if st.get(k)]
+    return "style %s ; tables : %s ; volumes : %s" % (st.get("partition_style") or "inconnu",
+                                                      ", ".join(tables) or "aucune",
+                                                      ", ".join(st.get("volumes") or ()) or "aucun")
 
 
 def empreinte(data):
@@ -229,7 +250,12 @@ def rendu(data, sha):
                 else "Destruction (Destroy)"),
                ("Purge logicielle (Method Used)", "non effectuée : " + p["ignoree"] if p.get("ignoree") else
                 "%s, garantie %s" % (p.get("label"), p.get("guarantee"))),
+               ("Méthode réellement exécutée", p.get("executed") or ""),
                ("Purge : début / fin", "%s / %s" % (p.get("started"), p.get("finished")) if p.get("started") else ""),
+               ("État avant la purge", _etat(p.get("state_before"))),
+               ("État après la purge", _etat(p.get("state_after"))),
+               ("Étapes exécutées", " ; ".join("%s : %s" % (x.get("etape"), x.get("statut"))
+                                                for x in p.get("steps") or ())),
                ("Zones cachées HPA / DCO", "HPA : %s ; DCO : %s" % (z.get("hpa", "non traité"),
                                                                    z.get("dco", "non traité"))),
                ("Destruction physique", phy["methode"] + (" - " + phy["precision"] if phy["precision"] else "")),
@@ -237,7 +263,9 @@ def rendu(data, sha):
                ("Outil utilisé (Tool Used)", "Mosaïk Pro (destruction certifiée) avec Mosaïk Basic"),
                ("Vérification (Verification Method)", "échantillonnage rapide (Quick Sampling) : "
                 + data["verification"] + " ; destruction physique constatée visuellement"),
-               ("Destination du support (Media Destination)", data["destination"] or "recyclage")])
+               ("Destination du support (Media Destination)", data["destination"] or "recyclage"),
+               ("Compteurs S.M.A.R.T.", "non remis à zéro : tenus par le disque lui-même, aucun effacement ne "
+                                        "peut les effacer (heures, données écrites)")])
     doc.title("Attestation et signature")
     doc.text("Je soussigné(e) atteste que les informations de ce certificat sont exactes à ma connaissance.", 9)
     doc.table([("Signataire pour l'émetteur", em["signataire"]), ("Opérateur", phy["operateur"]),

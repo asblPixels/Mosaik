@@ -313,7 +313,7 @@ def test_dossier_protege_et_volume_non_verrouillable(fake):
 def test_disque_virtuel_ecrasement_seulement(fake):
     i = w.inspect("\\\\.\\PhysicalDrive2")
     assert i["transport"] == "vhd" and not i["nvme_sanitize"]
-    assert i["methods"] == ["win-overwrite-zero", "win-overwrite-random-zero"]
+    assert i["methods"] == ["win-overwrite-zero-verify", "win-overwrite-zero", "win-overwrite-random-zero"]
     assert i["guarantees"]["win-overwrite-zero"] == "élevée"           # disque « mécanique » simulé
     assert i["serial"] == "SN-VHD-1" and i["size"] == 6 << 20
 
@@ -323,7 +323,7 @@ def test_nvme_sanitize_detecte(fake):
     i = w.inspect("\\\\.\\PhysicalDrive2")
     assert i["methods"][:2] == ["win-nvme-sanitize-crypto", "win-nvme-sanitize-block"] and i["nvme_sanitize"]
     assert i["guarantees"]["win-overwrite-zero"] == "limitée sur SSD"
-    assert any("zones de réserve" in n and "préférez le sanitize" in n for n in i["notes"])
+    assert any("zones de réserve" in n and "préférez l'effacement du contrôleur" in n for n in i["notes"])
     plan = s.make_plan("\\\\.\\PhysicalDrive2")
     assert plan["method"] == "win-nvme-sanitize-crypto" and plan["guarantee"] == "totale"
     ops = [" ".join(c) for c in plan["commands"]]
@@ -339,11 +339,11 @@ def test_nvme_sanitize_non_propose(fake, sanicap, build, note):
     assert any(note in n for n in i["notes"])
 
 
-def test_ssd_sata_pas_de_secure_erase(fake):
-    fake.bus, fake.penalty = 11, False
+def test_ssd_sata_commandes_ata_bloquees(fake):
+    fake.bus, fake.penalty = 11, False                 # pas de disk_ioctl : le pilote bloque les commandes ATA
     i = w.inspect("\\\\.\\PhysicalDrive2")
-    assert i["methods"] == ["win-overwrite-zero", "win-overwrite-random-zero"]
-    assert any("ATA Secure Erase" in n and "BIOS/UEFI" in n for n in i["notes"])
+    assert i["methods"] == list(w.OVERWRITE_ORDER)
+    assert any("ATA Secure Erase" in n and "clé de secours" in n for n in i["notes"])
 
 
 def test_plan_affiche_les_operations(fake):
@@ -433,7 +433,8 @@ def test_sanitize_nvme_simule(fake, image, tmp_path):
     s.execute(plan["token"], plan["confirm_phrase"], report_dir=str(tmp_path)).join(60)
     st = wait_job()
     assert st["state"] == "termine", st
-    assert fake.reinit == [2] and fake.writes == 0 and st["result"]["guarantee"] == "totale"
+    assert fake.reinit == [2] and st["result"]["guarantee"] == "totale"
+    assert fake.writes == 2                             # seulement le premier et le dernier Mio (tables)
     assert s.request_stop() is False                   # un sanitize ne s'interrompt pas
 
 
