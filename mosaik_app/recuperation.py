@@ -103,8 +103,16 @@ def native_recover(source, out_root, job, hashdb, include_live=False, kinds=None
                 job.on_file(job.files[-1])
         if not kinds and not zone and not any(fs_undelete.open_volume(src, off) for off, _ in vols):
             # Aucun système de fichiers lisible (reformaté, partition supprimée) : on cherche les MFT NTFS restées sur le disque.
-            job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues sur tout le disque…", "INFO", "MFT")
-            lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop)
+            # Bornée aux 64 premiers Go (où se trouve la MFT d'un volume NTFS), avec progression visible :
+            # sans cela, un gros disque était relu en entier sans rien afficher avant la recherche par signature.
+            fin = min(src.size, 64 << 30)
+            job.say("Aucun système de fichiers lisible : recherche des MFT NTFS perdues (%s)…" % human(fin), "INFO", "MFT")
+            job.size, job.pos = fin, 0
+
+            def avance(p, t):
+                job.pos = p
+                job.message = "Recherche des MFT NTFS perdues : %d %%" % (100 * p // max(1, t))
+            lost = fs_undelete.find_lost_ntfs(src, stop=job.should_stop, progress=avance, fin=fin)
             for k, (start, cs, mft, rs) in enumerate(lost, 1):
                 job.say("MFT NTFS retrouvée : volume à l'octet %d, clusters de %d octets" % (start, cs), "OK", "MFT")
                 vols.append((start, "ntfs_retrouve%d" % k, (cs, mft, rs)))
