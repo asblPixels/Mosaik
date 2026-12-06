@@ -148,8 +148,12 @@
       [[784, 0], [988, 0.18], [1175, 0.36], [1568, 0.54], [1319, 0.9], [1568, 1.08], [2093, 1.5]]
         .forEach(([f, at]) => cloche(f, at, at >= 1.5 ? 2.4 : 1.1));
       for(let i = 0; i < 10; i++) cloche(2600 + Math.random() * 1800, 1.7 + i * 0.07, 0.35);   // scintillement
-      if(ac.state === "suspended") ac.resume().catch(() => {});
-      setTimeout(() => ac.close().catch(() => {}), 5000);
+      if(ac.state === "suspended"){                                     // son bloqué : il part au premier clic ou touche
+        ac.resume().catch(() => {});
+        const go = () => { ac.resume().catch(() => {}); removeEventListener("pointerdown", go); removeEventListener("keydown", go); };
+        addEventListener("pointerdown", go); addEventListener("keydown", go);
+      }
+      setTimeout(() => ac.close().catch(() => {}), 9000);
     }catch(e){}
   }
   if(NOEL) carillon();

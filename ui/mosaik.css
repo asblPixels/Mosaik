@@ -549,3 +549,4 @@ html[data-theme="dark"] .aidep-q{color:#04221C}
 @media (prefers-reduced-motion:reduce){.scard,.aidep{animation:none}}
 .aidep .aidep-sur.warn{background:var(--warn-soft);color:var(--warn)}
 .gbar .grow{flex:1}
+.fmt-liste p{margin:6px 0;line-height:1.55;font-size:13px}
