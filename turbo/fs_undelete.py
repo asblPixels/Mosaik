@@ -1233,7 +1233,7 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
                 issues.add("ecriture", "fichier non écrit", "fichiers non écrits", e["path"][:60], _why(exc))
                 continue
             rec = {"dest": dest, "path": e["path"], "size": n, "status": e["status"], "note": e.get("note", ""),
-                   "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True)}
+                   "volume": label, "fs": vol.kind, "deleted": e.get("deleted", True), "mtime": e.get("mtime")}
             written.append(rec)
             if on_file:
                 on_file(rec)

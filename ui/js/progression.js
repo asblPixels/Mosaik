@@ -9,7 +9,7 @@ const LEG = [["0","js.leg.0"],["1","js.leg.1"],["2","js.leg.2"],["4","js.leg.4"]
 function legend(){ $("legend").innerHTML = LEG.map(([k, l]) => `<span><i style="background:${COLORS[k]}"></i>${esc(t(l))}</span>`).join(""); }
 function startRun(){
   files = []; filter = "Tous"; lastMap = ""; $("gallery").innerHTML = '<div class="empty">' + esc(t("js.run.empty")) + '</div>';
-  $("resultBox").innerHTML = ""; show("navRun", true); go("run"); startPolling();
+  $("resultBox").innerHTML = ""; exMaj(); show("navRun", true); go("run"); startPolling();
 }
 function startPolling(){ show("stop", true); show("again", false); show("toReport", false); show("navLive", true); clearInterval(timer); timer = setInterval(poll, 800); poll(); }
 function drawMap(m){
@@ -88,10 +88,11 @@ const FILTERS = {"Tous":"js.f.all", "Recollés":"js.f.glued", "À vérifier":"js
 const filterLbl = c => FILTERS[c] ? t(FILTERS[c]) : c;
 function fileUrl(f){ return WEB ? f.url : "/api/file?id=" + f.id + "&t=" + TOKEN; }
 function renderFiles(){
+  if(EX.vue === "arbre") return exMaj();             // vue « Dossiers » (explorateur.js) : vignettes non dessinées
   const cats = ["Tous", ...new Set(files.map(f => f.cat)), "Recollés", "À vérifier"].concat(files.some(f => f.known) ? ["Connus (base)"] : []);
   $("tabs").innerHTML = cats.map(c => `<button class="tab ${c === filter ? "on" : ""}" data-c="${esc(c)}" data-tip="${esc(t("js.f.show.tip", {c: filterLbl(c)}))}">${esc(filterLbl(c))}</button>`).join("");
   const list = files.filter(f => filter === "Tous" || f.cat === filter || (filter === "Recollés" && f.status === "reconstruit")
-    || (filter === "À vérifier" && ["partiel","probable","écrasé ?"].includes(f.status)) || (filter === "Connus (base)" && f.known)).filter(f => !triJob || triJob.passe(String(f.id)));
+    || (filter === "À vérifier" && ["partiel","probable","écrasé ?"].includes(f.status)) || (filter === "Connus (base)" && f.known)).filter(f => (!triJob || triJob.passe(String(f.id))) && exPasse(f));
   const shown = list.slice(-400).reverse();
   $("gallery").innerHTML = shown.length ? shown.map(f => {
     const th = PREVIEW.includes(f.ext) ? `<img loading="lazy" src="${fileUrl(f)}" alt="">` : esc(f.ext.toUpperCase());

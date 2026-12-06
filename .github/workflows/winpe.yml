@@ -1,0 +1,40 @@
+name: Clé de secours Windows PE (ISO, manuel)
+
+# Déclenchement manuel uniquement : jamais sur les PR ni à chaque push (construction longue).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iso:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Windows ADK et module Windows PE
+        shell: pwsh
+        run: |
+          choco install windows-adk-deploy windows-adk-winpe -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Installation de l'ADK impossible" }
+      - name: Mosaïk installé (dernière version publiée)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "${{ github.repository }}" --pattern Mosaik-Setup.exe --dir setup
+          $dir = Join-Path $env:RUNNER_TEMP "Mosaik"
+          $p = Start-Process setup\Mosaik-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\Mosaik.exe")) { throw "Installation de Mosaïk impossible" }
+          "MOSAIK_DIR=$dir" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Construire l'image ISO de secours
+        shell: powershell
+        run: |
+          .\scripts\creer-cle-secours.ps1 -Iso "$env:RUNNER_TEMP\Mosaik-secours.iso" -DossierMosaik "$env:MOSAIK_DIR" -Travail "$env:RUNNER_TEMP\winpe"
+          if (-not (Test-Path "$env:RUNNER_TEMP\Mosaik-secours.iso")) { throw "ISO non produite" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mosaik-secours-iso
+          path: ${{ runner.temp }}/Mosaik-secours.iso
+          retention-days: 7

@@ -1,133 +1,157 @@
-"""Clé de secours (scripts/make-rescue-usb.sh) et installeur Windows (packaging/mosaik.iss).
+"""Clé de secours Windows PE (scripts/creer-cle-secours.ps1, packaging/winpe/) et installeur Windows.
+(La clé Linux est testée dans test_secours_linux.py.)
 
-Tout se fait en simulation (--dry-run) sur des fichiers factices : aucune clé n'est jamais touchée.
+Rien ne peut être construit ni démarré ici (il faut Windows, l'ADK et une clé) : les scripts PowerShell
+sont vérifiés par analyse statique (présence et ordre des garde-fous), et par l'analyseur syntaxique
+de PowerShell quand pwsh est installé.
 """
 import os
+import re
 import shutil
 import subprocess
-import tarfile
 
 import pytest
 
 from conftest import HERE
 
 RACINE = os.path.dirname(HERE)
-SCRIPT = os.path.join(RACINE, "scripts", "make-rescue-usb.sh")
-bash = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="script Linux (bash absent ou Windows)")
+CREER = os.path.join(RACINE, "scripts", "creer-cle-secours.ps1")
+WINPE = os.path.join(RACINE, "packaging", "winpe")
+SECOURS = os.path.join(WINPE, "secours.ps1")
+STARTNET = os.path.join(WINPE, "startnet.cmd")
+WORKFLOW = os.path.join(RACINE, ".github", "workflows", "winpe.yml")
 
 
-def lancer(*args):
-    return subprocess.run(["bash", SCRIPT] + list(args), capture_output=True, text=True,
-                          timeout=120, stdin=subprocess.DEVNULL)
+def lire(p):
+    with open(p, encoding="utf-8-sig") as f:
+        return f.read()
 
 
-@pytest.fixture
-def faux(tmp_path):
-    iso = tmp_path / "debian-live.iso"
-    with open(iso, "wb") as f:
-        f.truncate(120 * 1024 * 1024)
-    cle = tmp_path / "cle.img"
-    with open(cle, "wb") as f:
-        f.truncate(1024 * 1024 * 1024)
-    src = tmp_path / "src"
-    (src / "Mosaik-linux").mkdir(parents=True)
-    (src / "Mosaik-linux" / "mosaik.py").write_text("print(1)\n")
-    tgz = tmp_path / "m.tar.gz"
-    with tarfile.open(tgz, "w:gz") as t:
-        t.add(src / "Mosaik-linux", arcname="Mosaik-linux")
-    return {"iso": str(iso), "cle": str(cle), "tgz": str(tgz), "dir": tmp_path}
+def code(p):
+    """Le script sans ses commentaires (les garde-fous doivent être dans le code, pas dans un commentaire)."""
+    return "\n".join(l for l in lire(p).splitlines() if not l.lstrip().startswith("#"))
 
 
-@bash
-def test_syntaxe():
-    r = subprocess.run(["bash", "-n", SCRIPT], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr
+def test_doc_presente_les_deux_cles():
+    doc = lire(os.path.join(RACINE, "docs", "SECOURS.md"))
+    assert "make-rescue-usb.sh" in doc and "creer-cle-secours.ps1" in doc
+    assert "Mosaik-linux.tar.gz" not in doc
 
 
-@bash
-def test_shellcheck_si_present():
-    if shutil.which("shellcheck") is None:
-        pytest.skip("shellcheck absent")
-    r = subprocess.run(["shellcheck", SCRIPT], capture_output=True, text=True)
-    assert r.returncode == 0, r.stdout
+@pytest.mark.parametrize("p", [CREER, SECOURS])
+def test_bom_utf8(p):
+    # PowerShell 5.1 (Windows et Windows PE) lit un fichier sans BOM en ANSI : accents cassés.
+    with open(p, "rb") as f:
+        assert f.read(3) == b"\xef\xbb\xbf"
 
 
-@bash
-def test_simulation_ok(faux):
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", faux["tgz"], "--device", faux["cle"])
-    assert r.returncode == 0, r.stderr
-    assert "MODE SIMULATION" in r.stdout
-    assert "EFFACER " + faux["cle"] in r.stdout          # phrase de confirmation annoncée
-    assert "[simulation] dd if=" in r.stdout and "mkfs.ext4" in r.stdout
-    assert os.path.getsize(faux["cle"]) == 1024 * 1024 * 1024
-    with open(faux["cle"], "rb") as f:                   # la fausse clé n'a pas été écrite
-        assert f.read(4096) == b"\0" * 4096
+def test_adk_verifie_avec_liens_officiels():
+    s = code(CREER)
+    assert "KitsRoot10" in s and "DandISetEnv.bat" in s and "copype.cmd" in s and "winpe.wim" in s
+    assert "https://learn.microsoft.com/" in s
+    assert re.search(r"if \(\$manque\.Count -gt 0\)[\s\S]*?LIEN_ADK[\s\S]*?exit 1", s)
 
 
-@bash
-def test_ubuntu_reconnu_et_parametre(faux):
-    iso = os.path.join(str(faux["dir"]), "ubuntu-24.04-desktop.iso")
-    shutil.copy(faux["iso"], iso)
-    r = lancer("--dry-run", "--iso", iso, "--tar", faux["tgz"], "--device", faux["cle"])
-    assert r.returncode == 0, r.stderr
-    assert "casper-rw" in r.stdout and "persistent" in r.stdout
+def test_construction_winpe():
+    s = code(CREER)
+    assert "copype amd64" in s
+    pos = [s.index('"WinPE-%s"' % c) for c in ("WMI", "NetFx", "Scripting", "PowerShell", "StorageWMI")]
+    assert pos == sorted(pos)                             # ordre des dépendances de WinPE-PowerShell
+    assert "_en-us.cab" in s                              # paquets de langue des composants
+    assert "/Set-ScratchSpace:512" in s
+    assert "Windows\\System32\\startnet.cmd" in s and "Mosaik.exe" in s
+    assert "/Unmount-Image" in s and "/Commit" in s and "/Discard" in s   # image refermée même en cas d'échec
 
 
-@bash
-def test_famille_inconnue_refusee(faux):
-    iso = os.path.join(str(faux["dir"]), "x.iso")
-    shutil.copy(faux["iso"], iso)
-    r = lancer("--dry-run", "--iso", iso, "--tar", faux["tgz"], "--device", faux["cle"])
-    assert r.returncode != 0 and "--distro" in r.stderr
+def test_cle_garde_fous_et_ordre():
+    s = code(CREER)
+    assert "MakeWinPEMedia /UFD" in s and "MakeWinPEMedia /ISO" in s
+    assert "$d.IsSystem -or $d.IsBoot" in s               # refus du disque système
+    assert '$d.BusType -ne "USB"' in s
+    assert "$env:SystemDrive" in s and "$MAX_CLE" in s and "AutoriserGrand" in s
+    assert 'Read-Host "Pour confirmer, tapez exactement : $phrase"' in s
+    assert "-cne $phrase" in s                            # comparaison exacte, sensible à la casse
+    assert "IsInRole" in s                                # droits administrateur
+    # contrôles et phrase AVANT la moindre écriture, nouveau contrôle juste avant MakeWinPEMedia /UFD
+    assert s.index("$cible = Test-Cible") < s.index("-cne $phrase") < s.index("copype amd64") < s.index("/Mount-Image")
+    ufd = s.index("MakeWinPEMedia /UFD")
+    assert s.rindex("Test-Cible $Lecteur", 0, ufd) > s.index("/Unmount-Image")
+    assert "SerialNumber" in s
 
 
-@bash
-def test_somme_incorrecte_refusee(faux):
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", faux["tgz"], "--device", faux["cle"],
-               "--iso-sha256", "a" * 64)
-    assert r.returncode != 0 and "SHA-256" in r.stderr
+def test_simulation_n_ecrit_rien():
+    s = code(CREER)
+    m = re.search(r"function Lancer\(.*?\n\}", s, re.S)
+    assert m and "if ($Simulation)" in m.group(0) and "return" in m.group(0)
+    assert re.search(r"if \(\$Simulation\) \{\s*Write-Host \"\[simulation\] copie", s)
 
 
-@bash
-def test_paquet_dangereux_refuse(faux):
-    mauvais = os.path.join(str(faux["dir"]), "mauvais.tar.gz")
-    with tarfile.open(mauvais, "w:gz") as t:
-        info = tarfile.TarInfo("Mosaik-linux")
-        info.type = tarfile.SYMTYPE
-        info.linkname = "/etc/passwd"
-        t.addfile(info)
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", mauvais, "--device", faux["cle"])
-    assert r.returncode != 0 and "invalide ou dangereux" in r.stderr
-    vide = os.path.join(str(faux["dir"]), "vide.tar.gz")
-    with open(vide, "wb") as f:
-        f.write(b"pas une archive")
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", vide, "--device", faux["cle"])
-    assert r.returncode != 0
+@pytest.mark.parametrize("p", [CREER, SECOURS])
+def test_pas_de_code_dangereux(p):
+    s = code(p)
+    for interdit in ("Invoke-Expression", "iex ", "Invoke-WebRequest", "DownloadFile", "Format-Volume",
+                     "Clear-Disk", "Initialize-Disk", "clean"):
+        assert interdit not in s, interdit
 
 
-@bash
-def test_cle_trop_petite_refusee(faux):
-    petite = os.path.join(str(faux["dir"]), "petite.img")
-    with open(petite, "wb") as f:
-        f.truncate(200 * 1024 * 1024)
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", faux["tgz"], "--device", petite)
-    assert r.returncode != 0 and "trop petite" in r.stderr
+def test_startnet():
+    with open(STARTNET, "rb") as f:
+        b = f.read()
+    b.decode("ascii")                                     # cmd.exe : pas d'accent (page de code)
+    assert b"\r\n" in b and b.count(b"\n") == b.count(b"\r\n")
+    lignes = [l for l in b.decode().splitlines() if l and not l.lower().startswith(("rem", "@echo"))]
+    assert lignes[0] == "wpeinit"
+    assert "X:\\Mosaik\\secours.ps1" in b.decode()
 
 
-@bash
-def test_hors_simulation_refuse_un_fichier(faux):
-    # sans --dry-run, une cible qui n'est pas un périphérique bloc est toujours refusée
-    r = lancer("--iso", faux["iso"], "--tar", faux["tgz"], "--device", faux["cle"])
-    assert r.returncode != 0
-    assert os.path.getsize(faux["cle"]) == 1024 * 1024 * 1024
+def test_demarrage_lecture_seule():
+    s = code(SECOURS)
+    assert '"attributes disk set readonly"' in s
+    assert s.index("Lock-DisquesInternes $disqueCle") < s.index("$url = Start-Mosaik")   # verrou avant Mosaïk
+    m = re.search(r"function Test-Interne.*?\n\}", s, re.S)
+    assert m and "$disqueCle" in m.group(0) and '-ne "USB"' in m.group(0)
+    assert "mosaik-secours.id" in s and "mosaik-secours.id" in code(CREER)
+    assert "n'a pas pu être verrouillé" in s
 
 
-@bash
-def test_options_invalides(faux):
-    assert lancer("--iso", faux["iso"]).returncode != 0
-    assert lancer("--bidon").returncode != 0
-    r = lancer("--dry-run", "--iso", faux["iso"], "--tar", faux["tgz"], "--device", "--oops")
-    assert r.returncode != 0
+def test_deverrouillage_seulement_sur_demande():
+    s = code(SECOURS)
+    assert s.count("attributes disk clear readonly") == 1
+    m = re.search(r"function Unlock-PourEffacement.*?\n\}", s, re.S)
+    assert m
+    f = m.group(0)
+    assert "clear readonly" in f
+    assert f.index("-cne $phrase") < f.index("clear readonly")
+    assert '"DEVERROUILLER DISQUE $n"' in f and "c'est la clé de secours" in f
+
+
+def test_interface_sans_navigateur_embarque():
+    s = code(SECOURS)
+    assert "--no-browser" in s and "--sans-root" in s and "MOSAIK_IDLE_EXIT" in s
+    assert "MOSAIK_URL" in s and "\\Navigateur" in s
+    assert "--cli \\\\.\\PhysicalDrive" in s                  # mode texte de secours
+    assert "Invoke-WebRequest" not in s
+    assert "Navigateur" in code(CREER) and "Invoke-WebRequest" not in code(CREER)
+
+
+def test_workflow_manuel_uniquement():
+    wf = lire(WORKFLOW)
+    on = re.search(r"^on:\n((?:[ #].*\n|\n)*)", wf, re.M).group(1)
+    assert "workflow_dispatch" in on
+    for interdit in ("pull_request", "push", "schedule", "workflow_run"):
+        assert interdit not in on, interdit
+    assert "creer-cle-secours.ps1 -Iso" in wf
+    assert "contents: read" in wf
+
+
+@pytest.mark.skipif(shutil.which("pwsh") is None, reason="PowerShell (pwsh) absent")
+@pytest.mark.parametrize("p", [CREER, SECOURS])
+def test_syntaxe_powershell(p):
+    cmd = ("$e=$null; [void][System.Management.Automation.Language.Parser]::ParseFile('%s',[ref]$null,[ref]$e);"
+           " if ($e) { $e | ForEach-Object { $_.ToString() }; exit 1 }" % p.replace("'", "''"))
+    r = subprocess.run(["pwsh", "-NoProfile", "-NonInteractive", "-Command", cmd],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_installeur_inno():
