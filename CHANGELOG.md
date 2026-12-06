@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.3] - 2026-12-06
+
+### Corrigé
+- **Recherche des MFT NTFS perdues** : elle relisait tout le disque sans rien afficher avant la recherche par signature (le processus Système montait à 100 %). Elle est désormais limitée aux 64 premiers Go, où se trouve la MFT, avec sa progression affichée ; la recherche par signature couvre le reste.
+- **Crédits** : conception et développement Mehdy Sghaiar (Pixel's ASBL) ; concept des fichiers fragmentés et bêta-test Stéphane Quain.
+
 ## [10.0.2] - 2026-12-06
 
 ### Corrigé
