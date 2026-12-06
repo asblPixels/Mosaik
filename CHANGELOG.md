@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.1] - 2026-12-06
+
+### Modifié
+- **Animation d'ouverture** plus longue (4,5 s) et centrée au pixel près ; du 1er décembre au 6 janvier, les secteurs forment un sapin étoilé sous la neige (« Joyeuses fêtes »).
+
 ## [10.0.0] - 2026-12-06 — La plateforme de récupération
 
 ### Ajouté
