@@ -3,7 +3,7 @@ Le logo est copié dans le dossier de Mosaïk Pro : le certificat ne dépend plu
 import os
 import shutil
 
-from . import licence, pdf
+from . import stockage, pdf
 
 CHAMPS = ("nom", "adresse", "tva", "signataire", "email", "telephone")
 LOGO_MAX = 2 * 1024 * 1024
@@ -30,12 +30,12 @@ ECRAN = {
 
 
 def _dir():
-    return os.path.join(licence._data_dir(), "atelier")
+    return os.path.join(stockage._data_dir(), "atelier")
 
 
 def charger():
     """Réglages enregistrés, ou {} (alors l'émetteur reste Pixel's ASBL)."""
-    d = licence._read(os.path.join(_dir(), "atelier.json")) or {}
+    d = stockage._read(os.path.join(_dir(), "atelier.json")) or {}
     logo = os.path.join(_dir(), d.get("logo_fichier", "")) if d.get("logo_fichier") else ""
     out = {k: str(d.get(k) or "") for k in CHAMPS}
     out["logo"] = logo if logo and os.path.isfile(logo) else ""
@@ -60,8 +60,8 @@ def enregistrer(v):
         shutil.copyfile(src, os.path.join(_dir(), "logo" + ext))
         d["logo_fichier"] = "logo" + ext
     else:
-        d["logo_fichier"] = (licence._read(os.path.join(_dir(), "atelier.json")) or {}).get("logo_fichier", "")
-    licence._write(os.path.join(_dir(), "atelier.json"), d)
+        d["logo_fichier"] = (stockage._read(os.path.join(_dir(), "atelier.json")) or {}).get("logo_fichier", "")
+    stockage._write(os.path.join(_dir(), "atelier.json"), d)
     return {"ok": True, "message": "Enregistré : vos certificats porteront le nom et le logo de %s." % nom}
 
 

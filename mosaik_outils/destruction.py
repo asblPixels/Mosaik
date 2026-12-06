@@ -20,8 +20,7 @@ import secrets
 import shutil
 import subprocess
 
-from . import licence, pdf
-from .features import allowed
+from . import stockage, pdf
 from .textes import T
 
 METHODES = ("perçage", "broyage", "démagnétisation", "désintégration", "autre")
@@ -55,11 +54,11 @@ def _now():
 
 
 def _registre():
-    return os.path.join(licence._data_dir(), "destructions.json")
+    return os.path.join(stockage._data_dir(), "destructions.json")
 
 
 def _lire_registre():
-    return licence._read(_registre()) or {}
+    return stockage._read(_registre()) or {}
 
 
 def _protected():
@@ -179,10 +178,10 @@ def physique(body):
 
 
 def emetteur(body):
-    """Émetteur : celui envoyé, sinon « Mon atelier » (atelier.py) ; sans licence Pro, Pixel's ASBL."""
+    """Émetteur : celui envoyé, sinon « Mon atelier » (atelier.py) ; à défaut, Pixel's ASBL."""
     from . import atelier
     perso = body.get("emetteur") or atelier.charger()
-    if not (allowed("certificat_logo") and any(perso.get(k) for k in EMETTEUR)):
+    if not any(perso.get(k) for k in EMETTEUR):
         return dict(EMETTEUR)
     e = {k: str(perso.get(k) or "") for k in EMETTEUR}       # pas de mélange avec les coordonnées par défaut
     e["nom"] = e["nom"] or EMETTEUR["nom"]
@@ -267,13 +266,13 @@ def certificat(body):
         numero = "MP-%s-%s" % (datetime.date.today().strftime("%Y%m%d"), secrets.token_hex(4).upper())
     data = donnees(d, emetteur(body), numero)
     sha = empreinte(data)
-    out = os.path.join(licence._data_dir(), "certificats", numero + ".pdf")
+    out = os.path.join(stockage._data_dir(), "certificats", numero + ".pdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "wb") as f:
         f.write(rendu(data, sha))
     reg[numero] = {"date": _now(), "sha256": sha, "serie": d["identification"]["serie"],
                    "modele": d["identification"]["modele"], "emetteur": data["emetteur"]["nom"], "pdf": out}
-    licence._write(_registre(), reg)
+    stockage._write(_registre(), reg)
     d["numero"] = numero
     return {"numero": numero, "sha256": sha, "pdf": out}
 
@@ -296,8 +295,6 @@ def verifier(body):
 
 def _route(fn):
     def handler(body=None):
-        if not allowed("destruction"):
-            return 403, {"erreur": T["err_verrou"]}
         try:
             return 200, fn(body or {})
         except Erreur as e:

@@ -5,7 +5,7 @@ import zlib
 
 import pytest
 
-from mosaik_outils import destruction, licence, pdf
+from mosaik_outils import destruction
 
 
 def _png(w, h, ctype, px):
@@ -66,7 +66,6 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(data))
     monkeypatch.setenv("XDG_DATA_HOME", str(data))
     tier = ["pro"]
-    monkeypatch.setattr(licence, "status", lambda: {"tier": tier[0]})
     fake = FakeSanitize()
     monkeypatch.setattr(destruction, "_basic", lambda: (fake, FakeHealth))
     monkeypatch.setattr(destruction, "zones_cachees", lambda dev: {"hpa": "absente", "dco": "absente"})
@@ -196,7 +195,7 @@ def test_zones_cachees_hdparm():
 
 
 def test_mon_atelier(env, tmp_path, monkeypatch):
-    from mosaik_outils import atelier, licence as lic
+    from mosaik_outils import atelier, stockage as lic
     monkeypatch.setattr(lic, "_data_dir", lambda: str(tmp_path))
     app, tier, fake, data, photos = env
     assert not atelier.enregistrer({"nom": ""})["ok"]

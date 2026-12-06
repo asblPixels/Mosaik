@@ -42,15 +42,13 @@ def test_arret(tmp_path):
     assert not (tmp_path / "x.gz.part").exists() and ut.hash_file(str(p), stop=lambda: True) is None
 
 
-def test_licence_a_chaque_appel(monkeypatch):
+def test_ultra_turbo_branche(monkeypatch):
     import sys, types
     ti = types.SimpleNamespace(compress=lambda *a, **k: "basic", hash_file=lambda *a, **k: "basic")
     monkeypatch.setitem(sys.modules, "turbo", types.SimpleNamespace(imager=ti))
     monkeypatch.setitem(sys.modules, "turbo.imager", ti)
-    got, ok = {}, [False]
+    got = {}
     app = types.SimpleNamespace(set_turbo=lambda n, f: got.__setitem__(n, f))
     monkeypatch.setattr(ut, "hash_file", lambda *a, **k: "ultra")
-    ut.register(app, lambda fid: ok[0])
-    assert got["hash_file"]("p") == "basic"        # pas de licence : version Basic
-    ok[0] = True
-    assert got["hash_file"]("p") == "ultra"        # essai démarré en cours de route : Ultra Turbo
+    ut.register(app)
+    assert got["hash_file"]("p") == "ultra"        # tout est gratuit : Ultra Turbo toujours actif

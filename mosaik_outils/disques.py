@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 
-from . import licence
+from . import stockage
 
 WINDOWS = sys.platform == "win32"
 GO = 1000 ** 3                                   # « Go » décimal : 4 Go < limite FAT32 (4 Gio - 1)
@@ -196,7 +196,7 @@ def cloner(source, destination, confirmation):
     if (confirmation or "").strip() != phrase:
         return {"ok": False, "message": "Tapez exactement : %s" % phrase}
     _, rescue = _basic()
-    carte = os.path.join(licence._data_dir(), "clonage-%s.map" % hashlib.sha256(
+    carte = os.path.join(stockage._data_dir(), "clonage-%s.map" % hashlib.sha256(
         (src["path"] + ">" + dst["path"]).encode()).hexdigest()[:16])
 
     def travail():

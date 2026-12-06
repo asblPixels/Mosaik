@@ -195,7 +195,7 @@ def test_appareil_windows_liste_et_erreur():
 
 
 def test_ecran_et_action(monkeypatch, tmp_path):
-    assert "telephones" in features.PRETS and features.allowed("telephones")
+    assert "telephones" in features.PRETS
     code, e = plugin._ecran({"id": "telephones"})
     assert code == 200 and "supprimés" in e["aide"] and {a["id"] for a in e["actions"]} == {"lister", "copier", "etat", "arreter"}
     assert t.action("inconnue", {})["ok"] is False
