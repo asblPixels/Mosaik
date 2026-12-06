@@ -35,6 +35,9 @@ jobs:
           # LibreHardwareMonitorLib (MPL-2.0) : dernière release officielle, SHA-256 vérifié d'après le
           # champ `digest` de l'API (échec de la construction si absent ou différent), embarquée dans lhm/.
           python scripts/telecharger_lhm.py lhm
+          # smartmontools (GPL-2.0, sources : https://github.com/smartmontools/smartmontools) : smartctl.exe embarqué
+          choco install smartmontools -y --no-progress
+          mkdir -p outils && cp "/c/Program Files/smartmontools/bin/smartctl.exe" outils/
           # Interface (ui.html, ui/), logo et polices embarqués ; tout le paquet mosaik_app (contrôleurs
           # de l'API importés dynamiquement par le serveur) et tous les moteurs turbo/ (partitions,
           # fichiers supprimés, image disque, santé, rapport client…) collectés explicitement.
@@ -44,6 +47,7 @@ jobs:
             --add-data "ui.html;." \
             --add-data "ui;ui" \
             --add-data "lhm;lhm" \
+            --add-binary "outils/smartctl.exe;outils" \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules mosaik_app \

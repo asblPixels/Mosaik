@@ -30,3 +30,7 @@ if _os.name == "nt" and getattr(_sys, "frozen", False):
             k["creationflags"] = k.get("creationflags", 0) | 0x08000000      # CREATE_NO_WINDOW
             super().__init__(*a, **k)
     _sp.Popen = _Popen
+    # Outils natifs embarqués dans l'exe (smartctl…) : trouvés en priorité, rien à installer.
+    _emb = _os.path.join(getattr(_sys, "_MEIPASS", ""), "outils")
+    if _os.path.isdir(_emb):
+        _os.environ["PATH"] = _emb + _os.pathsep + _os.environ.get("PATH", "")
