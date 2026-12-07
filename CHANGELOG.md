@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 10.0.5
+- Sécurité (destruction certifiée, Linux) : « Préparer » ne fait plus que lire les zones cachées HPA/DCO. Leur retrait demande une phrase de confirmation et passe les garde-fous (disque système refusé).
+
 ## 10.0.4
 - Carillon de fêtes joué directement par Windows (le son du navigateur intégré restait muet).
 

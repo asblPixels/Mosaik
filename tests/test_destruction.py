@@ -28,6 +28,9 @@ class FakeSanitize:
         return {"device": dev, "model": "Samsung SSD 860", "serial": "S3Z9NB0K", "size": 500107862016,
                 "rotational": False, "transport": "ata"}
 
+    def safety_problems(self, dev, protected):
+        return []
+
     def make_plan(self, dev, method, protected):
         return {"method": "ata-secure-erase", "label": "ATA Secure Erase", "guarantee": "élevée",
                 "confirm_phrase": "EFFACER S3Z9NB0K", "token": "jeton", "commands": [["hdparm"]]}
@@ -68,7 +71,7 @@ def env(tmp_path, monkeypatch):
     tier = ["pro"]
     fake = FakeSanitize()
     monkeypatch.setattr(destruction, "_basic", lambda: (fake, FakeHealth))
-    monkeypatch.setattr(destruction, "zones_cachees", lambda dev: {"hpa": "absente", "dco": "absente"})
+    monkeypatch.setattr(destruction, "zones_cachees", lambda dev, retirer=False: {"hpa": "absente", "dco": "absente"})
     app = App()
     destruction.register(app)
     photos = tmp_path / "photos"
@@ -188,7 +191,10 @@ def test_zones_cachees_hdparm():
             return 0, "DCO Revision: 0x0002\n\tReal max sectors: 3000\n", ""
         return 0, "", ""
 
-    z = destruction.zones_cachees("/dev/sdz", run)
+    z = destruction.zones_cachees("/dev/sdz", run)              # détection : aucune commande modificatrice
+    assert z["hpa"].startswith("présente") and z["dco"].startswith("présente") and z["a_retirer"]
+    assert not any("--yes-i-know-what-i-am-doing" in c for c in calls)
+    z = destruction.zones_cachees("/dev/sdz", run, retirer=True)
     assert z["hpa"].startswith("retirée") and z["dco"].startswith("retirée")
     assert ["hdparm", "--yes-i-know-what-i-am-doing", "-N", "p2000", "/dev/sdz"] in calls
     assert ["hdparm", "--yes-i-know-what-i-am-doing", "--dco-restore", "/dev/sdz"] in calls
@@ -208,3 +214,19 @@ def test_mon_atelier(env, tmp_path, monkeypatch):
     assert b"Atelier Martin" in open(r["pdf"], "rb").read()
     atelier.action("effacer", {})
     assert atelier.charger() == {}
+
+
+def test_zones_retrait_exige_confirmation(env, monkeypatch):
+    app, tier, fake, data, photos = env
+    vu = []
+    monkeypatch.setattr(destruction, "zones_cachees", lambda dev, retirer=False: vu.append(retirer) or {"hpa": "absente", "dco": "absente"})
+    d = app.call("POST", "identification", {"device": "/dev/sdz"})[1]["dossier"]
+    app.call("POST", "purge", {"dossier": d, "action": "plan"})
+    assert vu == [False]
+    assert app.call("POST", "purge", {"dossier": d, "action": "zones", "confirm": "oui"})[0] == 400
+    assert vu == [False]
+    assert app.call("POST", "purge", {"dossier": d, "action": "zones", "confirm": destruction.ZONES_PHRASE})[0] == 200
+    assert vu == [False, True]
+    monkeypatch.setattr(FakeSanitize, "safety_problems", lambda self, dev, p: ["disque système"])
+    assert app.call("POST", "purge", {"dossier": d, "action": "zones", "confirm": destruction.ZONES_PHRASE})[0] == 400
+    assert vu == [False, True]

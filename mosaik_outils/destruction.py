@@ -106,8 +106,11 @@ def identification(body):
     return {"dossier": d["id"], "identification": d["identification"]}
 
 
-def zones_cachees(device, run=None):
-    """Retire HPA puis DCO (Linux + hdparm). Renvoie {"hpa": texte, "dco": texte}."""
+ZONES_PHRASE = "RETIRER LES ZONES CACHÉES"
+
+
+def zones_cachees(device, run=None, retirer=False):
+    """HPA puis DCO (Linux + hdparm). Lecture seule par défaut ; retirer=True seulement après confirmation."""
     if run is None and (os.name == "nt" or not shutil.which("hdparm")):
         why = "non traité (Windows)" if os.name == "nt" else "non traité (hdparm absent)"
         return {"hpa": why, "dco": why}
@@ -119,26 +122,33 @@ def zones_cachees(device, run=None):
     cur, nat = int(m.group(1)), int(m.group(2))
     res = {"hpa": "absente"}
     if cur < nat:
-        rc, out, err = run(["hdparm", "--yes-i-know-what-i-am-doing", "-N", "p%d" % nat, device])
-        res["hpa"] = "retirée (%d → %d secteurs)" % (cur, nat) if rc == 0 else \
-            "échec du retrait : %s" % (err or out).strip()[-200:]
-    rc, out, err = run(["hdparm", "--dco-identify", device])
+        res["hpa"] = "présente (%d → %d secteurs)" % (cur, nat)
+        if retirer:
+            rc, out, err = run(["hdparm", "--yes-i-know-what-i-am-doing", "-N", "p%d" % nat, device])
+            res["hpa"] = "retirée (%d → %d secteurs)" % (cur, nat) if rc == 0 else \
+                "échec du retrait : %s" % (err or out).strip()[-200:]
+    rc, out, err = run(["hdparm", "--dco-identify", device])   # lecture seule
     m = re.search(r"Real max sectors:\s*(\d+)", out or "")
     if rc or not m:
         res["dco"] = "non traité (DCO non pris en charge par le disque)"
     elif int(m.group(1)) > nat:
-        rc, out, err = run(["hdparm", "--yes-i-know-what-i-am-doing", "--dco-restore", device])
-        res["dco"] = "retirée (%d → %s secteurs)" % (nat, m.group(1)) if rc == 0 else \
-            "échec du retrait : %s" % (err or out).strip()[-200:]
+        res["dco"] = "présente (%d → %s secteurs)" % (nat, m.group(1))
+        if retirer:
+            rc, out, err = run(["hdparm", "--yes-i-know-what-i-am-doing", "--dco-restore", device])
+            res["dco"] = "retirée (%d → %s secteurs)" % (nat, m.group(1)) if rc == 0 else \
+                "échec du retrait : %s" % (err or out).strip()[-200:]
     else:
         res["dco"] = "absente"
+    if "présente" in res["hpa"] + res["dco"]:
+        res["a_retirer"] = True
+        res["note"] = "zones cachées détectées : tapez « %s » puis « Retirer les zones », puis refaites « Préparer »" % ZONES_PHRASE
     if "retirée" in res["hpa"] + res["dco"]:
         res["note"] = "capacité modifiée : si elle n'apparaît pas, débranchez le disque puis refaites l'étape 1"
     return res
 
 
 def purge(body):
-    """action = plan (zones cachées + plan Basic), start (jeton + phrase), status, ignorer (motif)."""
+    """action = plan (lecture seule), zones (retrait confirmé), start (jeton + phrase), status, ignorer (motif)."""
     sanitize, _ = _basic()
     d = _dossier(body)
     action = body.get("action") or "status"
@@ -148,8 +158,16 @@ def purge(body):
             raise Erreur("Indiquez pourquoi la purge logicielle n'est pas possible (disque mort…).")
         d["purge"] = {"ignoree": motif}
         return {"purge": d["purge"]}
+    if action == "zones":                             # seule voie qui modifie HPA / DCO : confirmée et contrôlée
+        if (body.get("confirm") or "").strip() != ZONES_PHRASE:
+            raise Erreur("Tapez exactement « %s » pour retirer les zones cachées." % ZONES_PHRASE)
+        problems = sanitize.safety_problems(d["device"], _protected())
+        if problems:
+            raise Erreur("Retrait refusé : " + " ; ".join(problems))
+        d["zones"] = zones_cachees(d["device"], retirer=True)
+        return {"zones": d["zones"]}
     if action == "plan":
-        d["zones"] = zones_cachees(d["device"])
+        d["zones"] = zones_cachees(d["device"])      # lecture seule : rien n'est modifié avant confirmation
         plan = sanitize.make_plan(d["device"], body.get("method") or None, _protected())
         if plan.get("hidden_text"):                   # Windows : HPA / DCO lues par IOCTL_ATA_PASS_THROUGH
             d["zones"] = dict(plan["hidden_text"], note="retirées pendant la purge")

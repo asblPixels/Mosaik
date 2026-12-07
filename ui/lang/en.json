@@ -821,6 +821,7 @@
  "js.mon.disk": "Disk",
  "js.dest.a.read": "Read the disk",
  "js.dest.a.plan": "Prepare",
+ "js.dest.a.zones": "Remove hidden areas",
  "js.dest.a.start": "Start the erase",
  "js.dest.a.skip": "Purge impossible",
  "js.dest.a.save": "Save",
