@@ -821,6 +821,7 @@
  "js.mon.disk": "Schijf",
  "js.dest.a.read": "De schijf uitlezen",
  "js.dest.a.plan": "Voorbereiden",
+ "js.dest.a.zones": "Verborgen zones verwijderen",
  "js.dest.a.start": "Het wissen starten",
  "js.dest.a.skip": "Purge onmogelijk",
  "js.dest.a.save": "Opslaan",

@@ -821,6 +821,7 @@
  "js.mon.disk": "Disque",
  "js.dest.a.read": "Lire le disque",
  "js.dest.a.plan": "Préparer",
+ "js.dest.a.zones": "Retirer les zones",
  "js.dest.a.start": "Lancer l'effacement",
  "js.dest.a.skip": "Purge impossible",
  "js.dest.a.save": "Enregistrer",

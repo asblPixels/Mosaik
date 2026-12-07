@@ -49,7 +49,7 @@ function destStep(){
     <div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts" id="destActs"></div>`;
   const acts = {
     identification: [["js.dest.a.read", destIdent]],
-    purge: [["js.dest.a.plan", () => destPurge("plan")], ["js.dest.a.start", () => destPurge("start")], ["js.dest.a.skip", () => destPurge("ignorer")]],
+    purge: [["js.dest.a.plan", () => destPurge("plan")], ["js.dest.a.zones", () => destPurge("zones")], ["js.dest.a.start", () => destPurge("start")], ["js.dest.a.skip", () => destPurge("ignorer")]],
     physique: [["js.dest.a.save", destPhys]],
     certificat: [["js.dest.a.cert", destCert]],
   }[e.id];
@@ -75,6 +75,7 @@ async function destIdent(){
 async function destPurge(action){
   const body = {action};
   if(action === "plan") body.method = destVal("method") || null;
+  if(action === "zones") body.confirm = destVal("confirm");
   if(action === "start"){ body.token = dest.token; body.confirm = destVal("confirm"); }
   if(action === "ignorer") body.motif = destVal("motif");
   const r = await destPost("purge", body);
@@ -85,9 +86,10 @@ async function destPurge(action){
     sel.innerHTML = (r.choices || []).map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join("");
     if(cur) sel.value = cur;
     $("destInfo").textContent = [r.label, r.guarantee, ...(r.problems || []).map(p => "⚠ " + p),
-      r.confirm_phrase ? t("js.dest.phrase", {p: r.confirm_phrase}) : "", r.zones ? t("js.dest.zones", {a: r.zones.hpa, b: r.zones.dco}) : ""].filter(Boolean).join("\n");
+      r.confirm_phrase ? t("js.dest.phrase", {p: r.confirm_phrase}) : "", r.zones ? t("js.dest.zones", {a: r.zones.hpa, b: r.zones.dco}) : "", r.zones && r.zones.note || ""].filter(Boolean).join("\n");
     return;
   }
+  if(action === "zones"){ $("destInfo").textContent = t("js.dest.zones", {a: r.zones.hpa, b: r.zones.dco}) + (r.zones.note ? "\n" + r.zones.note : ""); return; }
   if(r.purge){ clearInterval(dest.timer); destNext(); return; }
   const p = r.progress;
   $("destInfo").textContent = (r.message || r.state || "") + (p ? ` · ${p.pct || 0} %` : "");
