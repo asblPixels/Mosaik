@@ -9,7 +9,12 @@ const WEB = !!window.MosaikWeb;
    langue choisie ; repli sur le français, puis sur la clé elle-même. Le HTML garde le texte français (repli sans script)
    et porte data-i18n (texte), data-i18n-html (texte avec <b>), data-i18n-tip (aide au survol), data-i18n-ph, data-i18n-aria. */
 const LANGS = ["fr", "en", "nl"], LOCALES = {fr: "fr-BE", en: "en-GB", nl: "nl-BE"};
+const EMBEDDED_LANGS = (() => {
+  const contenu = document.querySelector('meta[name="mosaik-languages"]')?.content;
+  try{ return JSON.parse(contenu) || {}; }catch(e){ return {}; }
+})();
 function loadDict(l){
+  if(EMBEDDED_LANGS[l]) return EMBEDDED_LANGS[l];
   try{ const x = new XMLHttpRequest(); x.open("GET", "ui/lang/" + l + ".json", false); x.send();
     if(x.status === 200 || (x.status === 0 && x.responseText)) return JSON.parse(x.responseText); }catch(e){}
   return {};
@@ -29,8 +34,8 @@ function t(k, p){
 }
 function applyI18n(){
   document.documentElement.lang = LANG;
-  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.getAttribute("data-i18n")); });
-  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.getAttribute("data-i18n-html")); });   // dictionnaires du dépôt : <b> seulement
+  document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.getAttribute("data-i18n"); const texte = t(k); if(texte !== k) el.textContent = texte; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { const k = el.getAttribute("data-i18n-html"); const texte = t(k); if(texte !== k) el.innerHTML = texte; });   // dictionnaires du dépôt : <b> seulement
   document.querySelectorAll("[data-i18n-tip]").forEach(el => el.setAttribute("data-tip", t(el.getAttribute("data-i18n-tip"))));
   document.querySelectorAll("[data-i18n-ph]").forEach(el => el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))));
   document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))));

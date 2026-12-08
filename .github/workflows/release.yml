@@ -84,6 +84,13 @@ jobs:
           if ($info.version -ne $v) { throw "Version inattendue : $($info.version)" }
           $ui = Invoke-WebRequest -UseBasicParsing ("http://127.0.0.1:18765/" + $url.Query)
           if ($ui.Content -notmatch 'Que voulez-vous faire' -or $ui.Content -notmatch 'id="tipbox"') { throw "Interface 4.0 absente de l'exécutable" }
+          $langues = [regex]::Match($ui.Content, '<meta name="mosaik-languages" content="([^"]+)">')
+          if (-not $langues.Success) { throw "Dictionnaires absents de la page intégrée" }
+          $dictionnaires = [System.Net.WebUtility]::HtmlDecode($langues.Groups[1].Value) | ConvertFrom-Json
+          foreach ($langue in @("fr", "en", "nl")) {
+            $libelle = $dictionnaires.$langue.'nav.accueil'
+            if (-not $libelle -or $libelle -eq 'nav.accueil') { throw "Libellé d’accueil non traduit ($langue)" }
+          }
           # style et scripts de l'interface embarqués (ui/)
           foreach ($uf in @("ui/mosaik.css", "ui/js/base.js", "ui/js/demarrage.js")) {
             $s = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:18765/$uf"

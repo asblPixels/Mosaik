@@ -8,6 +8,8 @@
 - Protégée (jeton) : la page ui.html, dans laquelle le jeton et la version sont injectés.
 """
 
+import html
+import json
 import os
 import re
 
@@ -55,6 +57,13 @@ def public(path):
 
 def page():
     """ui.html avec le jeton de la session et la version (servie seulement avec le jeton)."""
+    langues = {}
+    for langue in ("fr", "en", "nl"):
+        chemin = os.path.join(HERE, "ui", "lang", langue + ".json")
+        with open(chemin, encoding="utf-8") as f:
+            langues[langue] = json.load(f)
+    dictionnaires = html.escape(json.dumps(langues, ensure_ascii=False), quote=True)
     with open(os.path.join(HERE, "ui.html"), "r", encoding="utf-8") as f:
-        html = f.read().replace("__TOKEN__", etat.TOKEN).replace("__VERSION__", VERSION)
-    return 200, html, "text/html; charset=utf-8", {"Content-Security-Policy": CSP}
+        page_html = (f.read().replace("__TOKEN__", etat.TOKEN).replace("__VERSION__", VERSION)
+                     .replace("__MOSAIK_LANGS__", dictionnaires))
+    return 200, page_html, "text/html; charset=utf-8", {"Content-Security-Policy": CSP}

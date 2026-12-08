@@ -1,5 +1,6 @@
 """Serveur local : l'interface et l'API répondent (jeton obligatoire), et les nouveaux outils
 (partitions, image disque, santé, rapport client) fonctionnent de bout en bout par l'API."""
+import html as _html
 import json
 import os
 import socket
@@ -83,6 +84,14 @@ def test_interface_et_securite(server):
     with urllib.request.urlopen(server["base"] + "/?t=" + server["tok"]) as r:
         page, csp = r.read().decode("utf-8"), r.headers.get("Content-Security-Policy", "")
     assert '<meta name="mosaik-token" content="%s">' % server["tok"] in page
+    contenu = _re.search(r'<meta name="mosaik-languages" content="([^"]+)">', page)
+    assert contenu
+    langues = json.loads(_html.unescape(contenu.group(1)))
+    assert set(langues) == {"fr", "en", "nl"}
+    for langue, dictionnaire in langues.items():
+        with urllib.request.urlopen(server["base"] + "/ui/lang/" + langue + ".json") as r:
+            assert dictionnaire == json.load(r)
+        assert dictionnaire["nav.accueil"] != "nav.accueil"
     assert "script-src 'self'" in csp and "script-src 'self' 'unsafe-inline'" not in csp
     # style et scripts de l'interface : publics (sans jeton ni donnée personnelle), liste blanche de noms
     for path, mime in (("/ui/mosaik.css", "text/css"), ("/ui/js/base.js", "text/javascript"),

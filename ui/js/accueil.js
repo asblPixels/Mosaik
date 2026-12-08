@@ -20,8 +20,8 @@ const TOOLS = [
 ];
 
 // Boîte à outils : toutes les fonctions visibles d'un coup, par catégorie (aucun menu à ouvrir).
-const CATS = [["sauver copier reparer", "js.cat.sauver"], ["effacer", "js.cat.effacer"],
-  ["surveiller trier", "js.cat.surveiller"]];
+const CATS = [["sauver", "js.cat.sauver"], ["copier", "js.cat.copier"], ["reparer", "js.cat.reparer"],
+  ["surveiller trier", "js.cat.surveiller"], ["effacer", "js.cat.effacer"]];
 const proOpenTool = fn => fn();
 const EXTRA = [
   {k:"x-tri", cat:"trier", icon:"sort", name:"js.x.tri.name", desc:"js.x.tri.desc", tip:"js.x.tri.tip", run:() => go("turbo")},
@@ -29,9 +29,9 @@ const EXTRA = [
   {k:"x-dest", cat:"effacer", icon:"erase", name:"js.x.dest.name", desc:"js.x.dest.desc", tip:"js.x.dest.tip", run:() => proOpenTool(destOpen)},
   {k:"x-unlock", cat:"sauver", icon:"disk", name:"js.x.unlock.name", desc:"js.x.unlock.desc", tip:"js.x.unlock.tip", run:() => proOpenTool(() => outilOpen("dechiffrement"))},
   {k:"x-clone", cat:"copier", icon:"copy", name:"js.x.clone.name", desc:"js.x.clone.desc", tip:"js.x.clone.tip", run:() => proOpenTool(() => outilOpen("clonage"))},
-  {k:"x-parts", cat:"copier", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
+  {k:"x-parts", cat:"reparer", icon:"pie", name:"js.x.parts.name", desc:"js.x.parts.desc", tip:"js.x.parts.tip", run:() => proOpenTool(() => outilOpen("partitions"))},
   {k:"x-tel", cat:"sauver", icon:"usb", name:"js.x.tel.name", desc:"js.x.tel.desc", tip:"js.x.tel.tip", run:() => proOpenTool(() => outilOpen("telephones"))},
-  {k:"x-repair", cat:"sauver", icon:"file", name:"js.x.repair.name", desc:"js.x.repair.desc", tip:"js.x.repair.tip", run:() => proOpenTool(() => outilOpen("reparation"))},
+  {k:"x-repair", cat:"reparer", icon:"file", name:"js.x.repair.name", desc:"js.x.repair.desc", tip:"js.x.repair.tip", run:() => proOpenTool(() => outilOpen("reparation"))},
   {k:"x-usn", cat:"sauver", icon:"file", name:"js.x.usn.name", desc:"js.x.usn.desc", tip:"js.x.usn.tip", run:() => proOpenTool(() => outilOpen("journal_usn"))},
   {k:"x-raid", cat:"sauver", icon:"disk", name:"js.x.raid.name", desc:"js.x.raid.desc", tip:"js.x.raid.tip", run:() => proOpenTool(raidOpen)},
   {k:"x-outils", cat:"surveiller", icon:"refresh", name:"js.x.outils.name", desc:"js.x.outils.desc", tip:"js.x.outils.tip", run:() => proOpenTool(() => outilOpen("outils"))},
