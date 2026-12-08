@@ -3,7 +3,7 @@
 
 function hubInit(){
   if(WEB) return;
-  $("hOut").value = info.out || "";
+  $("hOutputDir").value = info.out || "";
   show("stop", false);
   hubTypes(); hubDevices(); hubToolsList();
 }
@@ -74,7 +74,7 @@ $("hGo").onclick = async () => {
   if($("hCarve").checked && !types.length) return alertBox("hErr", t("js.err.notype"));
   const zone = hubZone(); if(!zone) return alertBox("hErr", t("js.zone.err"));
   try{
-    await api("/api/start", {source, types, out: $("hOut").value, clone: $("hClone").checked && sourceIsDevice, aligned: !$("hDeep").checked,
+    await api("/api/start", {source, types, out: $("hOutputDir").value, clone: $("hClone").checked && sourceIsDevice, aligned: !$("hDeep").checked,
       tsk: $("hNames").checked, carve: $("hCarve").checked, dedup: $("hDedup").checked, include_live: $("hLive").checked,
       retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked,
       zone_debut: zone.debut, zone_taille: zone.taille});
