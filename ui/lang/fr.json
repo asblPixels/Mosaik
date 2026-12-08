@@ -845,6 +845,7 @@
  "js.err.busy": "Une tâche est déjà en cours : attendez la fin ou arrêtez-la.",
  "js.err.not_found": "Introuvable.",
  "js.err.denied": "Accès refusé : ouvrez Mosaïk via le lien affiché au démarrage.",
+ "js.err.too_large": "La requête est trop volumineuse.",
  "js.err.bad_request": "Requête invalide.",
  "js.theme.auto": "Auto",
  "js.theme.light": "Clair",

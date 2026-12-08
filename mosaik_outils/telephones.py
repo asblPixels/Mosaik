@@ -22,6 +22,8 @@ import tempfile
 import threading
 import time
 
+from .stockage import ecriture_atomique
+
 WINDOWS = sys.platform == "win32"
 BLOC = 1 << 20
 MANIFESTE = ".mosaik_telephone.json"
@@ -338,26 +340,24 @@ def _charger(chemin):
 
 
 def _ecrire_atomique(chemin, texte):
-    tmp = chemin + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="") as f:
+    with ecriture_atomique(chemin, "w", encoding="utf-8") as f:
         f.write(texte)
-    os.replace(tmp, chemin)
 
 
 def copier(appareil, sortie, etat=None, arret=None):
     """Copie tout ce que `appareil` expose dans sortie/<nom de l'appareil>. Reprenable. Renvoie un résumé."""
     etat = ETAT if etat is None else etat
     arret = arret or _ARRET
-    racine = os.path.join(os.path.realpath(sortie), nettoyer_nom(appareil.nom))
+    racine = chemin_sur(sortie, [appareil.nom])
     os.makedirs(racine, exist_ok=True)
-    attente = os.path.join(racine, TEMP)
-    os.makedirs(attente, exist_ok=True)
+    attente = tempfile.mkdtemp(dir=racine, prefix=TEMP)
     fichier_m = os.path.join(racine, MANIFESTE)
     manifeste = _charger(fichier_m)
     entrees = [e for e in appareil.lister() if not e[2]]
     etat.update(actif=True, fait=0, total=len(entrees), octets=0, message="Copie en cours…")
     res = {"copies": 0, "deja": 0, "erreurs": 0, "octets": 0, "arret": False}
     lignes, dernier = [], time.time()
+    vus = set()
     for morceaux, taille, _ in entrees:
         if arret.is_set():
             res["arret"] = True
@@ -365,10 +365,19 @@ def copier(appareil, sortie, etat=None, arret=None):
         rel = "/".join(nettoyer_nom(m) for m in morceaux)
         etat["fichier"] = rel
         try:
-            dest = chemin_sur(racine, [nettoyer_nom(m) for m in morceaux])
+            dest = chemin_sur(racine, morceaux)
+            origine = list(morceaux)
             prec = manifeste.get(rel) if isinstance(manifeste.get(rel), dict) else None
+            ident = os.path.normcase(dest)
+            if ident in vus or rel.split("/")[0].casefold() in {TEMP.casefold(), MANIFESTE.casefold(), RAPPORT.casefold()}:
+                raise ValueError("Collision de noms dans la sauvegarde")
+            if prec and "origine" in prec and prec["origine"] != origine:
+                raise ValueError("Ce nom local correspond déjà à un autre chemin du téléphone")
+            vus.add(ident)
+            if os.path.lexists(dest) and not prec:
+                raise ValueError("Fichier local déjà présent hors manifeste")
             if os.path.isfile(dest) and taille is not None and os.path.getsize(dest) == taille and prec \
-                    and prec.get("taille") == taille and sha256_fichier(dest) == prec.get("sha256"):
+                    and prec.get("origine") == origine and prec.get("taille") == taille and sha256_fichier(dest) == prec.get("sha256"):
                 res["deja"] += 1
                 lignes.append((rel, taille, prec["sha256"], "deja_present", ""))
             else:
@@ -380,10 +389,12 @@ def copier(appareil, sortie, etat=None, arret=None):
                     if taille is not None and n != taille:
                         raise OSError("taille reçue %d, attendue %d" % (n, taille))
                     h = sha256_fichier(src)
+                    if prec and "origine" not in prec and h != prec.get("sha256"):
+                        raise ValueError("Ancienne sauvegarde : origine du fichier ambiguë")
                     os.replace(src, dest)
                 finally:
                     shutil.rmtree(tmp, ignore_errors=True)
-                manifeste[rel] = {"taille": n, "sha256": h}
+                manifeste[rel] = {"taille": n, "sha256": h, "origine": origine}
                 res["copies"] += 1
                 res["octets"] += n
                 etat["octets"] = res["octets"]
@@ -399,7 +410,7 @@ def copier(appareil, sortie, etat=None, arret=None):
             _ecrire_atomique(fichier_m, json.dumps(manifeste))
             dernier = time.time()
     _ecrire_atomique(fichier_m, json.dumps(manifeste))
-    with open(os.path.join(racine, RAPPORT), "w", encoding="utf-8", newline="") as f:
+    with ecriture_atomique(os.path.join(racine, RAPPORT), "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["chemin", "taille", "sha256", "etat", "message"])
         w.writerows(lignes)

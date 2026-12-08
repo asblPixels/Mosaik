@@ -53,11 +53,16 @@ def enregistrer(v):
         if not os.path.isfile(src) or os.path.getsize(src) > LOGO_MAX:
             return {"ok": False, "message": "Logo introuvable ou trop lourd (2 Mo au plus)."}
         try:
-            pdf.image(src)                        # refuse ce qui n'est pas un PNG ou un JPEG lisible
+            with open(src, "rb") as f:
+                data = f.read(LOGO_MAX + 1)
+            if len(data) > LOGO_MAX:
+                raise ValueError("Logo trop lourd")
+            ext = ".png" if data.startswith(b"\x89PNG") else ".jpg"
+            (pdf.png if ext == ".png" else pdf.jpeg)(data)
         except Exception:
             return {"ok": False, "message": "Le logo doit être une image PNG ou JPEG."}
-        ext = ".png" if open(src, "rb").read(4) == b"\x89PNG" else ".jpg"
-        shutil.copyfile(src, os.path.join(_dir(), "logo" + ext))
+        with stockage.ecriture_atomique(os.path.join(_dir(), "logo" + ext)) as f:
+            f.write(data)
         d["logo_fichier"] = "logo" + ext
     else:
         d["logo_fichier"] = (stockage._read(os.path.join(_dir(), "atelier.json")) or {}).get("logo_fichier", "")

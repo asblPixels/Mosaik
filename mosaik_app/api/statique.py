@@ -21,7 +21,7 @@ UI_MIME = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf
 
 # Aucun script en ligne : tout le JavaScript vient de ui/ (script-src 'self').
 CSP = ("default-src 'self'; img-src 'self' blob:; font-src 'self'; "
-       "style-src 'self' 'unsafe-inline'; script-src 'self'")
+       "style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
 
 
 def _read(path):

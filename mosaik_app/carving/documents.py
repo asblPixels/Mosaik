@@ -9,6 +9,7 @@ import struct
 import time
 import zlib
 
+from .decompression import ArretDecompression, blocs, verifier_bloc
 from .fragments import Layout, Carved, fin_estimee
 from .octets import u16be, u32be, u16le, u32le
 
@@ -190,26 +191,21 @@ class DocumentsCarvers:
             flags, method, crc, csize, usize, name, data_at = e
             if csize > 512 * 1024 * 1024:
                 return False
-            if method == 0:
-                d = l.read(data_at, csize)
-                return len(d) == csize and zlib.crc32(d) & 0xffffffff == crc
-            if method == 8:
-                dec, c, pos, got = zlib.decompressobj(-15), 0, 0, 0
+            if method in (0, 8):
+                dec = zlib.decompressobj(-15) if method == 8 else None
+                c, pos, got = 0, 0, 0
                 while pos < csize:
+                    if (self.stop and self.stop()) or (dec and dec.eof):
+                        return False
                     piece = l.read(data_at + pos, min(65536, csize - pos))
                     if not piece:
                         return False
                     try:
-                        out = dec.decompress(piece)
-                    except zlib.error:
+                        c, got = verifier_bloc(dec, piece, c, got, usize, self.stop)
+                    except (zlib.error, ArretDecompression):
                         return False
-                    c = zlib.crc32(out, c)
-                    got += len(out)
                     pos += len(piece)
-                out = dec.flush()
-                c = zlib.crc32(out, c)
-                got += len(out)
-                return (c & 0xffffffff) == crc and got == usize
+                return (dec is None or (dec.eof and not dec.unused_data)) and c == crc and got == usize
             return True  # méthode inconnue : pas de vérification
 
         while True:
@@ -221,9 +217,13 @@ class DocumentsCarvers:
                 if e is None:
                     break
                 if not data_ok(lay, e):
+                    if self.stop and self.stop():
+                        return None
                     if n_entries == 0 and len(lay.frags) == 1 and e[3] > 64 * 1024 * 1024:
                         return None
                     new = self._zip_gap(lay, e)
+                    if self.stop and self.stop():
+                        return None
                     if new is None:
                         if n_entries == 0:
                             return None
@@ -275,7 +275,10 @@ class DocumentsCarvers:
                 if not piece:
                     break
                 try:
-                    d.decompress(piece)
+                    for _ in blocs(d, piece, self.stop):
+                        pass
+                except ArretDecompression:
+                    return None
                 except zlib.error:
                     err_lo = data_at + pos + len(piece)
                     break
@@ -288,13 +291,23 @@ class DocumentsCarvers:
         p_start = lay.phys(data_at)
         for c in reversed(self.gaps.boundaries(lay, max(p_start + 1, p_err - 64 * cs), p_err)):
             lc = lay.logical_of_phys_in_last(c)
-            first = lay.read(data_at, lc - data_at)
+            if lc <= data_at or lc > data_at + csize:
+                continue
             dec = zlib.decompressobj(-15) if method == 8 else None
             try:
-                out = dec.decompress(first) if dec else first
+                c0, got0, p = 0, 0, data_at
+                while p < lc:
+                    if self.stop and self.stop():
+                        return None
+                    piece = lay.read(p, min(65536, lc - p))
+                    if not piece or (dec and dec.eof):
+                        raise zlib.error("préfixe ZIP incomplet")
+                    c0, got0 = verifier_bloc(dec, piece, c0, got0, usize, self.stop)
+                    p += len(piece)
+            except ArretDecompression:
+                return None
             except zlib.error:
                 continue
-            c0, got0 = zlib.crc32(out), len(out)
             rest = csize - (lc - data_at)
             for g in range(1, self.gaps.max_gap + 1):
                 if (self.stop and self.stop()) or (g & 31 == 0 and time.monotonic() > deadline):
@@ -306,19 +319,21 @@ class DocumentsCarvers:
                 c1, got, p, ok = c0, got0, 0, True
                 while p < rest:
                     piece = self.src.read(resume + p, min(4096, rest - p))
+                    if not piece or (d2 and d2.eof):
+                        ok = False
+                        break
                     try:
-                        o = d2.decompress(piece) if d2 else piece
+                        c1, got = verifier_bloc(d2, piece, c1, got, usize, self.stop)
+                    except ArretDecompression:
+                        return None
                     except zlib.error:
                         ok = False
                         break
-                    c1 = zlib.crc32(o, c1)
-                    got += len(o)
                     p += len(piece)
                 if not ok:
                     continue
-                if d2:
-                    o = d2.flush()
-                    c1, got = zlib.crc32(o, c1), got + len(o)
+                if d2 and (not d2.eof or d2.unused_data):
+                    continue
                 if (c1 & 0xffffffff) == crc and got == usize:
                     t = lay.copy()
                     t.split(c, resume)

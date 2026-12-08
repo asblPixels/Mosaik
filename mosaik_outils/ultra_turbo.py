@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import os
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 GZ_BLOCK = 4 * 1024 * 1024
@@ -17,33 +18,42 @@ CORES = max(1, min(8, os.cpu_count() or 1))
 def compress(raw, dest, block=GZ_BLOCK, progress=None, stop=None, level=6):
     """Identique à turbo.imager.compress (format, index, empreinte), en parallèle."""
     size = os.path.getsize(raw)
-    offsets, sha = [], hashlib.sha256()
-    tmp = dest + ".part"
-    window = CORES * 2                         # blocs en vol : mémoire bornée (~ 2 x cœurs x 4 Mio)
-    with open(raw, "rb") as f, open(tmp, "wb") as out, ThreadPoolExecutor(CORES) as pool:
-        pending, pos, eof = [], 0, False
-        while pending or not eof:
-            while not eof and len(pending) < window:
-                b = f.read(block)
-                if not b:
-                    eof = True
+    offsets, controles, sha = [], [], hashlib.sha256()
+    if block <= 0:
+        raise ValueError("Taille de bloc invalide")
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(dest))) as stage:
+        tmp = os.path.join(stage, "archive")
+        window = CORES * 2                         # blocs en vol : mémoire bornée (~ 2 x cœurs x 4 Mio)
+        with open(raw, "rb") as f, open(tmp, "wb") as out, ThreadPoolExecutor(CORES) as pool:
+            pending, pos, eof = [], 0, False
+            while pending or not eof:
+                while not eof and len(pending) < window:
+                    b = f.read(block)
+                    if not b:
+                        eof = True
+                        break
+                    sha.update(b)
+                    pending.append((len(b), pool.submit(gzip.compress, b, compresslevel=level, mtime=0)))
+                if stop and stop():
+                    out.close()
+                    os.remove(tmp)
+                    return None
+                if not pending:
                     break
-                sha.update(b)
-                pending.append((len(b), pool.submit(gzip.compress, b, compresslevel=level, mtime=0)))
-            if stop and stop():
-                out.close()
-                os.remove(tmp)
-                return None
-            n, fut = pending.pop(0)
-            offsets.append(out.tell())
-            out.write(fut.result())
-            pos += n
-            if progress:
-                progress(pos, size)
-        end = out.tell()
-    os.replace(tmp, dest)
-    with open(dest + ".idx", "w", encoding="utf-8") as f:
-        json.dump({"format": "mosaik-gz-index-1", "block": block, "size": size, "offsets": offsets, "end": end}, f)
+                n, fut = pending.pop(0)
+                offsets.append(out.tell())
+                membre = fut.result()
+                controles.append(int.from_bytes(membre[-8:-4], "little"))
+                out.write(membre)
+                pos += n
+                if progress:
+                    progress(pos, size)
+            end = out.tell()
+        with open(os.path.join(stage, "index"), "w", encoding="utf-8") as f:
+            json.dump({"format": "mosaik-gz-index-1", "block": block, "size": size, "offsets": offsets, "end": end,
+                       "crc32": controles}, f)
+        os.replace(tmp, dest)
+        os.replace(os.path.join(stage, "index"), dest + ".idx")
     return sha.hexdigest()
 
 

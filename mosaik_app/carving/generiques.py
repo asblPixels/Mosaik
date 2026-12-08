@@ -13,6 +13,7 @@ import re
 import struct
 import zlib
 
+from .decompression import ArretDecompression, MEMOIRE_LZMA, blocs
 from .fragments import Carved, fin_estimee
 
 K = 1024
@@ -513,7 +514,10 @@ def swf(c, off, h, f):
         if not blk:
             break
         try:
-            d.decompress(blk)
+            for _ in blocs(d, blk, c.stop):
+                pass
+        except ArretDecompression:
+            return None
         except zlib.error:
             return None if p == off + 8 else (p - off, "partiel", "flux compressé abîmé")
         if d.eof:
@@ -1251,7 +1255,7 @@ def rpm(c, off, h, f):
         dec = zlib.decompressobj(31)
     elif m[:6] == b"\xfd7zXZ\x00":
         import lzma
-        dec = lzma.LZMADecompressor(lzma.FORMAT_XZ)
+        dec = lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=MEMOIRE_LZMA)
     elif m[:4] == b"\x28\xb5\x2f\xfd":
         q = _zstd_frame(s, p, 16 * G)
         return (q - off, "complet", "") if q else (p - off, "partiel", "contenu compressé abîmé")
@@ -1263,7 +1267,10 @@ def rpm(c, off, h, f):
         if not blk:
             break
         try:
-            dec.decompress(blk)
+            for _ in blocs(dec, blk, c.stop):
+                pass
+        except ArretDecompression:
+            return None
         except Exception:
             return q - off, "partiel", "contenu compressé abîmé"
         if dec.eof:
@@ -1284,7 +1291,8 @@ def lzma_seul(c, off, h, f):
         import lzma
     except ImportError:
         return None
-    r = c._stream(off, "lzma", lzma.LZMADecompressor(lzma.FORMAT_ALONE))
+    r = c._stream(off, "lzma", lzma.LZMADecompressor(lzma.FORMAT_ALONE, memlimit=MEMOIRE_LZMA),
+                  erreurs=(lzma.LZMAError,))
     return r and (r.size, r.status, r.note)
 
 
@@ -1860,7 +1868,10 @@ def rpa(c, off, h, f):
         if not blk:
             break
         try:
-            d.decompress(blk)
+            for _ in blocs(d, blk, c.stop):
+                pass
+        except ArretDecompression:
+            return None
         except zlib.error:
             return None
         if d.eof:

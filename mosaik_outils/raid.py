@@ -466,19 +466,24 @@ def assembler(reader, dossier, nom="raid_reconstruit.img", bloc=4 << 20, arret=N
     if os.path.realpath(cible) in {os.path.realpath(c) for c in membres_chemins}:
         return {"ok": False, "message": "La cible ne peut pas être un membre du RAID."}
     ETAT.update(actif=True, fait=0, total=reader.size, fichier=cible, message="Copie en cours…")
+    incomplet = False
     try:
         with open(cible, "xb") as f:                                  # jamais d'écrasement
+            incomplet = True
             off = 0
             while off < reader.size:
                 if arret.is_set():
                     ETAT.update(message="Copie arrêtée à %d %%." % (100 * off // reader.size))
                     return {"ok": False, "message": ETAT["message"]}
-                b = reader.read(off, bloc)
-                if not b:
-                    break
+                reste = min(bloc, reader.size - off)
+                b = reader.read(off, reste)
+                if not b or len(b) > reste:
+                    ETAT.update(message="Image incomplète à %d octets." % off)
+                    return {"ok": False, "message": ETAT["message"]}
                 f.write(b)
                 off += len(b)
                 ETAT["fait"] = off
+        incomplet = False
         ETAT.update(message="Image créée : " + cible)
         return {"ok": True, "message": ETAT["message"]}
     except FileExistsError:
@@ -486,6 +491,8 @@ def assembler(reader, dossier, nom="raid_reconstruit.img", bloc=4 << 20, arret=N
         return {"ok": False, "message": ETAT["message"]}
     finally:
         ETAT["actif"] = False
+        if incomplet:
+            os.unlink(cible)
 
 
 # --- Écran générique ---

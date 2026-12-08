@@ -845,6 +845,7 @@
  "js.err.busy": "Er loopt al een taak: wacht tot ze klaar is of stop ze.",
  "js.err.not_found": "Niet gevonden.",
  "js.err.denied": "Toegang geweigerd: open Mosaïk via de link die bij het opstarten wordt getoond.",
+ "js.err.too_large": "Het verzoek is te groot.",
  "js.err.bad_request": "Ongeldige aanvraag.",
  "js.theme.auto": "Auto",
  "js.theme.light": "Licht",

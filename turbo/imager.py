@@ -116,6 +116,11 @@ class GzImage:
                 and len(offsets) == (size + block - 1) // block
                 and all(a <= b for a, b in zip(offsets, offsets[1:] + [end]))):
             raise ValueError("Index d'image compressée incohérent : %s.idx" % path)
+        self.controles = idx.get("crc32")
+        if self.controles is not None and (not isinstance(self.controles, list)
+                or len(self.controles) != len(offsets)
+                or any(type(c) is not int or not 0 <= c <= 0xffffffff for c in self.controles)):
+            raise ValueError("Contrôles de blocs incohérents dans l’index")
         self.path, self.block, self.size = path, block, size
         self.offsets = offsets + [end]
         self.f = open(path, "rb")
@@ -131,8 +136,14 @@ class GzImage:
                 raise OSError(5, "bloc %d absent de l'image compressée" % i)
             self.f.seek(self.offsets[i])
             raw = self.f.read(self.offsets[i + 1] - self.offsets[i])
+            if self.controles is not None and int.from_bytes(raw[-8:-4], "little") != self.controles[i]:
+                raise OSError(5, "Bloc incompatible avec l’index de l’image")
             try:
-                b = zlib.decompress(raw, 31)
+                flux = zlib.decompressobj(31)
+                attendu = min(self.block, self.size - i * self.block)
+                b = flux.decompress(raw, attendu + 1)
+                if not flux.eof or flux.unused_data:
+                    raise OSError(5, "bloc compressé incomplet ou trop volumineux")
             except zlib.error as e:
                 # image .gz tronquée ou abîmée : le bloc est vu comme une zone illisible (OSError),
                 # les autres blocs restent lisibles

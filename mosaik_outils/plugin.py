@@ -11,7 +11,7 @@ OUTILS = {"dechiffrement": deverrouillage, "outils": gestionnaire, "clonage": di
 
 def _ecran(q=None):
     fid = (q or {}).get("id")
-    if fid not in OUTILS:
+    if not isinstance(fid, str) or fid not in OUTILS:
         return 404, {"erreur": "Outil inconnu."}
     return 200, dict(OUTILS[fid].ECRAN, id=fid)
 
@@ -19,7 +19,7 @@ def _ecran(q=None):
 def _action(body=None):
     b = body or {}
     fid = b.get("id")
-    if fid not in OUTILS:
+    if not isinstance(fid, str) or fid not in OUTILS:
         return 404, {"erreur": "Outil inconnu."}
     v = b.get("valeurs") if isinstance(b.get("valeurs"), dict) else {}
     return 200, OUTILS[fid].action(str(b.get("action", "")), v)
@@ -31,17 +31,14 @@ def register(app):
     `app` doit offrir add_route(method, path, handler) et add_tool(card).
     handler(body) -> (code_http, dict). Ne lève jamais.
     """
-    try:
-        app.add_route("GET", "/api/pro/surveillance", surveillance.Surveillance(app).route)
-        destruction.register(app)
-        ultra_turbo.register(app)
-        app.add_route("GET", "/api/pro/outil/ecran", _ecran)
-        app.add_route("POST", "/api/pro/outil/action", _action)
-        for fid, name, cat, tier in FEATURES:
-            card = {"id": fid, "name": name, "category": cat, "tier": tier,
-                    "locked": False, "ready": fid in PRETS, "ecran": fid in OUTILS,
-                    "tooltip": T["aide_cadenas"]}
-            app.add_tool(card)
-        return True
-    except Exception:
-        return False
+    app.add_route("GET", "/api/pro/surveillance", surveillance.Surveillance(app).route)
+    destruction.register(app)
+    ultra_turbo.register(app)
+    app.add_route("GET", "/api/pro/outil/ecran", _ecran)
+    app.add_route("POST", "/api/pro/outil/action", _action)
+    for fid, name, cat, tier in FEATURES:
+        card = {"id": fid, "name": name, "category": cat, "tier": tier,
+                "locked": False, "ready": fid in PRETS, "ecran": fid in OUTILS,
+                "tooltip": T["aide_cadenas"]}
+        app.add_tool(card)
+    return True

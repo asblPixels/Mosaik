@@ -48,7 +48,18 @@ class Echec(Exception):
 
 class Rapport:
     def __init__(self):
+        self.budget = 128 << 20
         self.corrige, self.perdu = [], []
+
+    def compter(self, taille):
+        if taille > self.budget:
+            raise Echec("Données décompressées trop volumineuses pour une réparation en mémoire.")
+        self.budget -= taille
+
+    def decompresser(self, flux, donnees):
+        brut = flux.decompress(donnees, self.budget + 1)
+        self.compter(len(brut))
+        return brut
 
     def fix(self, msg):
         if msg not in self.corrige:
@@ -314,11 +325,11 @@ def _png_passes(w, h, profondeur, couleur, entrelace):
     return out
 
 
-def _inflate_partiel(z):
+def _inflate_partiel(z, rep):
     o, out = zlib.decompressobj(), []
     for i in range(0, len(z), 1024):
         try:
-            out.append(o.decompress(z[i:i + 1024]))
+            out.append(rep.decompresser(o, z[i:i + 1024]))
         except zlib.error:
             return b"".join(out), False
         if o.eof:
@@ -354,7 +365,9 @@ def _png(d, rep, ref):
     idat = b"".join(x for t, x in blocs if t == b"IDAT")
     if not idat:
         raise Echec("Aucune donnée d'image (IDAT) dans le fichier.")
-    brut, complet = _inflate_partiel(idat)
+    if attendu > rep.budget:
+        raise Echec("Dimensions PNG trop importantes pour la réparation.")
+    brut, complet = _inflate_partiel(idat, rep)
     filtres_ko, pos = 0, 0
     for lignes, octets in passes:
         for _ in range(lignes):
@@ -820,10 +833,24 @@ _PRINCIPAL = {"word/document.xml": ".docx", "xl/workbook.xml": ".xlsx", "ppt/pre
 _ODF = {"text": ".odt", "spreadsheet": ".ods", "presentation": ".odp", "graphics": ".odg"}
 
 
-def _zip_sain(chemin):
+def _zip_sain(chemin, budget):
     try:
         with zipfile.ZipFile(chemin) as z:
-            return z.testzip() is None and len(z.infolist()) > 0
+            infos = z.infolist()
+            if sum(info.file_size for info in infos) > budget:
+                raise Echec("Archive trop volumineuse pour la validation de réparation.")
+            for info in infos:
+                with z.open(info) as entree:
+                    while True:
+                        bloc = entree.read(min(65536, budget + 1))
+                        if not bloc:
+                            break
+                        budget -= len(bloc)
+                        if budget < 0:
+                            raise Echec("Archive trop volumineuse pour la validation de réparation.")
+            return bool(infos)
+    except Echec:
+        raise
     except Exception:
         return False
 
@@ -863,8 +890,9 @@ def _zip_entree(d, p, rep):
                 o, f = zlib.decompressobj(-15), ds
                 morceaux = []
                 while not o.eof and f < n:
-                    morceaux.append(o.decompress(d[f:f + (1 << 20)]))
-                    f += 1 << 20
+                    bloc = d[f:f + (1 << 20)]
+                    morceaux.append(rep.decompresser(o, bloc))
+                    f += len(bloc)
                 if not o.eof:
                     raise zlib.error("coupé")
                 data = b"".join(morceaux)
@@ -873,6 +901,7 @@ def _zip_entree(d, p, rep):
                 fin = d.find(b"PK\x07\x08", ds)
                 if fin < 0:
                     raise zlib.error("fin introuvable")
+                rep.compter(fin - ds)
                 data = bytes(d[ds:fin])
             if d[fin:fin + 4] == b"PK\x07\x08":
                 fin += 4
@@ -883,9 +912,15 @@ def _zip_entree(d, p, rep):
             fin = ds + cs
             if fin > n:
                 raise zlib.error("coupé")
-            data = bytes(d[ds:fin])
             if meth == 8:
-                data = zlib.decompress(data, -15)
+                flux = zlib.decompressobj(-15)
+                with memoryview(d)[ds:fin] as compresse:
+                    data = rep.decompresser(flux, compresse)
+                if not flux.eof:
+                    raise zlib.error("coupé")
+            else:
+                rep.compter(fin - ds)
+                data = bytes(d[ds:fin])
         if zlib.crc32(data) & 0xFFFFFFFF != crc:
             raise zlib.error("crc")
     except zlib.error:
@@ -999,7 +1034,7 @@ def _pdf_objet(d, a, b, rep, objs):
     return x
 
 
-def _pdf_objstm(contenu, n_reg):
+def _pdf_objstm(contenu, n_reg, rep):
     """Objets rangés dans un flux d'objets (/ObjStm, FlateDecode) : {numéro: octets}."""
     if b"/ObjStm" not in contenu[:contenu.find(b"stream")]:
         return {}
@@ -1010,7 +1045,7 @@ def _pdf_objstm(contenu, n_reg):
     s, e = contenu.find(b"stream") + 6, contenu.rfind(b"endstream")
     brut = contenu[s:e].lstrip(b"\r\n") if s < e else b""
     try:
-        brut = zlib.decompressobj().decompress(brut) if b"/FlateDecode" in dico else brut
+        brut = rep.decompresser(zlib.decompressobj(), brut) if b"/FlateDecode" in dico else brut
     except zlib.error:
         return {}
     if not (m1 and m2):
@@ -1053,7 +1088,7 @@ def _pdf(d, rep):
         corps[num] = (gen, x)
     extraits = {}
     for gen, x in list(corps.values()):
-        extraits.update(_pdf_objstm(x, corps))
+        extraits.update(_pdf_objstm(x, corps, rep))
     for num, x in extraits.items():
         corps[num] = (0, b"%d 0 obj\n" % num + x + b"\nendobj")
     if extraits:
@@ -1126,19 +1161,19 @@ def _sortie(chemin, dossier, ext):
 
 
 def _ecrire(cible, d, parts):
-    tmp = cible + ".part"
-    try:
-        with open(tmp, "wb") as f:
+    with open(cible, "xb") as f:
+        try:
             for x in parts:
                 if isinstance(x, tuple):
                     for i in range(x[0], x[1], BLOC):
                         f.write(d[i:min(x[1], i + BLOC)])
                 else:
                     f.write(x)
-        os.replace(tmp, cible)
-    finally:
-        if os.path.exists(tmp):
-            os.remove(tmp)
+            f.flush()
+        except BaseException:
+            f.close()
+            os.remove(cible)
+            raise
 
 
 def _meme(a, b):
@@ -1166,7 +1201,7 @@ def reparer(fichier, reference="", dossier="", ecrire=True):
                                                 "OpenDocument et PDF seulement."}
             ext = os.path.splitext(fichier)[1].lower()
             ext = ext if ext in EXTS[fam] else EXTS[fam][0]
-            if fam == "zip" and _zip_sain(fichier):
+            if fam == "zip" and _zip_sain(fichier, rep.budget):
                 parts = None
             elif fam in ("jpeg", "png", "mp4") and reference:
                 with _Fichier(reference) as r:
@@ -1203,7 +1238,7 @@ def reparer(fichier, reference="", dossier="", ecrire=True):
     texte += ["", "Perdu ou non récupérable :"] + ([" - " + x for x in rep.perdu] or [" - rien"])
     texte += ["", "Le fichier d'origine n'a pas été modifié."]
     try:
-        with open(rapport, "w", encoding="utf-8") as f:
+        with open(rapport, "x", encoding="utf-8") as f:
             f.write("\n".join(texte) + "\n")
     except OSError:
         rapport = ""

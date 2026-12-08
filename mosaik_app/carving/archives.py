@@ -7,6 +7,7 @@ reçoit une position sur le disque et renvoie un Carved ou None."""
 import struct
 import zlib
 
+from .decompression import ArretDecompression, MEMOIRE_LZMA, blocs
 from .fragments import Layout, Carved
 from .octets import u32le
 
@@ -116,9 +117,11 @@ class ArchivesCarvers:
                 states.append((p0, dec.copy()))
                 del states[:-8]
             try:
-                out = dec.decompress(piece)
-                if len(head) < 512:
-                    head += out[:512 - len(head)]
+                for out in blocs(dec, piece, self.stop):
+                    if len(head) < 512:
+                        head += out[:512 - len(head)]
+            except ArretDecompression:
+                return None
             except zlib.error:
                 if not states:
                     return None
@@ -130,11 +133,14 @@ class ArchivesCarvers:
                         return False
                     d = st.copy()
                     try:                     # 32 clusters sans erreur, ou fin du flux avec CRC32 correct
-                        d.decompress(s.read(t.frags[-1][0], 32 * cs))
-                    except zlib.error:
+                        for _ in blocs(d, s.read(t.frags[-1][0], 32 * cs), self.stop):
+                            pass
+                    except (zlib.error, ArretDecompression):
                         return False
                     return True
                 new = self.gaps.search(lay, states[0][0], states[-1][0], check, self.stop)
+                if self.stop and self.stop():
+                    return None
                 if new is None:
                     return Carved("gz", lay.finish(lay.logical_of_phys_in_last(states[0][0])), "partiel",
                                   "fragment manquant")
@@ -151,7 +157,7 @@ class ArchivesCarvers:
         return None
 
     # ── BZIP2 / XZ (contrôle par décompression complète) ────────────────────
-    def _stream(self, off, ext, dec, minimum=64):
+    def _stream(self, off, ext, dec, minimum=64, erreurs=()):
         s = self.src
         p, limit = off, off + 8 * 1024 ** 3
         while p < limit:
@@ -161,8 +167,11 @@ class ArchivesCarvers:
             if not piece:
                 break
             try:
-                dec.decompress(piece)
-            except (OSError, EOFError, ValueError, MemoryError):
+                for _ in blocs(dec, piece, self.stop):
+                    pass
+            except ArretDecompression:
+                return None
+            except (OSError, EOFError, ValueError, MemoryError) + erreurs:
                 return Carved(ext, [(off, p - off)], "partiel") if p - off > 65536 else None
             if dec.eof:
                 return Carved(ext, [(off, p + len(piece) - len(dec.unused_data) - off)], "complet")
@@ -186,4 +195,5 @@ class ArchivesCarvers:
             import lzma
         except ImportError:
             return None
-        return self._stream(off, "xz", lzma.LZMADecompressor(lzma.FORMAT_XZ))
+        return self._stream(off, "xz", lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=MEMOIRE_LZMA),
+                            erreurs=(lzma.LZMAError,))

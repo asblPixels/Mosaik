@@ -38,7 +38,8 @@ CATALOGUE = {
         "nom": "The Sleuth Kit", "exes": ("fls", "icat", "mmls"), "version_arg": "-V",
         "role": "Lit partitions et systèmes de fichiers pour retrouver les fichiers supprimés avec leur nom d'origine.",
         "win": {"url": "https://github.com/sleuthkit/sleuthkit/releases/download/sleuthkit-4.14.0/sleuthkit-4.14.0-win32.zip",
-                "version": "4.14.0", "sha256": None, "editeur": None, "domaines": GITHUB,
+                # Empreinte calculée sur le ZIP de la publication officielle GitHub.
+                "version": "4.14.0", "sha256": "76a803a0dbbe203cf19c79e583413a2aa470aaf1f6349488f35d3ef7cb779a2a", "editeur": None, "domaines": GITHUB,
                 "page": "https://sleuthkit.org/sleuthkit/download.php"},
         "linux": {"apt": "sleuthkit", "dnf": "sleuthkit"},
     },
@@ -324,6 +325,8 @@ def installer(cle):
     if not w:
         return {"ok": False, "message": "%s n'existe pas en version Windows officielle." % o["nom"]}
     ext = os.path.splitext(urllib.parse.urlsplit(w["url"]).path.replace("/download", ""))[1].lower()
+    if ext == ".zip" and not w["sha256"]:
+        return {"ok": False, "message": "Archive sans empreinte de référence. Installation manuelle depuis le site officiel.", "lignes": [w["page"]]}
     if ext in (".exe", ".msi") and not w["editeur"]:
         return {"ok": False, "message": "Installateur sans signature vérifiable : installation automatique refusée. "
                                         "Téléchargez-le vous-même depuis la page officielle.", "lignes": [w["page"]]}
@@ -341,7 +344,7 @@ def installer(cle):
         lignes.append("SHA-256 : " + empreinte)
         if w["sha256"]:
             if empreinte != w["sha256"].lower():
-                raise ValueError("Empreinte SHA-256 différente de celle publiée par l'éditeur : fichier refusé.")
+                raise ValueError("Empreinte SHA-256 différente de celle du catalogue : fichier refusé.")
             lignes.append("Empreinte conforme à celle de l'éditeur.")
         else:
             lignes.append("L'éditeur ne publie pas d'empreinte SHA-256 : intégrité assurée par HTTPS.")

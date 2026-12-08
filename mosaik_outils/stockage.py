@@ -2,6 +2,8 @@
 Mosaïk 6 : plus de licence, tout est gratuit ; ce module ne garde que le stockage."""
 import json
 import os
+import tempfile
+from contextlib import contextmanager
 
 
 def _data_dir():
@@ -20,15 +22,25 @@ def _read(path):
         return None
 
 
+@contextmanager
+def ecriture_atomique(path, mode="wb", **options):
+    dossier = os.path.dirname(os.path.abspath(path))
+    with tempfile.NamedTemporaryFile(mode=mode, dir=dossier, delete=False, **options) as fichier:
+        tmp = fichier.name
+        try:
+            yield fichier
+            fichier.close()
+            os.replace(tmp, path)
+        finally:
+            fichier.close()
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+
+
 def _write(path, data):
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-        os.replace(tmp, path)
-    except Exception:
-        pass
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    with ecriture_atomique(path, "w", encoding="utf-8") as f:
+        json.dump(data, f)
 
 
 def config():

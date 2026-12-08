@@ -63,8 +63,8 @@ def _protected():
     try:
         from mosaik_app.api.effacement import _sanitize_protected
         return list(_sanitize_protected())
-    except Exception:
-        return []
+    except Exception as exc:
+        raise ValueError("Impossible de vérifier les dossiers protégés.") from exc
 
 
 def _job():
@@ -246,15 +246,18 @@ def decouper_fichier(fichier, taille, dossier=None):
         raise ValueError("des morceaux existent déjà dans %s" % sortie)
     _avance(0, total)
     h, fait = hashlib.sha256(), 0
+    crees = []
     try:
         with open(fichier, "rb") as f:
             for c in cibles[:-1]:
                 with open(c, "xb") as o:
+                    crees.append(c)
                     fait = _copier(f, o, taille, h, fait)
         with open(cibles[-1], "x", encoding="utf-8", newline="\n") as o:
+            crees.append(cibles[-1])
             o.write("%s  %s\n" % (h.hexdigest(), nom))
     except BaseException:
-        for c in cibles:                         # pas de morceaux partiels laissés derrière
+        for c in crees:                          # pas de morceaux partiels laissés derrière
             if os.path.exists(c):
                 os.remove(c)
         raise
