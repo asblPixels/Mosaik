@@ -18,6 +18,7 @@ async function hubDevices(){
     return `<option value="${esc(d.path)}">${part ? "   ↳ " : ""}${esc(name)} · ${esc(d.path)} · ${human(d.size)}${esc(warn)}</option>`;
   }).join("");
   $("hDev").value = cur;
+  if(cur && !$("hDev").value && sourceIsDevice && source === cur) hubSource("", "", false);
 }
 
 function hubSource(path, label, isDev){
@@ -56,14 +57,16 @@ $("hExt").onchange = () => {
 };
 
 $("hDev").onchange = () => {
-  const v = $("hDev").value; if(!v) return;
+  const v = $("hDev").value;
+  if(!v){ if(sourceIsDevice) hubSource("", "", false); return; }
   const d = devices.find(x => x.path === v) || {};
   $("hImg").value = ""; hubSource(v, d.model || d.label || d.name || v, true);
 };
-$("hImg").onchange = () => { const v = $("hImg").value.trim(); if(!v) return; $("hDev").value = ""; hubSource(v, v.split(/[\\/]/).pop(), false); };
+$("hImg").onchange = () => { const v = $("hImg").value.trim(); if(!v){ if(!sourceIsDevice) hubSource("", "", false); return; } $("hDev").value = ""; hubSource(v, v.split(/[\\/]/).pop(), false); };
 $("hRefresh").onclick = hubDevices;
 
 $("hGo").onclick = async () => {
+  if(!source) return alertBox("hErr", t("js.hub.err.pick"));
   show("p-run", true); $("hHint").hidden = true;
   alertBox("hErr", "");
   const types = [...document.querySelectorAll("#hTypes .chip.on")].map(c => c.dataset.k);
@@ -81,22 +84,21 @@ $("hGo").onclick = async () => {
 
 // Tous les autres outils, visibles en permanence (aucun menu).
 function guided(k){ return () => { if(!source) return alertBox("hErr", t("js.hub.err.pick")); tool = k; renderTools(); prepareTool(); go("home"); setStep(3); }; }
-const HUB_TOOLS = [
-  ["js.hub.t1.name", "js.hub.t1.desc", guided("image")],
-  ["js.hub.t2.name", "js.hub.t2.desc", guided("health")],
-  ["js.hub.t3.name", "js.hub.t3.desc", () => outilOpen("clonage")],
-  ["js.hub.t4.name", "js.hub.t4.desc", () => outilOpen("partitions")],
-  ["js.hub.t5.name", "js.hub.t5.desc", () => go("sanit")],
-  ["js.hub.t6.name", "js.hub.t6.desc", () => destOpen()],
-  ["js.hub.t7.name", "js.hub.t7.desc", () => outilOpen("certificat_logo")],
-  ["js.hub.t8.name", "js.hub.t8.desc", () => go("turbo")],
-  ["js.hub.t9.name", "js.hub.t9.desc", () => go("report")],
-  ["js.hub.t10.name", "js.hub.t10.desc", () => outilOpen("outils")],
-  ["js.hub.t11.name", "js.hub.t11.desc", () => outilOpen("reparation")],
-];
 function hubToolsList(){
-  $("hTools").innerHTML = HUB_TOOLS.map((x, i) => `<button class="xt" data-i="${i}" data-tip="${esc(t(x[1]))}"><b>${esc(t(x[0]))}</b><small>${esc(t(x[1]))}</small></button>`).join("");
-  $("hTools").onclick = e => { const b = e.target.closest(".xt"); if(b) HUB_TOOLS[+b.dataset.i][2](); };
+  const catalogue = [...TOOLS, ...EXTRA];
+  $("hTools").innerHTML = catalogue.map(x => toolCard(x)).join("");
+  $("hTools").onclick = e => {
+    const b = e.target.closest(".tool");
+    const x = b && catalogue.find(item => item.k === b.dataset.k);
+    if(!x) return;
+    if(x.run) return x.run();
+    if(source) return guided(x.k)();
+    tool = x.k;
+    renderTools();
+    prepareTool();
+    go("home");
+    setStep(1);
+  };
 }
 $("hParts").onclick = guided("parts");
 $("hRaid").onclick = () => raidOpen();

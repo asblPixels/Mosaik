@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.0.0] - 2026-12-08
+
+- Grandes cartes à pictogrammes vectoriels et catalogue commun à l’accueil et au mode expert.
+- Contrôles renforcés sur les opérations disque, sauvegardes, fichiers compressés et entrées de l’API locale.
+- Construction Windows testée par le workflow de release, avec artefacts pour les constructions de branche.
+
 ## 10.0.5
 - Sécurité (destruction certifiée, Linux) : « Préparer » ne fait plus que lire les zones cachées HPA/DCO. Leur retrait demande une phrase de confirmation et passe les garde-fous (disque système refusé).
 
