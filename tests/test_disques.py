@@ -196,3 +196,35 @@ def test_carte_de_clonage_liee_aux_disques(faux, monkeypatch):
     disques[dst]["serial"] = "destination-remplacee"
     cloner()
     assert cartes[-1] != premiere
+
+
+def test_recollage_nettoie_si_un_morceau_est_tronque(tmp_path, monkeypatch):
+    image = tmp_path / "source.img"
+    image.write_bytes(b"abcdef")
+    d.decouper_fichier(str(image), 3)
+    dossier = tmp_path / "sortie"
+    dossier.mkdir()
+    avancer = d._avance
+
+    def tronquer(fait, total=None):
+        if fait == 0:
+            (tmp_path / "source.img.002").write_bytes(b"d")
+        avancer(fait, total)
+
+    monkeypatch.setattr(d, "_avance", tronquer)
+    with pytest.raises(OSError, match="plus court"):
+        d.recoller_fichier(str(image), str(dossier))
+    assert not list(dossier.iterdir())
+    cible = dossier / image.name
+    cible.write_bytes(b"existant")
+    with pytest.raises(FileExistsError):
+        d.recoller_fichier(str(image), str(dossier))
+    assert cible.read_bytes() == b"existant"
+
+
+def test_recollage_refuse_une_empreinte_invalide(tmp_path):
+    base = tmp_path / "source.img"
+    (tmp_path / "source.img.sha256").write_text("")
+    with pytest.raises(ValueError, match="SHA-256"):
+        d.recoller_fichier(str(base))
+    assert not base.exists()

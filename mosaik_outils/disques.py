@@ -237,7 +237,7 @@ def _copier(f_in, f_out, n, h, fait):
     while n:
         b = f_in.read(min(BLOC, n))
         if not b:
-            break
+            raise OSError("Le fichier source est plus court que prévu.")
         if _arret():
             raise InterruptedError("arrêt demandé")
         f_out.write(b)
@@ -267,7 +267,7 @@ def decouper_fichier(fichier, taille, dossier=None):
             for c in cibles[:-1]:
                 with open(c, "xb") as o:
                     crees.append(c)
-                    fait = _copier(f, o, taille, h, fait)
+                    fait = _copier(f, o, min(taille, total - fait), h, fait)
         with open(cibles[-1], "x", encoding="utf-8", newline="\n") as o:
             crees.append(cibles[-1])
             o.write("%s  %s\n" % (h.hexdigest(), nom))
@@ -283,8 +283,11 @@ def recoller_fichier(premier, dossier=None):
     """Synchrone : recolle nom.001, nom.002… et vérifie nom.sha256. Renvoie (chemin, conforme)."""
     m = re.fullmatch(r"(.+)\.(\d{3}|sha256)", premier)
     base = m.group(1) if m else premier
-    with open(base + ".sha256", encoding="utf-8") as f:
-        attendu = f.read().split()[0].lower()
+    with open(base + ".sha256", "rb") as f:
+        debut = f.read(65)
+    if not re.fullmatch(rb"[0-9a-fA-F]{64}(?:\s)?", debut):
+        raise ValueError("Empreinte SHA-256 absente ou invalide.")
+    attendu = debut[:64].decode("ascii").lower()
     parts, i = [], 1
     while os.path.isfile("%s.%03d" % (base, i)):
         parts.append("%s.%03d" % (base, i))
@@ -292,15 +295,19 @@ def recoller_fichier(premier, dossier=None):
     if not parts:
         raise ValueError("aucun morceau %s.001 trouvé" % os.path.basename(base))
     cible = os.path.join(dossier or os.path.dirname(os.path.abspath(base)), os.path.basename(base))
-    _avance(0, sum(os.path.getsize(p) for p in parts))
+    morceaux = [(p, os.path.getsize(p)) for p in parts]
+    _avance(0, sum(taille for _, taille in morceaux))
     h, fait = hashlib.sha256(), 0
+    cree = False
     try:
         with open(cible, "xb") as o:
-            for p in parts:
+            cree = True
+            for p, taille in morceaux:
                 with open(p, "rb") as f:
-                    fait = _copier(f, o, os.path.getsize(p), h, fait)
-    except InterruptedError:
-        os.remove(cible)
+                    fait = _copier(f, o, taille, h, fait)
+    except BaseException:
+        if cree:
+            os.remove(cible)
         raise
     return cible, h.hexdigest() == attendu
 
