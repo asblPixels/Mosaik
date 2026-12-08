@@ -6,6 +6,7 @@ Aucun shell : les commandes reçoivent une liste d'arguments validés ; sous Win
 passent au script PowerShell par variables d'environnement du processus enfant.
 """
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -196,11 +197,23 @@ def cloner(source, destination, confirmation):
     if (confirmation or "").strip() != phrase:
         return {"ok": False, "message": "Tapez exactement : %s" % phrase}
     _, rescue = _basic()
-    carte = os.path.join(stockage._data_dir(), "clonage-%s.map" % hashlib.sha256(
-        (src["path"] + ">" + dst["path"]).encode()).hexdigest()[:16])
+    def identite(disque):
+        return tuple(disque.get(champ) for champ in ("path", "serial", "model", "size"))
+
+    identites = identite(src), identite(dst)
+    carte = None
+    if all(str(disque.get("serial") or "").strip() for disque in (src, dst)):
+        empreinte = hashlib.sha256(json.dumps(identites, ensure_ascii=True).encode("ascii")).hexdigest()
+        carte = os.path.join(stockage._data_dir(), "clonage-v2-%s.map" % empreinte)
 
     def travail():
-        os.makedirs(os.path.dirname(carte), exist_ok=True)
+        source_actuelle, destination_actuelle, problemes = verifier_clonage(source, destination)
+        if problemes:
+            return False, "Clonage refusé : " + " ; ".join(problemes)
+        if (identite(source_actuelle), identite(destination_actuelle)) != identites:
+            return False, "Clonage annulé : la source ou la destination a changé."
+        if carte is not None:
+            os.makedirs(os.path.dirname(carte), exist_ok=True)
         liberer = _verrouiller(dst["path"])
         try:
             rd = _vers_disque(rescue)(src["path"], out_image=dst["path"], map_path=carte, retries=2, stop=_arret)
@@ -209,6 +222,8 @@ def cloner(source, destination, confirmation):
         finally:
             liberer()
         if st.get("interrompu"):
+            if carte is None:
+                return False, "Clonage interrompu : la prochaine copie repartira du début (identité des disques incomplète)."
             return False, "Clonage interrompu : relancez-le pour reprendre."
         if st.get("hs"):
             return True, "Clonage terminé : %d octet(s) illisible(s) laissés tels quels." % st["hs"]
@@ -222,7 +237,7 @@ def _copier(f_in, f_out, n, h, fait):
     while n:
         b = f_in.read(min(BLOC, n))
         if not b:
-            break
+            raise OSError("Le fichier source est plus court que prévu.")
         if _arret():
             raise InterruptedError("arrêt demandé")
         f_out.write(b)
@@ -252,7 +267,7 @@ def decouper_fichier(fichier, taille, dossier=None):
             for c in cibles[:-1]:
                 with open(c, "xb") as o:
                     crees.append(c)
-                    fait = _copier(f, o, taille, h, fait)
+                    fait = _copier(f, o, min(taille, total - fait), h, fait)
         with open(cibles[-1], "x", encoding="utf-8", newline="\n") as o:
             crees.append(cibles[-1])
             o.write("%s  %s\n" % (h.hexdigest(), nom))
@@ -268,8 +283,11 @@ def recoller_fichier(premier, dossier=None):
     """Synchrone : recolle nom.001, nom.002… et vérifie nom.sha256. Renvoie (chemin, conforme)."""
     m = re.fullmatch(r"(.+)\.(\d{3}|sha256)", premier)
     base = m.group(1) if m else premier
-    with open(base + ".sha256", encoding="utf-8") as f:
-        attendu = f.read().split()[0].lower()
+    with open(base + ".sha256", "rb") as f:
+        debut = f.read(65)
+    if not re.fullmatch(rb"[0-9a-fA-F]{64}(?:\s)?", debut):
+        raise ValueError("Empreinte SHA-256 absente ou invalide.")
+    attendu = debut[:64].decode("ascii").lower()
     parts, i = [], 1
     while os.path.isfile("%s.%03d" % (base, i)):
         parts.append("%s.%03d" % (base, i))
@@ -277,15 +295,19 @@ def recoller_fichier(premier, dossier=None):
     if not parts:
         raise ValueError("aucun morceau %s.001 trouvé" % os.path.basename(base))
     cible = os.path.join(dossier or os.path.dirname(os.path.abspath(base)), os.path.basename(base))
-    _avance(0, sum(os.path.getsize(p) for p in parts))
+    morceaux = [(p, os.path.getsize(p)) for p in parts]
+    _avance(0, sum(taille for _, taille in morceaux))
     h, fait = hashlib.sha256(), 0
+    cree = False
     try:
         with open(cible, "xb") as o:
-            for p in parts:
+            cree = True
+            for p, taille in morceaux:
                 with open(p, "rb") as f:
-                    fait = _copier(f, o, os.path.getsize(p), h, fait)
-    except InterruptedError:
-        os.remove(cible)
+                    fait = _copier(f, o, taille, h, fait)
+    except BaseException:
+        if cree:
+            os.remove(cible)
         raise
     return cible, h.hexdigest() == attendu
 
@@ -357,7 +379,8 @@ def formater(volume, systeme, nom, confirmation):
         if not os.path.exists("/sys/class/block/%s/partition" % volume[5:]):
             return {"ok": False, "message": "%s n'est pas une partition : un disque entier n'est jamais formaté ici." % volume}
         sanitize, _ = _basic()
-        probs = [p for p in sanitize.safety_problems(volume, _protected()) if "partition" not in p]
+        from turbo.sanitize import PARTITION_PROBLEM
+        probs = [p for p in sanitize.safety_problems(volume, _protected()) if p != PARTITION_PROBLEM]
     if probs:
         return {"ok": False, "message": "Formatage refusé.", "lignes": sorted(set(probs))}
     if (confirmation or "").strip() != phrase_formatage(volume):

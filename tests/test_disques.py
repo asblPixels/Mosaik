@@ -138,3 +138,93 @@ def test_enregistre(monkeypatch):
         code, e = plugin._ecran({"id": fid})
         assert code == 200 and {a["id"] for a in e["actions"]} >= {"lister", "cloner", "decouper", "recoller", "formater"}
     assert plugin._action({"id": "clonage", "action": "inconnue"})[1]["ok"] is False
+
+
+def test_clonage_refuse_si_destination_change(faux, monkeypatch):
+    src, dst, _ = faux
+    planifier = d._lancer
+    sanitize, _ = d._basic()
+
+    def remplacer_destination(*args):
+        next(disque for disque in sanitize.candidates() if disque["path"] == dst)["serial"] = "autre"
+        return planifier(*args)
+
+    monkeypatch.setattr(d, "_lancer", remplacer_destination)
+    assert d.cloner(src, dst, "CLONER VERS WD Blue")["ok"]
+    resultat = _attendre()
+    assert not resultat["ok"] and "a changé" in resultat["message"]
+    with open(dst, "rb") as f:
+        assert f.read() == bytes(8000)
+
+
+def test_refus_si_topologie_indisponible(monkeypatch):
+    from turbo import sanitize
+
+    monkeypatch.setattr(sanitize, "_on_windows", lambda: False)
+    monkeypatch.setattr(sanitize, "_is_root", lambda: True)
+    monkeypatch.setattr(sanitize.os.path, "exists", lambda p: not p.endswith("/partition"))
+    monkeypatch.setattr(sanitize, "_lsblk_tree", lambda p: None)
+    assert sanitize.safety_problems("/dev/sdb") == ["impossible de vérifier la topologie du périphérique"]
+
+
+def test_carte_de_clonage_liee_aux_disques(faux, monkeypatch):
+    src, dst, _ = faux
+    sanitize, _ = d._basic()
+    cartes = []
+
+    class Lecteur(FauxLecteur):
+        def __init__(self, *args, map_path=None, **kwargs):
+            cartes.append(map_path)
+            super().__init__(*args, map_path=map_path, **kwargs)
+
+    monkeypatch.setattr(d, "_basic", lambda: (sanitize, Lecteur))
+
+    def cloner():
+        assert d.cloner(src, dst, "CLONER VERS WD Blue")["ok"]
+        assert _attendre()["ok"]
+
+    cloner()
+    assert cartes[-1] is None
+    disques = {disque["path"]: disque for disque in sanitize.candidates()}
+    disques[src]["serial"] = "source"
+    disques[dst]["serial"] = "destination"
+    cloner()
+    premiere = cartes[-1]
+    assert premiere and "clonage-v2-" in premiere
+    cloner()
+    assert cartes[-1] == premiere
+    disques[dst]["serial"] = "destination-remplacee"
+    cloner()
+    assert cartes[-1] != premiere
+
+
+def test_recollage_nettoie_si_un_morceau_est_tronque(tmp_path, monkeypatch):
+    image = tmp_path / "source.img"
+    image.write_bytes(b"abcdef")
+    d.decouper_fichier(str(image), 3)
+    dossier = tmp_path / "sortie"
+    dossier.mkdir()
+    avancer = d._avance
+
+    def tronquer(fait, total=None):
+        if fait == 0:
+            (tmp_path / "source.img.002").write_bytes(b"d")
+        avancer(fait, total)
+
+    monkeypatch.setattr(d, "_avance", tronquer)
+    with pytest.raises(OSError, match="plus court"):
+        d.recoller_fichier(str(image), str(dossier))
+    assert not list(dossier.iterdir())
+    cible = dossier / image.name
+    cible.write_bytes(b"existant")
+    with pytest.raises(FileExistsError):
+        d.recoller_fichier(str(image), str(dossier))
+    assert cible.read_bytes() == b"existant"
+
+
+def test_recollage_refuse_une_empreinte_invalide(tmp_path):
+    base = tmp_path / "source.img"
+    (tmp_path / "source.img.sha256").write_text("")
+    with pytest.raises(ValueError, match="SHA-256"):
+        d.recoller_fichier(str(base))
+    assert not base.exists()

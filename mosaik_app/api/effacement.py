@@ -12,9 +12,12 @@ from .routes import route
 
 def _sanitize_protected():
     """Dossiers qui ne doivent jamais se trouver sur un disque à effacer."""
-    paths = [etat.DEFAULT_OUT, JOB.out_dir, os.path.join(etat.DEFAULT_OUT, "Tri")]
+    from mosaik_outils.stockage import _data_dir
+
+    paths = [etat.DEFAULT_OUT, JOB.out_dir, os.path.join(etat.DEFAULT_OUT, "Tri"),
+             _sanitize_certs_dir(), _data_dir()]
     if WINDOWS:                                  # certificats et journal de l'exe
-        paths += [_sanitize_certs_dir(), os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Mosaik")]
+        paths.append(os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "Mosaik"))
     if etat.TURBO:
         paths.append(etat.TURBO.cfg.get("dest"))
     return [p for p in paths if p]

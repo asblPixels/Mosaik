@@ -41,6 +41,11 @@ const EXTRA = [
 const ICONS = {disk:"disk", usb:"usb", file:"file"};
 function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
 
+function toolCard(x, {selected = false, details = ""} = {}){
+  const cls = "tool" + (x.hero ? " hero" : "") + (selected ? " sel" : "");
+  return `<button type="button" class="${cls}" data-k="${esc(x.k)}" data-tip="${esc(t(x.tip))}"><span class="ti" aria-hidden="true">${svg(x.icon)}</span><span class="tool-copy"><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${details}</span></button>`;
+}
+
 /* ═══════════ Initialisation ═══════════ */
 async function init(){
   applyTheme(theme);
@@ -126,10 +131,9 @@ function renderTools(){
     if(bad && x.k === "recup") badge = "";
     if(x.k === "health" && lastHealth) badge = lastHealth.title;
     const caps = x.caps ? `<span class="caps">${x.caps.map(c => `<i>${esc(t(c))}</i>`).join("")}</span>` : "";
-    const cls = (x.hero ? "tool hero" : "tool") + (tool === x.k ? " sel" : "");
     const b = badge ? `<span class="badge ${x.k === "health" && lastHealth ? ({bon:"ok",surveiller:"warn",critique:"bad"}[lastHealth.verdict] || "") : (bad && x.k === "image" ? "warn" : "brand")}">${esc(badge)}</span>` : "";
-    return [x.cat, `<button class="${cls}" data-k="${x.k}" data-tip="${esc(t(x.tip))}"><span class="ti">${svg(x.icon)}</span><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${caps}${b}</button>`];
-  }).concat(WEB ? [] : EXTRA.map(x => [x.cat, `<button class="tool" data-k="${x.k}" data-tip="${esc(t(x.tip))}"><span class="ti">${svg(x.icon)}</span><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span></button>`]));
+    return [x.cat, toolCard(x, {selected: tool === x.k, details: caps + b})];
+  }).concat(WEB ? [] : EXTRA.map(x => [x.cat, toolCard(x)]));
   $("tools").innerHTML = CATS.map(([c, title]) => {
     const h = tiles.filter(x => c.split(" ").includes(x[0])).map(x => x[1]).join("");
     return h ? `<h3 class="tbx">${esc(t(title))}</h3><div class="tools">${h}</div>` : "";
