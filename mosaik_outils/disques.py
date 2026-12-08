@@ -6,6 +6,7 @@ Aucun shell : les commandes reçoivent une liste d'arguments validés ; sous Win
 passent au script PowerShell par variables d'environnement du processus enfant.
 """
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -200,8 +201,10 @@ def cloner(source, destination, confirmation):
         return tuple(disque.get(champ) for champ in ("path", "serial", "model", "size"))
 
     identites = identite(src), identite(dst)
-    carte = os.path.join(stockage._data_dir(), "clonage-%s.map" % hashlib.sha256(
-        (src["path"] + ">" + dst["path"]).encode()).hexdigest()[:16])
+    carte = None
+    if all(str(disque.get("serial") or "").strip() for disque in (src, dst)):
+        empreinte = hashlib.sha256(json.dumps(identites, ensure_ascii=True).encode("ascii")).hexdigest()
+        carte = os.path.join(stockage._data_dir(), "clonage-v2-%s.map" % empreinte)
 
     def travail():
         source_actuelle, destination_actuelle, problemes = verifier_clonage(source, destination)
@@ -209,7 +212,8 @@ def cloner(source, destination, confirmation):
             return False, "Clonage refusé : " + " ; ".join(problemes)
         if (identite(source_actuelle), identite(destination_actuelle)) != identites:
             return False, "Clonage annulé : la source ou la destination a changé."
-        os.makedirs(os.path.dirname(carte), exist_ok=True)
+        if carte is not None:
+            os.makedirs(os.path.dirname(carte), exist_ok=True)
         liberer = _verrouiller(dst["path"])
         try:
             rd = _vers_disque(rescue)(src["path"], out_image=dst["path"], map_path=carte, retries=2, stop=_arret)
@@ -218,6 +222,8 @@ def cloner(source, destination, confirmation):
         finally:
             liberer()
         if st.get("interrompu"):
+            if carte is None:
+                return False, "Clonage interrompu : la prochaine copie repartira du début (identité des disques incomplète)."
             return False, "Clonage interrompu : relancez-le pour reprendre."
         if st.get("hs"):
             return True, "Clonage terminé : %d octet(s) illisible(s) laissés tels quels." % st["hs"]

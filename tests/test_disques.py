@@ -165,3 +165,34 @@ def test_refus_si_topologie_indisponible(monkeypatch):
     monkeypatch.setattr(sanitize.os.path, "exists", lambda p: not p.endswith("/partition"))
     monkeypatch.setattr(sanitize, "_lsblk_tree", lambda p: None)
     assert sanitize.safety_problems("/dev/sdb") == ["impossible de vérifier la topologie du périphérique"]
+
+
+def test_carte_de_clonage_liee_aux_disques(faux, monkeypatch):
+    src, dst, _ = faux
+    sanitize, _ = d._basic()
+    cartes = []
+
+    class Lecteur(FauxLecteur):
+        def __init__(self, *args, map_path=None, **kwargs):
+            cartes.append(map_path)
+            super().__init__(*args, map_path=map_path, **kwargs)
+
+    monkeypatch.setattr(d, "_basic", lambda: (sanitize, Lecteur))
+
+    def cloner():
+        assert d.cloner(src, dst, "CLONER VERS WD Blue")["ok"]
+        assert _attendre()["ok"]
+
+    cloner()
+    assert cartes[-1] is None
+    disques = {disque["path"]: disque for disque in sanitize.candidates()}
+    disques[src]["serial"] = "source"
+    disques[dst]["serial"] = "destination"
+    cloner()
+    premiere = cartes[-1]
+    assert premiere and "clonage-v2-" in premiere
+    cloner()
+    assert cartes[-1] == premiere
+    disques[dst]["serial"] = "destination-remplacee"
+    cloner()
+    assert cartes[-1] != premiere
