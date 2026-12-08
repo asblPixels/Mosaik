@@ -9,13 +9,14 @@ async function ndSonde(){
   try{
     const r = await api("/api/devices/empreinte");
     if(!r.empreinte || r.empreinte === ND.emp) return;
-    const premier = ND.emp === null; ND.emp = r.empreinte;
-    const list = await api("/api/devices"), disques = list.filter(d => d.type === "disk");
+    const premier = ND.emp === null;
+    const list = await inventaireDisques(), disques = list.filter(d => d.type === "disk");
+    ND.emp = r.empreinte;
     const avant = ND.base; ND.base = new Set(disques.map(d => d.path));
     if(premier || !avant) return;                                 // premier passage : état de référence
     devices = list;
-    if(step === 1 && !$("s1").hidden) loadDevices();
-    if(!$("p-expert").hidden) hubDevices();
+    if(step === 1 && !$("s1").hidden) loadDevices(list);
+    if(!$("p-expert").hidden) hubDevices(list);
     if(ND.cur && !ND.base.has(ND.cur.path)) ndCacher();           // support retiré
     const neufs = disques.filter(d => !avant.has(d.path));
     if(neufs.length) ndMontrer(neufs[neufs.length - 1], list);

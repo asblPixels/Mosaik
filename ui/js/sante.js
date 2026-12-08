@@ -1,9 +1,19 @@
 /* Mosaïk — Outil Santé du disque (SMART). */
 /* ═══════════ Santé ═══════════ */
 $("hRead").onclick = async () => {
+  const cible = source, bouton = $("hRead");
+  if(bouton.disabled || !cible) return;
+  bouton.disabled = true;
+  feedbackStart("health");
   $("hOut").innerHTML = '<div class="empty">' + esc(t("js.health.reading")) + '</div>';
-  try{ lastHealth = await api("/api/health?dev=" + encodeURIComponent(source)); renderHealth(lastHealth); renderTools(); }
-  catch(e){ $("hOut").innerHTML = '<div class="alert show">' + esc(errMsg(e)) + "</div>"; }
+  try{
+    const resultat = await api("/api/health?dev=" + encodeURIComponent(cible));
+    if(cible !== source || tool !== "health") return;
+    lastHealth = resultat; renderHealth(lastHealth); renderTools();
+    if(resultat.available) feedbackDone("health");
+  }catch(e){
+    if(cible === source && tool === "health") $("hOut").innerHTML = '<div class="alert show">' + esc(errMsg(e)) + "</div>";
+  }finally{ bouton.disabled = false; }
 };
 function renderHealth(h){
   const lvl = {ok:"ok", warn:"warn", bad:"bad", info:"info"};

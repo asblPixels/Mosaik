@@ -7,7 +7,10 @@ function mapColors(){ COLORS = {}; for(let i = 0; i < 10; i++) COLORS[String(i)]
 const COLS = 60, ROWS = 40;
 const LEG = [["0","js.leg.0"],["1","js.leg.1"],["2","js.leg.2"],["4","js.leg.4"],["5","js.leg.5"],["6","js.leg.6"],["7","js.leg.7"],["8","js.leg.8"],["9","js.leg.9"],["3","js.leg.3"]];
 function legend(){ $("legend").innerHTML = LEG.map(([k, l]) => `<span><i style="background:${COLORS[k]}"></i>${esc(t(l))}</span>`).join(""); }
-function startRun(){
+let suiviSonore = false, lectureStatut = false;
+function startRun(kind){
+  suiviSonore = !!kind;
+  if(kind) feedbackStart(kind);
   files = []; filter = "Tous"; lastMap = ""; $("gallery").innerHTML = '<div class="empty">' + esc(t("js.run.empty")) + '</div>';
   $("resultBox").innerHTML = ""; exMaj(); show("navRun", true); go("run"); startPolling();
 }
@@ -27,7 +30,11 @@ function drawMap(m){
 const KIND = {recup:"js.kind.recup", image:"js.kind.image", partitions:"js.kind.partitions"};
 const STEP = {lecture:"js.step.lecture", empreinte:"js.step.empreinte", compression:"js.step.compression", "vérification":"js.step.verif"};
 async function poll(){
-  let s; try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
+  if(lectureStatut) return;
+  lectureStatut = true;
+  let s;
+  try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
+  finally{ lectureStatut = false; }
   cur = s;
   const pct = s.size ? 100 * s.pos / s.size : 0;
   const names = {attente:t("js.phase.attente"), chargement:t("js.phase.chargement"), clonage:t("js.phase.clonage"), noms:t("js.phase.noms"), analyse:t("js.phase.analyse"), termine:t("js.phase.termine"), arrete:t("js.phase.arrete"), erreur:t("js.phase.erreur")};
@@ -57,6 +64,8 @@ async function poll(){
   if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
     clearInterval(timer); timer = null; show("stop", false); show("again", true); show("toReport", !WEB); show("navLive", false);
     renderResult(s);
+    if(suiviSonore && s.phase === "termine") feedbackDone(s.kind);
+    suiviSonore = false;
   }
 }
 function renderResult(s){

@@ -61,6 +61,7 @@
     <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
     <select id="langSel" class="lang" aria-label="Langue" data-i18n-aria="nav.lang.aria" data-tip="Langue de l'interface : français, anglais ou néerlandais. Votre choix est mémorisé." data-i18n-tip="nav.lang.tip">
       <option value="fr">Français</option><option value="en">English</option><option value="nl">Nederlands</option></select>
+    <div class="row2"><button type="button" id="feedbackSound" data-tip="Activer ou couper les bips et la voix. Votre choix est mémorisé." data-i18n-tip="nav.feedback_sound.tip" aria-pressed="true" data-i18n="nav.feedback_sound">Sons et annonces</button></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé." data-i18n-tip="nav.themeBtn.tip"><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl" data-i18n="nav.themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés." data-i18n-tip="nav.quit.tip"><svg class="ic"><use href="#i-x"/></svg><span data-i18n="nav.quit">Quitter</span></button>
@@ -519,6 +520,17 @@
 <!-- ═══════════ À PROPOS ═══════════ -->
 <section id="p-about" hidden class="about">
   <div class="head"><h1 data-i18n="about.propos_mosaik">À propos de Mosaïk</h1><p data-i18n="about.logiciel_libre_gratuit_recuperation">Logiciel libre et gratuit de récupération de données, sous licence MIT.</p></div>
+  <div class="panel about-guide">
+    <h2 data-i18n="about.guide_title">Se repérer dans Mosaïk</h2>
+    <p data-i18n="about.guide_home">Accueil. Choisissez une situation ou un outil, sélectionnez le disque ou l’image, puis lancez l’analyse vers un autre support.</p>
+    <p data-i18n="about.guide_expert">Mode avancé. Réglez la méthode, les formats recherchés et les options de lecture. Les outils restent accessibles sur la même page.</p>
+    <p data-i18n="about.guide_results">Tâche en cours. Suivez la progression et ouvrez quelques fichiers récupérés pour vérifier leur contenu.</p>
+    <p data-i18n="about.guide_writes">La récupération lit la source. Le clonage écrit sur le disque cible. Le formatage et l’effacement modifient le support choisi et demandent confirmation.</p>
+    <div class="about-actions">
+      <button class="btn" type="button" id="aboutHome" data-tip="Revenir au choix de la situation ou de l’outil." data-i18n-tip="about.guide_home_button.tip" data-i18n="about.guide_home_button">Aller à l’accueil</button>
+      <a class="btn" id="aboutGuide" data-tip="Ouvrir le tutoriel dans le navigateur." data-i18n-tip="about.guide_open.tip" href="https://github.com/asblPixels/Mosaik/blob/main/README.fr.md#tutoriel-de-récupération" target="_blank" rel="noopener noreferrer" data-i18n="about.guide_open">Ouvrir le guide de récupération</a>
+    </div>
+  </div>
   <div class="panel">
     <p data-i18n-html="about.mosaik_retrouve_les_photos">Mosaïk retrouve les photos, documents, musiques et vidéos effacés ou perdus sur un disque dur, un SSD, une clé USB ou une carte mémoire, <b>même lorsqu'ils sont fragmentés</b>. Il réunit dans un seul outil ce que l'on fait d'habitude avec plusieurs logiciels : recherche par signature, fichiers supprimés avec leur nom, analyse et réparation des partitions, image disque des supports abîmés, santé SMART, effacement sécurisé et rapport client.</p>
     <table class="t credits" style="margin-top:14px">
@@ -526,7 +538,7 @@
       <tr><td data-i18n="about.developpement_maintenance">Développement et maintenance</td><td><b>Mehdy Sghaiar</b> — Pixel's ASBL (asblPixels)</td></tr>
       <tr><td data-i18n="about.participation_projet">Concept des fichiers fragmentés</td><td><b>M. Stéphane Quain</b></td></tr>
       <tr><td data-i18n="about.beta_test">Bêta-test</td><td><b>M. Stéphane Quain</b></td></tr>
-      <tr><td data-i18n="about.prix">Prix</td><td class="gratuit" data-i18n="about.gratuit">Gratuit, sans licence, sur autant de PC que vous voulez.</td></tr>
+      <tr><td data-i18n="about.prix">Prix</td><td class="gratuit" data-i18n="about.gratuit">Gratuit, sans abonnement, sur autant de PC que vous voulez.</td></tr>
       <tr><td data-i18n="about.licence">Licence</td><td data-i18n="about.mit_libre_utilisation_modification">MIT — libre d'utilisation, de modification et de diffusion</td></tr>
     </table>
   </div>
@@ -539,7 +551,7 @@
     <ul class="muted">
       <li data-i18n="about.utilisez_plus_disque_concerne">N'utilisez plus le disque concerné : chaque écriture peut écraser vos fichiers.</li>
       <li data-i18n-html="about.recuperez_toujours_vers_autre">Récupérez toujours vers un <b>autre disque</b> (Mosaïk le refuse de toute façon).</li>
-      <li data-i18n-html="about.disque_qui_claque_ralentit">Disque qui claque, ralentit ou affiche des erreurs : commencez par l'<b>image disque</b>.</li>
+      <li data-i18n-html="about.disque_qui_claque_ralentit">Disque détecté mais instable : privilégiez une <b>image disque</b>. Des claquements répétés ou des déconnexions peuvent justifier un arrêt et un diagnostic spécialisé.</li>
       <li data-i18n="about.ssd_commande_trim_efface">SSD : la commande TRIM efface souvent définitivement les fichiers supprimés ; agissez vite.</li>
     </ul>
   </div>
@@ -567,6 +579,7 @@
 <div id="tipbox" role="tooltip"></div>
 
 <script src="ui/js/base.js?v=__VERSION__"></script>
+<script src="ui/js/feedback.js?v=__VERSION__"></script>
 <script src="ui/js/accueil.js?v=__VERSION__"></script>
 <script src="ui/js/guidage.js?v=__VERSION__"></script>
 <script src="ui/js/partitions.js?v=__VERSION__"></script>

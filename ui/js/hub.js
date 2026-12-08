@@ -8,8 +8,8 @@ function hubInit(){
   hubTypes(); hubDevices(); hubToolsList();
 }
 
-async function hubDevices(){
-  let list; try{ list = await api("/api/devices"); }catch(e){ list = []; }
+async function hubDevices(liste){
+  let list; try{ list = liste || await inventaireDisques(); }catch(e){ return; }
   devices = list;
   const cur = $("hDev").value;
   $("hDev").innerHTML = '<option value="">' + t("js.hub.pick") + '</option>' + list.map(d => {
@@ -63,7 +63,7 @@ $("hDev").onchange = () => {
   $("hImg").value = ""; hubSource(v, d.model || d.label || d.name || v, true);
 };
 $("hImg").onchange = () => { const v = $("hImg").value.trim(); if(!v){ if(!sourceIsDevice) hubSource("", "", false); return; } $("hDev").value = ""; hubSource(v, v.split(/[\\/]/).pop(), false); };
-$("hRefresh").onclick = hubDevices;
+$("hRefresh").onclick = () => hubDevices();
 
 $("hGo").onclick = async () => {
   if(!source) return alertBox("hErr", t("js.hub.err.pick"));
@@ -78,7 +78,7 @@ $("hGo").onclick = async () => {
       tsk: $("hNames").checked, carve: $("hCarve").checked, dedup: $("hDedup").checked, include_live: $("hLive").checked,
       retries: +$("hRetries").value || 2, chunk: +$("hChunk").value, scrape: +$("hScrape").value, reverse: $("hReverse").checked,
       zone_debut: zone.debut, zone_taille: zone.taille});
-    startRun();
+    startRun("recup");
   }catch(e){ alertBox("hErr", errMsg(e, "js.err.unknown")); }
 };
 

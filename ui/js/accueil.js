@@ -43,7 +43,7 @@ function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
 
 function toolCard(x, {selected = false, details = ""} = {}){
   const cls = "tool" + (x.hero ? " hero" : "") + (selected ? " sel" : "");
-  return `<button type="button" class="${cls}" data-k="${esc(x.k)}" data-tip="${esc(t(x.tip))}"><span class="ti" aria-hidden="true">${svg(x.icon)}</span><span class="tool-copy"><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${details}</span></button>`;
+  return `<button type="button" class="${cls}" data-k="${esc(x.k)}" data-cat="${esc(x.cat)}"${x.run ? "" : ` aria-pressed="${selected}"`} data-tip="${esc(t(x.tip))}"><span class="ti" aria-hidden="true">${svg(x.icon)}</span><span class="tool-copy"><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${details}</span></button>`;
 }
 
 /* ═══════════ Initialisation ═══════════ */
@@ -73,10 +73,18 @@ async function init(){
 }
 
 /* ═══════════ Étape 1 : disque ═══════════ */
-async function loadDevices(){
+let inventaireEnCours;
+function inventaireDisques(){
+  if(!inventaireEnCours){
+    inventaireEnCours = api("/api/devices").finally(() => { inventaireEnCours = null; });
+  }
+  return inventaireEnCours;
+}
+
+async function loadDevices(liste){
   if(WEB) return;
   $("devs").innerHTML = '<div class="empty">' + t("js.devs.search") + '</div>';
-  try{ devices = await api("/api/devices"); }catch(e){ devices = []; }
+  try{ devices = liste || await inventaireDisques(); }catch(e){ devices = []; }
   if(!devices.length){ $("devs").innerHTML = '<div class="empty">' + t("js.devs.none") + (info.root ? "" : " " + t("js.devs.noadmin")) + '</div>'; return; }
   $("devs").innerHTML = devices.map(d => {
     const isPart = d.type !== "disk";
@@ -94,7 +102,7 @@ $("devs").onclick = e => {
   document.querySelectorAll("#devs .dev").forEach(x => x.classList.toggle("sel", x === el));
   $("imgPath").value = ""; setSource(el.dataset.p, el.dataset.l, true);
 };
-$("refresh").onclick = loadDevices;
+$("refresh").onclick = () => loadDevices();
 $("imgPath").onchange = $("imgPath").onkeydown = e => {
   if(e.type === "keydown" && e.key !== "Enter") return;
   const v = $("imgPath").value.trim(); if(!v) return;
@@ -105,7 +113,7 @@ function setSource(p, label, isDev){
   source = p; sourceLabel = label; sourceIsDevice = isDev;
   $("st1s").textContent = label + (isDev ? "" : " " + t("js.src.image"));
   $("st2").disabled = false; $("st1").classList.add("done");
-  if(tool) $("st3").disabled = false;
+  $("st3").disabled = !tool || !source;
   miniHealth();
   renderTools();
   if(tool && TOOLS.some(x => x.k === tool)){ prepareTool(); setStep(3); } else setStep(2);
@@ -162,7 +170,7 @@ function prepareTool(){
   const rec = ["recup","undelete","deep"].includes(tool);
   show(rec ? "o-recup" : "o-" + tool, true);
   const T = TOOLTXT[tool];
-  $("st2s").textContent = t(T[0]); $("st3").disabled = false;
+  $("st2s").textContent = t(T[0]); $("st3").disabled = !source;
   $("goLbl").textContent = t(T[2]);
   show("go", tool !== "parts" && tool !== "health");
   if(rec){
@@ -237,6 +245,6 @@ $("go").onclick = async () => {
     } else if(tool === "parts" && G){
       await api("/api/partitions/scan", {source, deep:false});   // situation « partition disparue » : recherche rapide
     } else return;
-    startRun();
+    startRun(tool === "parts" ? "partitions" : tool === "image" ? "image" : "recup");
   }catch(e){ alertBox("err", errMsg(e, "js.err.unknown")); }
 };
