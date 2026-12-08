@@ -24,7 +24,7 @@ const SCEN = [
 const scen = k => SCEN.find(s => s.k === k);
 
 function guideCartes(){
-  $("gCartes").innerHTML = SCEN.map((s, i) => `<button class="scard" data-k="${s.k}" style="--i:${i}" data-tip="${esc(t(s.tip))}">
+  $("gCartes").innerHTML = SCEN.map((s, i) => `<button class="scard" data-k="${s.k}" data-cat="${s.tool === "parts" ? "reparer" : "sauver"}" style="--i:${i}" data-tip="${esc(t(s.tip))}">
     <span class="scard-ic">${svg(s.icon)}</span><b>${esc(t(s.name))}</b><span class="d">${esc(t(s.desc))}</span><span class="scard-go" aria-hidden="true">→</span></button>`).join("");
 }
 $("gCartes").onclick = e => { const b = e.target.closest(".scard"); if(b) guideChoisir(b.dataset.k); };

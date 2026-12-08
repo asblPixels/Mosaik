@@ -4,33 +4,27 @@
 
 <img src="assets/mosaik-256.png" width="160" alt="Logo Mosaïk">
 
-# Mosaïk 10 — récupération de données et effacement sécurisé gratuits pour Windows
+# Mosaïk — récupération de données et effacement sécurisé gratuits pour Windows
 
 **Retrouver, récupérer et effacer pour de bon. Gratuit, libre, sans abonnement.**
 
 Windows 10/11 · [🇬🇧 English](README.md)
 
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-10.0.3-26EFC5.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/github/v/release/asblPixels/Mosaik)](CHANGELOG.md)
 [![CI](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml/badge.svg)](https://github.com/asblPixels/Mosaik/actions/workflows/ci.yml)
 
 ### [⬇ Installer Mosaïk pour Windows](https://github.com/asblPixels/Mosaik/releases/latest/download/Mosaik-Setup.exe)
-
-<img src="docs/v7-analyse.png" width="900" alt="Mosaïk : carte du disque et fichiers retrouvés">
 
 </div>
 
 ## En une phrase
 
-Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque, une clé USB ou une carte mémoire, **même quand les fichiers sont fragmentés**, et efface définitivement un disque avec certificat. Le disque analysé n'est **jamais écrit**.
+Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque, une clé USB ou une carte mémoire, **même quand les fichiers sont fragmentés**, et efface définitivement un disque avec certificat. La récupération lit la source. Le clonage, le formatage et l’effacement écrivent sur leur cible.
 
 ## Une seule fenêtre, tous les outils
 
-<img src="docs/v7-accueil.png" width="900" alt="Accueil : tous les outils, parcours en 3 étapes">
-
 **Accueil en 3 étapes** : choisir l'outil (tous visibles, rangés par usage), choisir le disque, lancer. La page « Tâche en cours » montre la carte du disque, le journal et les fichiers retrouvés, avec aperçu des photos, audio, vidéo et PDF.
-
-<img src="docs/v7-reglages.png" width="900" alt="Mode avancé : tous les réglages sur une page">
 
 **Mode avancé** (menu de gauche) : tous les réglages sur une seule page, en groupes repliables (méthode, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). La santé S.M.A.R.T. et la lecture seule restent en haut.
 
@@ -41,12 +35,12 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 | **Fichiers supprimés** | Moteur intégré : NTFS, FAT12/16/32, exFAT, ext2/3/4, XFS, Btrfs, F2FS, JFS, HFS, HFS+, MFS, APFS, UDF, ISO 9660, iPod, sans outil externe. Plus de 30 systèmes reconnus (ReFS, ZFS, LVM, LUKS…). |
 | **Téléphones et tablettes** | Copie en lecture seule des fichiers visibles d'un Android ou d'un iPhone/iPad (pas la mémoire brute ni les fichiers supprimés). |
 | **Disque formaté ou partition perdue** | Recherche par signature de **420 formats de fichiers** (liste complète plus bas). **Réassemble** les PNG, JPEG, Office/ZIP et GZIP fragmentés et vérifie le résultat (CRC). Retrouve aussi la **MFT NTFS** sans secteur de démarrage. |
-| **Disque qui clique ou ralentit** | « Image d'abord » : copie des zones saines, puis des zones abîmées, reprise exacte après coupure, `.img` ou `.img.gz`, empreintes SHA-256/MD5, carte des secteurs (format ddrescue). Réglages : lecture inversée, relectures, taille des blocs, temps maximal. |
+| **Disque détecté mais instable** | Support détecté mais instable : « Image d’abord » copie les zones saines, puis des zones abîmées, reprise avec l’image et sa carte correspondante, `.img` ou `.img.gz`, empreintes SHA-256/MD5, carte des secteurs (format ddrescue). Réglages : lecture inversée, relectures, taille des blocs, temps maximal. |
 | **Partitions** | Analyse MBR/GPT, recherche des partitions perdues, réparation toujours sur copie, jamais sur le disque. |
 | **Santé** | S.M.A.R.T. expliqué en mots simples, avec un verdict et un conseil. |
-| **RAID et NAS** | Reconstruction virtuelle RAID 0, 1, 5, JBOD (Synology, QNAP, mdadm), même avec un membre manquant. |
-| **Disques chiffrés** | Déverrouillage BitLocker, LUKS, VeraCrypt avec la clé connue, en lecture seule. |
-| **Clonage, découpage, formatage** | Copie disque à disque, découpage et recollage d'image vérifiés (SHA-256), formatage, tous avec phrase de confirmation. |
+| **RAID et NAS** | Reconstruction virtuelle RAID 0, 1, 5, 6, 10, JBOD (Synology, QNAP, mdadm), avec des membres manquants si le niveau de RAID et la redondance le permettent. |
+| **Disques chiffrés** | Déverrouillage BitLocker, LUKS, VeraCrypt avec la clé connue, puis récupération en lecture seule. |
+| **Clonage, découpage, formatage** | Copie disque à disque, découpage et recollage d'image vérifiés (SHA-256), formatage. Le clonage et le formatage demandent confirmation. |
 | **Effacement certifié** | NVMe Sanitize ou écrasement complet (NIST SP 800-88), vérification par échantillons, **certificat PDF au nom et au logo de l'atelier**. Disque système refusé. |
 | **Organiser et chercher** | Tri par type réel, doublons écartés, index de recherche, sources réseau (SMB, NFS, SFTP). |
 | **Suivi et rapports** | CPU, RAM, températures avec pause automatique ; analyse hexadécimale ; rapport client à imprimer ou enregistrer en PDF ; rapport CSV avec empreintes. |
@@ -94,30 +88,26 @@ Liste complète, sans raccourci : chaque extension ci-dessous est reconnue par s
 
 - **Windows 10/11** : télécharger `Mosaik-Setup.exe`, l'ouvrir, suivre l'installation (Program Files, raccourcis, désinstalleur). Rien d'autre à installer.
 
-Python 3.8+ suffit, aucune bibliothèque externe. Droits administrateur pour lire un disque (aucun pour une image).
+L’installeur Windows inclut l’environnement d’exécution. Depuis les sources, utilisez Python 3.12, la version testée par la construction. L’accès brut au disque peut demander des droits élevés. Une image nécessite les droits de lecture du fichier.
 
-## Utiliser
+## Tutoriel de récupération
 
-1. Choisir le disque (le disque **entier** si la partition a été supprimée ou formatée), ou coller le chemin d'une image.
-2. Régler si besoin : méthode, types de fichiers, erreurs matérielles.
-3. **Lancer l'analyse**, suivre la carte, ouvrir les fichiers retrouvés.
+1. **Préservez la source.** Cessez de l’utiliser. Si le système vous propose de l’initialiser, de la réparer ou de la formater, annulez. Préparez un autre support physique pour la sortie.
+2. **Ouvrez Accueil.** Choisissez la carte qui décrit votre problème ou un outil du catalogue. Pour une suppression récente sur un disque stable, commencez par **Fichiers supprimés**. Pour une partition perdue ou formatée, recherchez d’abord les partitions et utilisez la **Recherche profonde** si nécessaire. Sur un support détecté mais instable, envisagez une **Image disque** avant l’analyse.
+3. **Choisissez la source.** Identifiez le disque avec son modèle et sa capacité, ou collez le chemin de l’image. Pour une partition disparue, choisissez le disque entier ou son image. Les réglages de méthode, formats et lecture se trouvent dans **Mode avancé**.
+4. **Réglez la destination et lancez.** Vérifiez le dossier de sortie sur un autre disque, puis lancez l’analyse. Suivez la progression dans **Tâche en cours**.
+5. **Contrôlez les fichiers.** Ouvrez des exemples dans leurs applications d’origine. Consultez le statut et les rapports de sortie, notamment `rapport.csv` et `LISEZMOI.txt` lorsqu’ils sont présents. Gardez le disque source et l’image jusqu’à validation de la récupération.
 
-Les fichiers sont écrits dans `~/Mosaik-recuperation/mosaik-AAAAMMJJ-HHMMSS/`, triés par type, avec `rapport.csv` et `LISEZMOI.txt`. Statuts : **complet**, **reconstruit** (fragments validés), **partiel**, **intact** (lu via le système de fichiers), **probable**, **écrasé ?**.
+Pour le choix de méthode, l’imagerie, les statuts, le RAID, les téléphones et le dépannage, consultez le [mini-wiki de récupération](docs/RECUPERATION.md).
 
-Ligne de commande : `sudo mosaik --cli /dev/sdb --sortie /media/externe/recup` (options : `--cloner`, `--profond`, `--types`, `--sans-tsk`…). Outils : `mosaik turbo image | partitions | sante | effacer | run | search`.
+En ligne de commande sous Linux, une récupération vers un disque externe peut s’effectuer avec `sudo mosaik --cli /dev/sdb --sortie /media/externe/recup`. Confirmez d’abord que `/dev/sdb` désigne la source et que la destination se trouve sur un autre support.
 
-## Sécurité
+## Sécurité et limites
 
-- Disque source ouvert en **lecture seule** ; Mosaïk refuse d'enregistrer sur le disque analysé.
-- Interface accessible **uniquement depuis l'ordinateur** (127.0.0.1, jeton aléatoire).
-- Écriture (effacement, clonage, formatage) : disque entier uniquement, système refusé, phrase à recopier.
-- Téléchargements d'outils limités à des adresses HTTPS autorisées, avec empreinte vérifiée.
-
-## Conseils
-
-- Dès la perte, **cessez d'utiliser le disque** et récupérez toujours **vers un autre disque**.
-- Disque qui clique : faites l'image d'abord. SSD : le TRIM efface souvent pour de bon, agissez vite.
-- Disque qui ne tourne pas ou n'est pas détecté : panne matérielle, aucun logiciel ne peut aider.
+- La récupération ouvre la source en lecture seule. La destination des résultats doit être sur un autre disque.
+- L’interface native écoute sur `127.0.0.1` et les opérations sont protégées par un jeton de session.
+- Le clonage écrit sur la destination. Le formatage et l’effacement demandent une confirmation. Vérifiez le support cible avant de valider.
+- Le résultat dépend de l’état du support, du chiffrement, de TRIM et de l’écrasement des données. Si le disque claque à répétition, se déconnecte ou contient des données irremplaçables, privilégiez l’arrêt et un diagnostic spécialisé.
 
 ## Contribuer
 

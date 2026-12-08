@@ -1,26 +1,32 @@
 /* Mosaïk — outils avancés (RAID, clonage, déverrouillage, destruction certifiée…) et mini-moniteur
    CPU / RAM / température. Tout est gratuit depuis la 6.0 : plus de licence ni de version Pro. */
-let proTimer = 0;
+let proLecture = false, proContenu = "";
 
 function proInit(){
   if(WEB) return;
   const close = () => { $("proModal").classList.remove("show"); $("destBox").innerHTML = ""; clearInterval(dest.timer); };  // efface aussi une clé saisie
   $("proClose").addEventListener("click", close);
   document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
-  proWatch(); proTimer = setInterval(proWatch, 2000);
+  proWatch(); setInterval(proWatch, 2000);
 }
 
 // Un outil s'ouvre dans la fenêtre « Outil ».
 function proPane(){ $("proModal").classList.add("show"); $("proClose").focus(); }
 
 async function proWatch(){
+  if(document.hidden || proLecture) return;
+  proLecture = true;
   let s;
   try{ s = await api("/api/pro/surveillance"); }catch(e){ show("proMon", false); return; }
+  finally{ proLecture = false; }
   const n = v => v == null ? "–" : Math.round(v), m = $("proMon"), niv = s.niveau || "ok";
   const vit = t(s.en_pause ? "js.mon.pause" : niv === "critique" ? "js.mon.crit" : niv === "avertissement" ? "js.mon.warn" : "js.mon.full");
   m.className = "kpi promon " + niv;
-  m.innerHTML = `<i class="dot"></i><b class="t-${niv}">${esc(vit)}</b> · CPU <b>${n(s.cpu)} %</b> · RAM <b>${n(s.ram)} %</b>`
-    + ` · ${esc(t("js.mon.cpu"))} <b class="t-${s.niv_cpu || "ok"}">${n(s.temp_cpu)} °C</b> · ${esc(t("js.mon.disk"))} <b class="t-${s.niv_disque || "ok"}">${n(s.temp_disque)} °C</b>`;
+  const contenu = `<span><i class="dot"></i><b class="t-${niv}">${esc(vit)}</b></span>`
+    + `<span>CPU <b>${n(s.cpu)} %</b></span><span>RAM <b>${n(s.ram)} %</b></span>`
+    + `<span>${esc(t("js.mon.cpu"))} <b class="t-${s.niv_cpu || "ok"}">${n(s.temp_cpu)} °C</b></span>`
+    + `<span>${esc(t("js.mon.disk"))} <b class="t-${s.niv_disque || "ok"}">${n(s.temp_disque)} °C</b></span>`;
+  if(proContenu !== contenu){ m.innerHTML = contenu; proContenu = contenu; }
   m.setAttribute("data-tip", (s.message || "") + " " + t("js.mon.legend"));
   show(m, true);
 }

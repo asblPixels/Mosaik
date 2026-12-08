@@ -10,7 +10,7 @@ $("pAnalyze").onclick = async () => {
 };
 $("pScan").onclick = async () => {
   alertBox("pErr", "");
-  try{ await api("/api/partitions/scan", {source, deep:pDeep}); startRun(); }catch(e){ alertBox("pErr", errMsg(e)); }
+  try{ await api("/api/partitions/scan", {source, deep:pDeep}); startRun("partitions"); }catch(e){ alertBox("pErr", errMsg(e)); }
 };
 function partsHTML(a, cands){
   const rows = a.partitions.map(p => `<tr><td>${esc(p.index)}</td><td>${esc(p.type)}${p.name ? " · " + esc(p.name) : ""}</td><td>${esc(p.fs || "—")} ${esc(p.label || "")}${p.fs_message ? `<div class="small muted">${esc(p.fs_message)}</div>` : ""}</td><td class="n">${human(p.start)}</td><td class="n">${human(p.size)}</td></tr>`).join("");

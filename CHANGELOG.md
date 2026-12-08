@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.5.0] - 2026-12-08
+
+- Interface aérée inspirée de GNOME, cartes et pictogrammes aux couleurs des familles d’outils, sélection visible et thèmes clair et sombre.
+- Ouverture plus courte, une seule requête d’inventaire au démarrage et surveillance sans appels concurrents.
+- Bips et annonces vocales de progression et de réussite, avec un réglage mémorisé pour les désactiver.
+- Tutoriels de récupération dans les README, mini-wiki et aide intégrée à la page « À propos ».
+
 ## [12.0.1] - 2026-12-08
 
 - Traductions embarquées dans la page native et familles d’outils clarifiées.

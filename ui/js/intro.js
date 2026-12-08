@@ -1,6 +1,6 @@
 /* Mosaïk — animation d'ouverture : des secteurs épars, d'abord abîmés, viennent se ranger en mosaïque.
    Du 1er décembre au 6 janvier, la mosaïque forme un sapin sous la neige.
-   Une fois par session, ~4,5 s, un clic ou une touche la passe ; rien si « réduire les animations ». */
+   Une fois par session, ~1 s, un clic ou une touche la passe ; rien si « réduire les animations ». */
 (function(){
   let vu = false;
   try{ vu = sessionStorage.getItem("mosaik-intro") === "1"; sessionStorage.setItem("mosaik-intro", "1"); }catch(e){}
@@ -10,7 +10,7 @@
   const NOEL = h === "#noel" || (h !== "#classique" && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)));
 
   document.body.insertAdjacentHTML("beforeend", '<canvas id="mosaikIntro" aria-hidden="true" style="position:fixed;inset:0;'
-    + 'width:100vw;height:100vh;z-index:9999;cursor:pointer;transition:opacity .6s ease"></canvas>');
+    + 'width:100vw;height:100vh;z-index:9999;cursor:pointer;transition:opacity .16s ease"></canvas>');
   const cv = document.getElementById("mosaikIntro"), ctx = cv.getContext("2d");
   if(!ctx) return cv.remove();
 
@@ -68,7 +68,7 @@
   function image(now){
     if(fini) return;
     if(!t0) t0 = now;
-    const t = now - t0, cy0 = Y0 + ROWS * (T + G) / 2;
+    const t = (now - t0) * 5, cy0 = Y0 + ROWS * (T + G) / 2;
     const fond = ctx.createRadialGradient(W / 2, cy0, 0, W / 2, cy0, Math.max(W, H) * 0.75);
     fond.addColorStop(0, NOEL ? "#0F2A3A" : "#0E2A24"); fond.addColorStop(1, NOEL ? "#03070D" : "#05090A");
     ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
@@ -102,14 +102,6 @@
         ctx.restore();
       }
     }
-    // Ce que fait Mosaïk, en direct : secteurs vérifiés puis fichiers retrouvés
-    const prog = Math.min(1, t / (TITRE + 300)), n = Math.round(ease(prog) * 1284);
-    ctx.globalAlpha = 0.6 * Math.min(1, t / 400) * (t > FONDU - 300 ? Math.max(0, (FONDU - t) / 300) : 1);
-    ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillStyle = "#9FB3C8";
-    ctx.font = "500 " + Math.max(11, Math.round(T * 0.6)) + "px " + FONT;
-    ctx.fillText(prog < 1 ? "Remise en ordre des secteurs… " + Math.round(prog * 100) + " %" : n.toLocaleString("fr-BE") + " fichiers retrouvés",
-                 W / 2, H - Math.max(24, T * 1.6));
-    ctx.globalAlpha = 1;
     const txt = Math.min(1, Math.max(0, (t - TITRE) / 600));          // nom et sous-titre, centrés sous la mosaïque
     if(txt > 0){
       ctx.globalAlpha = txt; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -130,7 +122,7 @@
   }
   function fin(){
     if(fini) return; fini = true;
-    cv.style.opacity = "0"; setTimeout(() => cv.remove(), 620);
+    cv.style.opacity = "0"; cv.style.pointerEvents = "none"; setTimeout(() => cv.remove(), 180);
     removeEventListener("keydown", fin); removeEventListener("resize", taille);
   }
   // Petit générique de fêtes : clochettes synthétisées (aucun fichier son), volume discret

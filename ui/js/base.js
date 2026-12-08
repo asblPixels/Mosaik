@@ -106,5 +106,7 @@ function go(p){
   const nb = document.querySelector(`#nav button[data-p="${p}"]`); if(nb) $("crumb").textContent = nb.textContent.trim();
   Tip.hide(); scrollTo(0, 0);
 }
+$("aboutHome").onclick = () => go("home");
+if(LANG === "en") $("aboutGuide").href = "https://github.com/asblPixels/Mosaik/blob/main/README.md#recovery-tutorial";
 $("kTask").onclick = () => { if(!$("navRun").hidden) go("run"); };
 $("nav").onclick = e => { const b = e.target.closest("button[data-p]"); if(b) go(b.dataset.p); };
