@@ -170,6 +170,9 @@ def _walk(node):
         yield from _walk(c)
 
 
+PARTITION_PROBLEM = "c'est une partition : seul un disque entier peut être effacé"
+
+
 def safety_problems(device, protected_paths=(), deep=False):
     """Liste des raisons qui interdisent l'effacement (vide = autorisé).
     deep (Windows) : essaie aussi de verrouiller chaque volume du disque."""
@@ -183,9 +186,11 @@ def safety_problems(device, protected_paths=(), deep=False):
     if not os.path.exists(real) or not os.path.exists("/sys/class/block/%s" % name):
         return probs + ["périphérique introuvable : %s" % device]
     if os.path.exists("/sys/class/block/%s/partition" % name):
-        probs.append("c'est une partition : seul un disque entier peut être effacé")
+        probs.append(PARTITION_PROBLEM)
     tree = _lsblk_tree(real)
-    nodes = list(_walk(tree)) if tree else []
+    if not isinstance(tree, dict) or not tree.get("name"):
+        return probs + ["impossible de vérifier la topologie du périphérique"]
+    nodes = list(_walk(tree))
     for n in nodes:
         if n.get("mountpoint"):
             probs.append("%s est monté sur %s" % (n.get("path") or n.get("name"), n["mountpoint"]))

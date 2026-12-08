@@ -196,10 +196,19 @@ def cloner(source, destination, confirmation):
     if (confirmation or "").strip() != phrase:
         return {"ok": False, "message": "Tapez exactement : %s" % phrase}
     _, rescue = _basic()
+    def identite(disque):
+        return tuple(disque.get(champ) for champ in ("path", "serial", "model", "size"))
+
+    identites = identite(src), identite(dst)
     carte = os.path.join(stockage._data_dir(), "clonage-%s.map" % hashlib.sha256(
         (src["path"] + ">" + dst["path"]).encode()).hexdigest()[:16])
 
     def travail():
+        source_actuelle, destination_actuelle, problemes = verifier_clonage(source, destination)
+        if problemes:
+            return False, "Clonage refusé : " + " ; ".join(problemes)
+        if (identite(source_actuelle), identite(destination_actuelle)) != identites:
+            return False, "Clonage annulé : la source ou la destination a changé."
         os.makedirs(os.path.dirname(carte), exist_ok=True)
         liberer = _verrouiller(dst["path"])
         try:
@@ -357,7 +366,8 @@ def formater(volume, systeme, nom, confirmation):
         if not os.path.exists("/sys/class/block/%s/partition" % volume[5:]):
             return {"ok": False, "message": "%s n'est pas une partition : un disque entier n'est jamais formaté ici." % volume}
         sanitize, _ = _basic()
-        probs = [p for p in sanitize.safety_problems(volume, _protected()) if "partition" not in p]
+        from turbo.sanitize import PARTITION_PROBLEM
+        probs = [p for p in sanitize.safety_problems(volume, _protected()) if p != PARTITION_PROBLEM]
     if probs:
         return {"ok": False, "message": "Formatage refusé.", "lignes": sorted(set(probs))}
     if (confirmation or "").strip() != phrase_formatage(volume):

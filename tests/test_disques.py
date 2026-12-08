@@ -138,3 +138,30 @@ def test_enregistre(monkeypatch):
         code, e = plugin._ecran({"id": fid})
         assert code == 200 and {a["id"] for a in e["actions"]} >= {"lister", "cloner", "decouper", "recoller", "formater"}
     assert plugin._action({"id": "clonage", "action": "inconnue"})[1]["ok"] is False
+
+
+def test_clonage_refuse_si_destination_change(faux, monkeypatch):
+    src, dst, _ = faux
+    planifier = d._lancer
+    sanitize, _ = d._basic()
+
+    def remplacer_destination(*args):
+        next(disque for disque in sanitize.candidates() if disque["path"] == dst)["serial"] = "autre"
+        return planifier(*args)
+
+    monkeypatch.setattr(d, "_lancer", remplacer_destination)
+    assert d.cloner(src, dst, "CLONER VERS WD Blue")["ok"]
+    resultat = _attendre()
+    assert not resultat["ok"] and "a changé" in resultat["message"]
+    with open(dst, "rb") as f:
+        assert f.read() == bytes(8000)
+
+
+def test_refus_si_topologie_indisponible(monkeypatch):
+    from turbo import sanitize
+
+    monkeypatch.setattr(sanitize, "_on_windows", lambda: False)
+    monkeypatch.setattr(sanitize, "_is_root", lambda: True)
+    monkeypatch.setattr(sanitize.os.path, "exists", lambda p: not p.endswith("/partition"))
+    monkeypatch.setattr(sanitize, "_lsblk_tree", lambda p: None)
+    assert sanitize.safety_problems("/dev/sdb") == ["impossible de vérifier la topologie du périphérique"]
