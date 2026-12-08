@@ -103,7 +103,7 @@
  "expert.hGo.tip": "Lance l'analyse avec les options ci-dessus.",
  "expert.hGo": "Lancer l'analyse",
  "home.que_voulez_vous_faire": "Que voulez-vous faire ?",
- "home.tous_les_outils_sont": "Tous les outils sont ici. Choisissez-en un : Mosaïk vous guide ensuite. Les disques sont lus sans jamais rien y écrire.",
+ "home.tous_les_outils_sont": "Choisissez un outil. La récupération lit le disque source sans le modifier. Le formatage et l’effacement demandent une confirmation.",
  "home.etapes.aria": "Étapes",
  "home.st2.tip": "Étape 1 : choisir l'outil. Tous les outils de Mosaïk sont affichés ici, sans menu.",
  "home.outil": "Outil",

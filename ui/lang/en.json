@@ -103,7 +103,7 @@
  "expert.hGo.tip": "Starts the analysis with the options above.",
  "expert.hGo": "Start analysis",
  "home.que_voulez_vous_faire": "What do you want to do?",
- "home.tous_les_outils_sont": "All the tools are here. Pick one: Mosaïk then guides you. Disks are read without ever writing to them.",
+ "home.tous_les_outils_sont": "Choose a tool. Recovery reads the source drive without changing it. Formatting and erasing require confirmation.",
  "home.etapes.aria": "Steps",
  "home.st2.tip": "Step 1: choose the tool. All Mosaïk tools are shown here, no menus.",
  "home.outil": "Tool",

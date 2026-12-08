@@ -103,7 +103,7 @@
  "expert.hGo.tip": "Start de analyse met de bovenstaande opties.",
  "expert.hGo": "Analyse starten",
  "home.que_voulez_vous_faire": "Wat wilt u doen?",
- "home.tous_les_outils_sont": "Alle hulpmiddelen staan hier. Kies er een: Mosaïk begeleidt u daarna. Schijven worden gelezen zonder er ooit naar te schrijven.",
+ "home.tous_les_outils_sont": "Kies een hulpmiddel. Herstel leest de bronschijf zonder deze te wijzigen. Formatteren en wissen vereisen bevestiging.",
  "home.etapes.aria": "Stappen",
  "home.st2.tip": "Stap 1: kies het hulpmiddel. Alle hulpmiddelen van Mosaïk staan hier, zonder menu.",
  "home.outil": "Hulpmiddel",
