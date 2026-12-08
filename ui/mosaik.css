@@ -644,3 +644,23 @@ html[data-theme="dark"] [data-cat="trier"]{--outil-teinte:#EAD19C;--outil-fond:#
   box-shadow:inset 0 0 0 1px var(--outil-bord),0 0 0 3px var(--outil-fond)
 }
 #tools .tool.sel[data-cat] .ti{background:var(--outil-teinte);color:var(--panel)}
+
+/* Verre poli. Les reflets restent derrière le texte et les pictogrammes. */
+:root{--verre-lumiere:rgba(255,255,255,.82);--verre-clair:rgba(255,255,255,.46)}
+html[data-theme="dark"]{--verre-lumiere:rgba(218,233,255,.16);--verre-clair:rgba(218,233,255,.08)}
+.main{background-image:radial-gradient(ellipse at 82% 0%,var(--verre-clair),transparent 58%)}
+.topbar{background-image:linear-gradient(180deg,var(--verre-clair),transparent 85%)}
+#tools .tool,#hTools .tool,.scard{isolation:isolate}
+#tools .tool::before,#hTools .tool::before,.scard::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(155deg,var(--verre-lumiere),transparent 40%),
+    radial-gradient(ellipse at top right,var(--verre-clair),transparent 68%);
+  box-shadow:inset 0 1px 0 var(--verre-clair);
+  opacity:.45;transition:opacity 160ms ease;
+}
+#tools .tool:hover::before,#hTools .tool:hover::before,.scard:hover::before,
+#tools .tool:focus-visible::before,#hTools .tool:focus-visible::before,.scard:focus-visible::before,
+#tools .tool.sel::before{opacity:1}
+@media (prefers-reduced-motion:reduce){
+  #tools .tool::before,#hTools .tool::before,.scard::before{transition:none}
+}

@@ -7,9 +7,10 @@ function mapColors(){ COLORS = {}; for(let i = 0; i < 10; i++) COLORS[String(i)]
 const COLS = 60, ROWS = 40;
 const LEG = [["0","js.leg.0"],["1","js.leg.1"],["2","js.leg.2"],["4","js.leg.4"],["5","js.leg.5"],["6","js.leg.6"],["7","js.leg.7"],["8","js.leg.8"],["9","js.leg.9"],["3","js.leg.3"]];
 function legend(){ $("legend").innerHTML = LEG.map(([k, l]) => `<span><i style="background:${COLORS[k]}"></i>${esc(t(l))}</span>`).join(""); }
-let suiviSonore = false, lectureStatut = false;
+let suiviSonore = false, lectureStatut = false, palierSonore = 0;
 function startRun(kind){
   suiviSonore = !!kind;
+  palierSonore = 0;
   if(kind) feedbackStart(kind);
   files = []; filter = "Tous"; lastMap = ""; $("gallery").innerHTML = '<div class="empty">' + esc(t("js.run.empty")) + '</div>';
   $("resultBox").innerHTML = ""; exMaj(); show("navRun", true); go("run"); startPolling();
@@ -36,7 +37,14 @@ async function poll(){
   try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
   finally{ lectureStatut = false; }
   cur = s;
-  const pct = s.size ? 100 * s.pos / s.size : 0;
+  const pct = s.size ? Math.max(0, Math.min(100, 100 * s.pos / s.size)) : 0;
+  if(suiviSonore && s.running && !s.paused && (s.phase === "analyse" || s.kind === "image" && s.step === "lecture")){
+    const palier = Math.min(90, Math.floor(pct / 10) * 10);
+    while(palierSonore < palier){
+      palierSonore += 10;
+      feedbackPercent(palierSonore);
+    }
+  }
   const names = {attente:t("js.phase.attente"), chargement:t("js.phase.chargement"), clonage:t("js.phase.clonage"), noms:t("js.phase.noms"), analyse:t("js.phase.analyse"), termine:t("js.phase.termine"), arrete:t("js.phase.arrete"), erreur:t("js.phase.erreur")};
   { const kn = KIND[s.kind] ? t(KIND[s.kind]) : t("js.kind.task"); $("runTitle").textContent = s.running ? t("js.run.ing", {k: kn}) : kn; }
   $("runSrc").textContent = s.source ? t("js.run.src", {s: s.source}) : "";
@@ -64,7 +72,10 @@ async function poll(){
   if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
     clearInterval(timer); timer = null; show("stop", false); show("again", true); show("toReport", !WEB); show("navLive", false);
     renderResult(s);
-    if(suiviSonore && s.phase === "termine") feedbackDone(s.kind);
+    if(suiviSonore){
+      if(s.phase === "termine") feedbackDone(s.kind, s.kind === "recup" || s.kind === "partitions");
+      else if(window.speechSynthesis) speechSynthesis.cancel();
+    }
     suiviSonore = false;
   }
 }

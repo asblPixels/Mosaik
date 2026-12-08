@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.0.0] - 2026-12-08
+
+- Annonces de progression par paliers de 10 %, voix locale de qualité supérieure privilégiée et confirmation sonore des sélections.
+- Reflets discrets des cartes et fonds, apparition et disparition progressives de l’écran d’ouverture.
+
 ## [12.5.0] - 2026-12-08
 
 - Interface aérée inspirée de GNOME, cartes et pictogrammes aux couleurs des familles d’outils, sélection visible et thèmes clair et sombre.

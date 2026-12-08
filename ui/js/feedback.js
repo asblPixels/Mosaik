@@ -22,11 +22,25 @@ function feedbackBip(frequence, delai = 0){
   }catch(e){}
 }
 
+function feedbackVoix(){
+  const locales = speechSynthesis.getVoices?.() || [];
+  const langue = LOCALES[LANG].toLowerCase();
+  const compatibles = locales.filter(v => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === LANG);
+  const naturelle = v => /natural|enhanced|premium|neural/i.test(v.name);
+  return compatibles.find(v => naturelle(v) && v.lang.toLowerCase() === langue)
+    || compatibles.find(naturelle)
+    || compatibles.find(v => v.lang.toLowerCase() === langue)
+    || compatibles[0];
+}
+
 function feedbackParler(texte, remplacer = false){
   if(!feedbackOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   try{
     const annonce = new SpeechSynthesisUtterance(texte);
-    annonce.lang = LOCALES[LANG];
+    const voix = feedbackVoix();
+    if(voix) annonce.voice = voix;
+    annonce.lang = voix ? voix.lang : LOCALES[LANG];
+    annonce.rate = .94;
     annonce.volume = .65;
     if(remplacer) speechSynthesis.cancel();
     speechSynthesis.speak(annonce);
@@ -36,13 +50,18 @@ function feedbackParler(texte, remplacer = false){
 function feedbackStart(kind){
   feedbackBip(440);
   feedbackBip(660, .09);
-  feedbackParler(t(kind === "recup" ? "js.feedback.recup_start" : "js.feedback.test"), true);
+  feedbackParler(t(kind === "recup" ? "js.feedback.analysis_start" : "js.feedback.test"), true);
 }
 
-function feedbackDone(kind){
+function feedbackPercent(palier){
+  feedbackParler(t("js.feedback.percent", {n: palier}));
+}
+
+function feedbackDone(kind, scan = false){
+  if(scan) feedbackPercent(100);
   feedbackBip(590);
   feedbackBip(790, .09);
-  feedbackParler(t(kind === "recup" ? "js.feedback.recup_done" : "js.feedback.analysis_done"));
+  feedbackParler(t(scan ? "js.feedback.scan_done" : "js.feedback.analysis_done"));
 }
 
 feedbackToggle.onclick = () => {
@@ -53,5 +72,8 @@ feedbackToggle.onclick = () => {
   else if(window.speechSynthesis) speechSynthesis.cancel();
 };
 document.addEventListener("click", e => {
-  if(e.target.closest(".tool, .scard, .dev")) feedbackBip(620);
+  if(e.target.closest(".tool:not(:disabled), .scard:not(:disabled), .dev:not(:disabled)")){
+    feedbackBip(620);
+    feedbackBip(830, .055);
+  }
 }, true);
