@@ -341,7 +341,11 @@ class Journal:
     def recents(self, limite=2000):
         """Fichiers supprimés ou renommés, du plus récent au plus ancien :
         dicts {date, nom, dossier, chemin, action, raisons, rec, seq, usn, mft, note}."""
-        vus, out, renomme = set(), [], {}
+        import heapq
+        return heapq.nlargest(limite, self._recents(), key=lambda x: x["usn"])
+
+    def _recents(self):
+        vus, renomme = set(), {}
         for e in self.evenements:
             r = e["raison"]
             if r & ANCIEN_NOM and not r & SUPPRIME:
@@ -354,17 +358,15 @@ class Journal:
                     continue
                 vus.add(cle)
                 corbeille = e["nom"].startswith("$R") and "$Recycle.Bin" in (self.chemin_dossier(e["prec"], e["pseq"]) or "")
-                out.append(self._ligne(ancien, "mis à la corbeille" if corbeille else "renommé",
-                                       "nouveau nom : %s" % self._chemin(e)))
+                yield self._ligne(ancien, "mis à la corbeille" if corbeille else "renommé",
+                                       "nouveau nom : %s" % self._chemin(e))
                 continue
             if r & SUPPRIME:
                 cle = ("sup", e["rec"], e["seq"])
                 if cle in vus:
                     continue
                 vus.add(cle)
-                out.append(self._ligne(e, "supprimé", ""))
-        out.sort(key=lambda x: -x["usn"])
-        return out[:limite]
+                yield self._ligne(e, "supprimé", "")
 
     def _chemin(self, e):
         d = self.chemin_dossier(e["prec"], e["pseq"])

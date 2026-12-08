@@ -68,8 +68,8 @@ def _protected():
             return list(_APP.protected_paths())
         from mosaik_app.api.effacement import _sanitize_protected
         return list(_sanitize_protected())
-    except Exception:
-        return []
+    except Exception as exc:
+        raise Erreur("Impossible de vérifier les dossiers protégés.") from exc
 
 
 def _dossier(body):
@@ -314,7 +314,7 @@ def certificat(body):
     sha = empreinte(data)
     out = os.path.join(stockage._data_dir(), "certificats", numero + ".pdf")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "wb") as f:
+    with stockage.ecriture_atomique(out) as f:
         f.write(rendu(data, sha))
     reg[numero] = {"date": _now(), "sha256": sha, "serie": d["identification"]["serie"],
                    "modele": d["identification"]["modele"], "emetteur": data["emetteur"]["nom"], "pdf": out}

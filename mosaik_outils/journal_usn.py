@@ -82,7 +82,9 @@ def lister(source, filtre="", ouvrir=None):
                 sans += 1
                 lignes.append("%s : pas de journal des modifications (désactivé ou effacé)." % lab)
                 continue
-            rec = [x for x in j.recents() if not f or f in x["chemin"].lower()]
+            rec = j.recents()
+            if f:
+                rec = [x for x in rec if f in x["chemin"].lower()]
             total += len(rec)
             lignes.append("%s : %d événement(s) lus, %d suppression(s) ou renommage(s)%s." % (
                 lab, len(j.evenements), len(rec), " (filtrés)" if f else ""))

@@ -19,6 +19,7 @@ CONTROLEURS = (recuperation, image, partitions, sante, effacement, rapport, hist
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30
     server_version = "Mosaik/" + VERSION
 
     def log_message(self, *a):
@@ -46,7 +47,7 @@ class Handler(BaseHTTPRequestHandler):
         if host not in ("127.0.0.1", "localhost"):
             return False   # protection contre le « DNS rebinding »
         tok = self.headers.get("X-Mosaik-Token") or (q.get("t") or [""])[0]
-        return secrets.compare_digest(tok, etat.TOKEN)
+        return tok.isascii() and secrets.compare_digest(tok, etat.TOKEN)
 
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
@@ -68,10 +69,22 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         if not self._authorized({}):
             return self._send(403, {"erreur": "accès refusé", "code": "denied"})
-        n = int(self.headers.get("Content-Length") or 0)
+        longueurs = self.headers.get_all("Content-Length", [])
+        if self.headers.get_all("Transfer-Encoding") or len(longueurs) > 1:
+            return self._send(400, {"erreur": "cadrage invalide", "code": "bad_request"})
+        longueur = longueurs[0] if longueurs else "0"
+        if not longueur.isascii() or not longueur.isdecimal():
+            return self._send(400, {"erreur": "longueur invalide", "code": "bad_request"})
+        chiffres = longueur.lstrip("0") or "0"
+        if len(chiffres) > 5 or int(chiffres) > 65536:
+            return self._send(413, {"erreur": "requête trop volumineuse", "code": "too_large"})
+        n = int(chiffres)
+        donnees = self.rfile.read(n)
         try:
-            body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
-        except ValueError:
+            body = json.loads(donnees or b"{}")
+        except (ValueError, RecursionError):
+            body = None
+        if len(donnees) != n or not isinstance(body, dict):
             return self._send(400, {"erreur": "requête invalide", "code": "bad_request"})
         fn = find("POST", u.path)
         if fn:

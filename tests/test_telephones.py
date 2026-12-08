@@ -209,3 +209,21 @@ def test_ecran_et_action(monkeypatch, tmp_path):
     assert not t.action("copier", {"appareil": "1", "dossier": "mtp://x"})["ok"]
     assert t.action("etat", {})["ok"] and t.action("arreter", {})["ok"]
     t._ARRET.clear()
+
+
+@pytest.mark.parametrize("ancien", [True, False])
+def test_collision_entre_deux_sauvegardes(tmp_path, ancien):
+    t.copier(Faux({("a?.jpg",): b"123"}), str(tmp_path), {}, threading.Event())
+    base = tmp_path / "Pixel 7"
+    registre = base / t.MANIFESTE
+    if ancien:
+        manifeste = json.loads(registre.read_text())
+        del manifeste["a_.jpg"]["origine"]
+        registre.write_text(json.dumps(manifeste))
+    r = t.copier(Faux({("a*.jpg",): b"456"}), str(tmp_path), {}, threading.Event())
+    assert (r["erreurs"], r["deja"]) == (1, 0)
+    assert (base / "a_.jpg").read_bytes() == b"123"
+    if ancien:
+        r = t.copier(Faux({("a?.jpg",): b"123"}), str(tmp_path), {}, threading.Event())
+        assert not r["erreurs"]
+        assert json.loads(registre.read_text())["a_.jpg"]["origine"] == ["a?.jpg"]

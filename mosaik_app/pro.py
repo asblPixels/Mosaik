@@ -51,6 +51,10 @@ class App:
 def load():
     """Charge mosaik_pro s'il est présent. Ne lève jamais : en cas de problème, Basic continue."""
     global LOADED
+    from turbo import imager
+    routes = {m: dict(r) for m, r in ROUTES.items()}
+    cartes = list(TOOLS)
+    compression, empreintes = imager.compress, imager.hash_file
     try:
         import mosaik_outils
         LOADED = bool(mosaik_outils.register(App()))
@@ -61,4 +65,10 @@ def load():
     except Exception as e:
         print("Outils avancés non chargés (%s)." % e, flush=True)
         LOADED = False
+    if not LOADED:
+        for methode, precedentes in routes.items():
+            ROUTES[methode].clear()
+            ROUTES[methode].update(precedentes)
+        TOOLS[:] = cartes
+        imager.compress, imager.hash_file = compression, empreintes
     return LOADED

@@ -845,6 +845,7 @@
  "js.err.busy": "A task is already running: wait for it to finish or stop it.",
  "js.err.not_found": "Not found.",
  "js.err.denied": "Access denied: open Mosaïk through the link shown at startup.",
+ "js.err.too_large": "The request is too large.",
  "js.err.bad_request": "Invalid request.",
  "js.theme.auto": "Auto",
  "js.theme.light": "Light",

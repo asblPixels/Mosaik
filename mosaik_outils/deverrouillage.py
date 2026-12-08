@@ -28,7 +28,7 @@ ECRAN = {
     "actions": [
         {"id": "lister", "label": "Lister les volumes chiffrés", "aide": "Affiche les volumes chiffrés et leur état (verrouillé ou non)."},
         {"id": "deverrouiller", "label": "Déverrouiller", "aide": "Ouvre le volume avec la clé saisie (lecture seule sous Linux)."},
-        {"id": "veracrypt", "label": "Ouvrir avec VeraCrypt", "aide": "Volume ou conteneur VeraCrypt, monté en lecture seule (VeraCrypt doit être installé)."},
+        {"id": "veracrypt", "label": "Ouvrir avec VeraCrypt", "aide": "Sous Windows, saisissez le mot de passe dans la fenêtre VeraCrypt. Le volume est monté en lecture seule."},
         {"id": "chercher", "label": "Chercher une clé", "aide": "Cherche des clés de récupération BitLocker dans le dossier indiqué."},
     ],
 }
@@ -97,7 +97,7 @@ VC_WIN = os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Vera
 def veracrypt(volume, cle):
     """Monte un volume VeraCrypt en lecture seule. Linux : mot de passe par l'entrée standard."""
     volume, cle = (volume or "").strip(), (cle or "").strip()
-    if not volume or not cle or volume.startswith("-") or any(c in volume for c in '"\n\r'):
+    if not volume or (not WINDOWS and not cle) or volume.startswith("-") or any(c in volume for c in '"\n\r'):
         return {"ok": False, "message": "Indiquez le volume (ou le fichier conteneur) et le mot de passe."}
     if WINDOWS:
         if not os.path.isfile(VC_WIN):
@@ -105,9 +105,8 @@ def veracrypt(volume, cle):
         libres = [l for l in "MNOPQRSTUVWXYZ" if not os.path.exists(l + ":\\")]
         if not libres:
             return {"ok": False, "message": "Aucune lettre de lecteur libre."}
-        # Sous Windows, VeraCrypt n'accepte le mot de passe qu'en argument (/p) : processus administrateur,
-        # illisible par les programmes non élevés ; il n'est jamais journalisé.
-        code, out, err = _run([VC_WIN, "/v", volume, "/l", libres[0], "/m", "ro", "/p", cle, "/q", "/s", "/b"], timeout=300)
+        # VeraCrypt demande le secret dans sa propre fenêtre.
+        code, out, err = _run([VC_WIN, "/v", volume, "/l", libres[0], "/m", "ro", "/q"], timeout=300)
         if code:
             return {"ok": False, "message": "Échec : mot de passe incorrect ou volume non VeraCrypt."}
         return {"ok": True, "message": "Ouvert en lecture seule sur %s: — choisissez-le comme source." % libres[0]}

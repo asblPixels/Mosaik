@@ -224,7 +224,10 @@ def _lhm_integre():
 def _win_refresh():
     try:
         with urllib.request.urlopen(LHM_URL, timeout=0.5) as r:
-            t = parse_lhm(json.loads(r.read().decode("utf-8")))
+            donnees = r.read((1 << 20) + 1)
+            if len(donnees) > 1 << 20:
+                raise ValueError("Réponse capteurs trop volumineuse")
+            t = parse_lhm(json.loads(donnees))
         lhm = t
     except Exception:
         lhm = None

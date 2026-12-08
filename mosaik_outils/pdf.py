@@ -62,7 +62,8 @@ def png(data):
     """PNG → dictionnaire d'image PDF (+ masque alpha éventuel)."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("fichier PNG attendu")
-    pos, idat, plte = 8, b"", None
+    pos, idat, plte = 8, bytearray(), None
+    w = h = 0
     while pos < len(data):
         n, kind = struct.unpack(">I4s", data[pos:pos + 8])
         body = data[pos + 8:pos + 8 + n]
@@ -73,6 +74,8 @@ def png(data):
         elif kind == b"IDAT":
             idat += body
         pos += 12 + n
+    if not w or not h or w * h > 16_000_000:
+        raise ValueError("Dimensions PNG hors limites")
     if inter:
         raise ValueError("PNG entrelacé non pris en charge : réenregistrez-le sans entrelacement")
     if ctype in (0, 2, 3):
@@ -84,8 +87,14 @@ def png(data):
     if depth != 8 or ctype not in (4, 6):
         raise ValueError("PNG non pris en charge (profondeur 8 bits attendue)")
     n = 2 if ctype == 4 else 4
-    px = _unfilter(zlib.decompress(idat), w, n)
-    color = b"".join(px[i:i + n - 1] for i in range(0, len(px), n))
+    attendu = h * (1 + w * n)
+    flux = zlib.decompressobj()
+    raw = flux.decompress(idat, attendu + 1)
+    if len(raw) != attendu or not flux.eof:
+        raise ValueError("Longueur PNG incohérente")
+    px = _unfilter(raw, w, n)
+    color = bytearray(px)
+    del color[n - 1::n]
     alpha = px[n - 1::n]
     mask = {"w": w, "h": h, "cs": "/DeviceGray", "bpc": 8, "filter": "/FlateDecode", "data": zlib.compress(alpha)}
     return {"w": w, "h": h, "cs": "/DeviceGray" if n == 2 else "/DeviceRGB", "bpc": 8,
@@ -117,7 +126,9 @@ def jpeg(data):
 
 def image(path):
     with open(path, "rb") as f:
-        data = f.read()
+        data = f.read((32 << 20) + 1)
+    if len(data) > 32 << 20:
+        raise ValueError("Image trop volumineuse")
     return png(data) if data[:4] == b"\x89PNG" else jpeg(data)
 
 
