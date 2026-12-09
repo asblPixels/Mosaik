@@ -4,7 +4,7 @@
 
 <img src="assets/mosaik-256.png" width="160" alt="Mosaïk logo">
 
-# Mosaïk — free data recovery and secure erase for Windows
+# Mosaïk 14
 
 **Find, recover and permanently erase. Free, open source, no subscription.**
 
