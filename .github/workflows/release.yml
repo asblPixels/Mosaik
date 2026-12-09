@@ -44,6 +44,9 @@ jobs:
             --add-data "ui.html;." \
             --add-data "ui;ui" \
             --add-binary "outils/smartctl.exe;outils" \
+            --add-data "assets/pixels-logo.png;assets" \
+            --add-data "LICENSE;." \
+            --add-data "LICENCES-TIERS.md;." \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
             --collect-submodules mosaik_app \
