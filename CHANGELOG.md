@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [15.0.0] - 2026-12-09
+
+- Accueil par cartes avec recherche et explications françaises des actions.
+- Numéro de version en grand dans le splash.
+- ï rouge vif et animation pendant une tâche active.
+- Recherche bornée d’adresses e-mail et de liens dans une image.
+- Cette version couvre les fonctions ci-dessus. Le portage Rust et les autres moteurs envisagés restent en développement.
+
 ## [14.0.0] - 2026-12-09
 
 - Navigation en grandes cartes pastel, reflets au survol, sélection visible et recherche des outils.
