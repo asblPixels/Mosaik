@@ -90,7 +90,8 @@ def test_themes_clair_et_sombre_et_parcours_en_trois_etapes():
     assert 'html[data-theme="dark"]' in CSS and "prefers-color-scheme" in CSS + JS
     for i in (1, 2, 3):
         assert 'id="st%d"' % i in HTML
-    assert "Boussu" not in HTML + CSS + JS and "Stéphane Quain" in HTML
+    assert "Stéphane Quain" in HTML
+    assert "BCE 1013.334.947" in HTML and "7300 Boussu" in HTML
 
 
 def test_interface_sans_script_en_ligne():
