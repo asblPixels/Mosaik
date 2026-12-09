@@ -127,6 +127,12 @@ def logo_uri(path):
     return "data:%s;base64,%s" % (mime, base64.b64encode(raw).decode("ascii")) if mime else ""
 
 
+
+def logo_pixels():
+    from mosaik_app.config import HERE
+    return logo_uri(os.path.join(HERE, "assets", "pixels-logo.png"))
+
+
 def atelier_info():
     """Coordonnées de l'atelier : « Mon atelier » (mosaik_outils/atelier.py), sinon Pixel's ASBL.
     Ne lève jamais : sans le paquet d'outils, le rapport reste valable (sans coordonnées)."""
@@ -137,9 +143,9 @@ def atelier_info():
     except Exception:
         return {}
     if not a:
-        return dict(base, signataire="", email="", telephone="", logo_uri="")
+        return dict(base, signataire="", email="info.asblpixels@gmail.com", telephone="", logo_uri=logo_pixels())
     a = dict(a)
-    a["logo_uri"] = logo_uri(a.get("logo"))
+    a["logo_uri"] = logo_uri(a.get("logo")) or logo_pixels()
     for k in ("email", "telephone", "signataire"):
         a.setdefault(k, "")
     return a
@@ -289,7 +295,9 @@ def build(data):
     job = data.get("job") or {}
     files = job.get("files") or []
     rs = resume_fichiers(files)
-    at = data.get("atelier") or {}
+    at = dict(data.get("atelier") or {})
+    if not at.get("logo_uri"):
+        at["logo_uri"] = logo_pixels()
     devis = data.get("devis")
     if devis is not None and "ht" not in devis:
         devis = devis_calcul(devis)
