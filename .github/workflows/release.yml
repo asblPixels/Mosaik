@@ -32,9 +32,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           pip install pyinstaller pillow pytest pywebview==6.2.1
-          # LibreHardwareMonitorLib (MPL-2.0) : dernière release officielle, SHA-256 vérifié d'après le
-          # champ `digest` de l'API (échec de la construction si absent ou différent), embarquée dans lhm/.
-          python scripts/telecharger_lhm.py lhm
           # smartmontools (GPL-2.0, sources : https://github.com/smartmontools/smartmontools) : smartctl.exe embarqué
           choco install smartmontools -y --no-progress
           mkdir -p outils && cp "/c/Program Files/smartmontools/bin/smartctl.exe" outils/
@@ -46,7 +43,6 @@ jobs:
             --paths . \
             --add-data "ui.html;." \
             --add-data "ui;ui" \
-            --add-data "lhm;lhm" \
             --add-binary "outils/smartctl.exe;outils" \
             --add-data "assets/mosaik-icon.svg;assets" \
             --add-data "assets/fonts;assets/fonts" \
@@ -63,7 +59,7 @@ jobs:
           ls -la dist
       - name: Tests (sources)
         shell: bash
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -rs
       - name: Tester Mosaik.exe (récupération, fichiers fragmentés)
         shell: bash
         run: |

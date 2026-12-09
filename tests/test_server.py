@@ -146,3 +146,16 @@ def test_partitions_image_sante_rapport(server):
     _, r = call(server, "/api/report/client", {"client": "Test", "notes": "ok"})
     _, html = call(server, "/api/report/client")
     assert "Rapport de récupération" in html and "Photo.jpg" in html and "Test" in html
+
+
+def test_selection_locale_authentifiee(server, tmp_path):
+    (tmp_path / "sous-dossier").mkdir()
+    (tmp_path / "disque.img").write_bytes(b"image")
+    requete = "/api/selection?" + urllib.parse.urlencode({"path": str(tmp_path)})
+    with pytest.raises(urllib.error.HTTPError) as erreur:
+        call(server, requete, tok=False)
+    assert erreur.value.code == 403
+    _, contenu = call(server, requete)
+    assert [e["nom"] for e in contenu["entrees"]] == ["sous-dossier", "disque.img"]
+    _, contenu = call(server, requete + "&kind=folder")
+    assert [e["nom"] for e in contenu["entrees"]] == ["sous-dossier"]

@@ -6,6 +6,8 @@ function hubInit(){
   $("hOutputDir").value = info.out || "";
   show("stop", false);
   hubTypes(); hubDevices(); hubToolsList();
+  boutonParcourir("hImg", "file");
+  boutonParcourir("hOutputDir", "folder");
 }
 
 async function hubDevices(liste){

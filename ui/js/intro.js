@@ -1,6 +1,6 @@
 /* Mosaïk — animation d'ouverture : des secteurs épars, d'abord abîmés, viennent se ranger en mosaïque.
    Du 1er décembre au 6 janvier, la mosaïque forme un sapin sous la neige.
-   Une fois par session, ~1 s, un clic ou une touche la passe ; rien si « réduire les animations ». */
+   Une fois par session, ~1,6 s, un clic ou une touche la passe ; rien si « réduire les animations ». */
 (function(){
   let vu = false;
   try{ vu = sessionStorage.getItem("mosaik-intro") === "1"; sessionStorage.setItem("mosaik-intro", "1"); }catch(e){}
@@ -10,9 +10,10 @@
   const NOEL = h === "#noel" || (h !== "#classique" && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)));
 
   document.body.insertAdjacentHTML("beforeend", '<canvas id="mosaikIntro" aria-hidden="true" style="position:fixed;inset:0;'
-    + 'width:100vw;height:100vh;z-index:9999;cursor:pointer;transition:opacity .16s ease"></canvas>');
+    + 'width:100vw;height:100vh;z-index:9999;cursor:pointer;opacity:0;transition:opacity .28s ease-in-out"></canvas>');
   const cv = document.getElementById("mosaikIntro"), ctx = cv.getContext("2d");
   if(!ctx) return cv.remove();
+  requestAnimationFrame(() => requestAnimationFrame(() => { if(!fini) cv.style.opacity = "1"; }));
 
   const CASSES = ["#EF4444", "#F59E0B", "#6B7685", "#3A4350"];       // secteurs abîmés au départ
   const VERTS = ["#26EFC5", "#1FD3AE", "#5FF5D6", "#17B896", "#9AF9E6"];
@@ -68,7 +69,7 @@
   function image(now){
     if(fini) return;
     if(!t0) t0 = now;
-    const t = (now - t0) * 5, cy0 = Y0 + ROWS * (T + G) / 2;
+    const t = (now - t0) * 3, cy0 = Y0 + ROWS * (T + G) / 2;
     const fond = ctx.createRadialGradient(W / 2, cy0, 0, W / 2, cy0, Math.max(W, H) * 0.75);
     fond.addColorStop(0, NOEL ? "#0F2A3A" : "#0E2A24"); fond.addColorStop(1, NOEL ? "#03070D" : "#05090A");
     ctx.fillStyle = fond; ctx.fillRect(0, 0, W, H);
@@ -122,7 +123,7 @@
   }
   function fin(){
     if(fini) return; fini = true;
-    cv.style.opacity = "0"; cv.style.pointerEvents = "none"; setTimeout(() => cv.remove(), 180);
+    cv.style.opacity = "0"; cv.style.pointerEvents = "none"; setTimeout(() => cv.remove(), 300);
     removeEventListener("keydown", fin); removeEventListener("resize", taille);
   }
   // Petit générique de fêtes : clochettes synthétisées (aucun fichier son), volume discret

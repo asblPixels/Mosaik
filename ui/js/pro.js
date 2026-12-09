@@ -40,7 +40,7 @@ let dest = {etapes: [], i: 0, dossier: "", token: "", timer: 0};
 
 async function destOpen(){
   try{ dest.etapes = (await api("/api/pro/destruction/ecran")).etapes; }catch(e){ return; }
-  Object.assign(dest, {i: 0, dossier: "", token: ""}); proPane(); destStep();
+  Object.assign(dest, {i: 0, dossier: "", token: "", device: ""}); proPane(); destStep();
 }
 
 function destVal(k){ const e = $("dest_" + k); return e ? e.value.trim() : ""; }
@@ -53,6 +53,7 @@ function destStep(){
      : k === "method" ? `<select id="dest_method" data-tip="${esc(a)}"></select>` : `<input id="dest_${k}" data-tip="${esc(a)}" autocomplete="off" spellcheck="false">`) + `</label>`;
   $("destBox").innerHTML = `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>${e.champs.map(field).join("")}
     <div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts" id="destActs"></div>`;
+  boutonParcourir("dest_photo", "file");
   const acts = {
     identification: [["js.dest.a.read", destIdent]],
     purge: [["js.dest.a.plan", () => destPurge("plan")], ["js.dest.a.zones", () => destPurge("zones")], ["js.dest.a.start", () => destPurge("start")], ["js.dest.a.skip", () => destPurge("ignorer")]],
@@ -71,9 +72,10 @@ function destNext(){ dest.i++; destStep(); if(dest.etapes[dest.i] && dest.etapes
 
 
 async function destIdent(){
-  const r = await destPost("identification", {device: destVal("device"), inventaire: destVal("inventaire"), origine: destVal("origine"), photo: destVal("photo")});
+  const device = destVal("device");
+  const r = await destPost("identification", {device, inventaire: destVal("inventaire"), origine: destVal("origine"), photo: destVal("photo")});
   if(!r) return;
-  dest.dossier = r.dossier; const d = r.identification;
+  dest.dossier = r.dossier; dest.device = device; const d = r.identification;
   destNext();
   $("destInfo").textContent = t("js.dest.disk", {m: d.modele, s: String(d.serie || "?").replace(/[\u0000-\u001f\u007f-\u009f\ufffd]/g, "").trim() || "?", c: human(d.capacite)}) + (d.ssd ? " · SSD" : "");
 }
@@ -84,6 +86,9 @@ async function destPurge(action){
   if(action === "zones") body.confirm = destVal("confirm");
   if(action === "start"){ body.token = dest.token; body.confirm = destVal("confirm"); }
   if(action === "ignorer") body.motif = destVal("motif");
+  if(["zones", "start"].includes(action) &&
+     !await confirmerEcriture(t(action === "zones" ? "js.dest.a.zones" : "js.dest.a.start"),
+       dest.device || "")) return;
   const r = await destPost("purge", body);
   if(!r) return;
   if(action === "plan"){
@@ -127,21 +132,68 @@ async function destCert(){
 function devList(){
   return `<datalist id="devList">${(devices || []).map(d => `<option value="${esc(d.path)}">${esc((d.model || d.label || d.name) + " · " + human(d.size))}</option>`).join("")}</datalist>`;
 }
+const fichiersOutils = {
+  reparation: ["fichier", "reference"], certificat_logo: ["logo"], clonage: ["fichier"],
+  partitions: ["fichier"], journal_usn: ["source"], raid_nas: ["membres"], dechiffrement: ["volume"]
+};
+function choixDisque(champ, filtre){
+  if(!champ) return;
+  const ancre = champ.closest("label") || champ;
+  const label = esc(t("js.choice.drive"));
+  ancre.insertAdjacentHTML("afterend", `<select class="btn choix-parcourir" aria-label="${label}" data-tip="${label}"></select>`);
+  const choix = ancre.nextElementSibling;
+  choix.append(new Option(t("js.choice.drive"), ""));
+  for(const d of devices.filter(filtre)){
+    choix.append(new Option([d.model || d.label || d.name, d.path, human(d.size)].join(" · "), champ.id === "out_volume" && info.windows ? d.mount || d.path : d.path));
+  }
+  choix.onchange = () => {
+    if(!choix.value) return;
+    champ.value = champ.id === "out_volume" && info.windows ? choix.value.slice(0, 2) : choix.value;
+    champ.dispatchEvent(new Event("input", {bubbles:true}));
+  };
+}
 async function outilOpen(id, pre){
   let e;
   try{ e = await api("/api/pro/outil/ecran?id=" + encodeURIComponent(id)); }catch(x){ return; }
   proPane();
   $("destBox").innerHTML = devList() + `<h3>${esc(e.titre)}</h3><p>${esc(e.aide)}</p>` + e.champs.map(c =>
-    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span>${c.type === "textarea"
+    `<label class="dest-f" data-tip="${esc(c.aide || "")}"><span>${esc(c.label)}</span><small class="muted">${esc(c.aide || "")}</small>${c.type === "textarea"
       ? `<textarea id="out_${esc(c.id)}" rows="4" data-tip="${esc(c.aide || "")}" spellcheck="false"></textarea>`
       : `<input id="out_${esc(c.id)}" type="${c.type === "password" ? "password" : "text"}"${/^(volume|source|destination|disque|membres?)$/.test(c.id) ? ' list="devList"' : ""} data-tip="${esc(c.aide || "")}" autocomplete="off" spellcheck="false">`}</label>`).join("")
     + `<div class="alert" id="destNote"></div><pre class="dest-info" id="destInfo"></pre><div class="pro-acts">`
     + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
   Object.keys(pre || {}).forEach(k => { const i = $("out_" + k); if(i) i.value = pre[k]; });
+  for(const c of e.champs){
+    if(c.id === "dossier") boutonParcourir("out_dossier", "folder");
+    if((fichiersOutils[id] || []).includes(c.id)) boutonParcourir("out_" + c.id, "file", c.id === "membres");
+  }
+  if(id === "clonage" || id === "partitions"){
+    for(const nom of ["source", "destination"]) choixDisque($("out_" + nom), d => d.type === "disk");
+    choixDisque($("out_volume"), d => d.type === "part" && (!info.windows || /^[A-Za-z]:[\\/]?$/.test(d.mount || d.path)));
+  } else if(id === "journal_usn" || id === "dechiffrement"){
+    choixDisque($("out_source"), () => true);
+    choixDisque($("out_volume"), d => d.type === "part" && (!info.windows || /^[A-Za-z]:[\\/]?$/.test(d.mount || d.path)));
+  }
+  const systeme = $("out_systeme");
+  if(systeme){
+    const label = esc(t("js.choice.filesystem"));
+    systeme.insertAdjacentHTML("afterend", `<select aria-label="${label}" data-tip="${label}"></select>`);
+    const select = systeme.nextElementSibling;
+    select.id = systeme.id;
+    select.append(new Option(t("js.choice.filesystem"), ""), ...["NTFS", "exFAT", "FAT32"].map(fs => new Option(fs, fs)));
+    select.value = select.options[0].value;
+    systeme.remove();
+  }
   $("destBox").querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async () => {
     const valeurs = {};
     e.champs.forEach(c => valeurs[c.id] = $("out_" + c.id).value);
     b.disabled = true;
+    if(["cloner", "formater"].includes(b.dataset.act) && valeurs.confirmation &&
+       !await confirmerEcriture(b.textContent, valeurs.destination && b.dataset.act === "cloner"
+         ? valeurs.source + " → " + valeurs.destination : valeurs.volume)){
+      b.disabled = false;
+      return;
+    }
     let r;
     try{ r = await api("/api/pro/outil/action", {id, action: b.dataset.act, valeurs}); }catch(x){ r = {ok: false, message: errMsg(x, "js.err.unexpected")}; }
     b.disabled = false;

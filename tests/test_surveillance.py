@@ -165,3 +165,28 @@ def test_lhm_refresh_valeur(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, "run", fake)
     sv._lhm_refresh(str(tmp_path))
     assert sv._LHM["cpu"] == 51.0 and seen["env"]["MOSAIK_LHM_DIR"] == str(tmp_path)
+
+
+def test_temperature_disque_depuis_sysfs(tmp_path, monkeypatch):
+    monkeypatch.setattr(sv, "WINDOWS", False)
+    monkeypatch.setattr(sv, "SYS", str(tmp_path))
+    zone = tmp_path / "block" / "sdb" / "device" / "hwmon" / "hwmon0"
+    zone.mkdir(parents=True)
+    (zone / "temp1_input").write_text("38500")
+    (zone / "temp2_input").write_text("-273000")
+    appareils = tmp_path / "dev"
+    appareils.mkdir()
+    monkeypatch.setattr(sv, "DEV", str(appareils))
+    assert sv.temp_disque(str(appareils / "sdb")) == (38.5, "hdd")
+    assert sv.temp_disque(str(tmp_path / "sdb")) == (None, None)
+
+
+def test_temperature_stockage_descripteur():
+    import struct
+
+    buf = bytearray(56)
+    struct.pack_into("<IIhhH", buf, 0, 24, len(buf), 90, 70, 2)
+    struct.pack_into("<h", buf, 26, 38)
+    struct.pack_into("<h", buf, 42, 43)
+    assert sv._temperature_stockage(buf) == 43
+    assert sv._temperature_stockage(buf[:-1]) is None
