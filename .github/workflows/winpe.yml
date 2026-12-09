@@ -12,7 +12,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Windows ADK et module Windows PE
         shell: pwsh
         run: |
@@ -33,7 +33,7 @@ jobs:
         run: |
           .\scripts\creer-cle-secours.ps1 -Iso "$env:RUNNER_TEMP\Mosaik-secours.iso" -DossierMosaik "$env:MOSAIK_DIR" -Travail "$env:RUNNER_TEMP\winpe"
           if (-not (Test-Path "$env:RUNNER_TEMP\Mosaik-secours.iso")) { throw "ISO non produite" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Mosaik-secours-iso
           path: ${{ runner.temp }}/Mosaik-secours.iso

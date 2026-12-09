@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 40
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Outils système
@@ -52,7 +52,7 @@ jobs:
         run: |
           for m in $(ls /dev/mapper 2>/dev/null | grep -E '^(mosaik|bench)_' || true); do sudo cryptsetup close "$m" || true; done
           for l in $(losetup -a | grep mosaik-bench | cut -d: -f1); do sudo losetup -d "$l" || true; done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: bench-resultats
