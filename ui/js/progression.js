@@ -72,10 +72,7 @@ async function poll(){
   if(!s.running && ["termine","arrete","erreur"].includes(s.phase)){
     clearInterval(timer); timer = null; show("stop", false); show("again", true); show("toReport", !WEB); show("navLive", false);
     renderResult(s);
-    if(suiviSonore){
-      if(s.phase === "termine") feedbackDone(s.kind, s.kind === "recup" || s.kind === "partitions");
-      else if(window.speechSynthesis) speechSynthesis.cancel();
-    }
+    if(suiviSonore) feedbackDone(s.kind, s.phase);
     suiviSonore = false;
   }
 }

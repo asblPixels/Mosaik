@@ -5,16 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Développement en cours
+
+- **Couverture de la récupération** · La Recherche profonde associe noms d’origine et signatures, sélectionne tous les formats et conserve aussi les petits fichiers. Le moteur intégré restitue les fichiers vides identifiables sur FAT, exFAT et NTFS.
+- **Fiabilité des résultats** · La vérification NTFS parcourt toute la portion du fragment couverte par le bitmap. The Sleuth Kit respecte l’option des fichiers existants et distingue les extractions partielles.
+- **Protection des supports** · Imagerie et récupération contrôlent la destination avant sa création. Chaque récupération dispose de son propre dossier. Une sortie inutilisable laisse la tâche dans un état permettant de relancer.
+- **Interface** · L’imagerie sépare la source en lecture seule et la destination. Voix intégrées en français, anglais et néerlandais pour les outils, le démarrage, les paliers, la fin et les interruptions.
+- **Mesure** · Le banc synthétique compare les copies aux originaux par SHA-256 et distingue contenu exact et nom conservé. Un test vérifie l’extraction intégrale de 425 fichiers.
+
+<a id="version-1310"></a>
+
 ## [13.1.0] - 2026-12-09
 
 - Navigateur local pour sélectionner les images, fichiers et dossiers des outils avancés.
 - Vérification finale avant une opération destructive, avec saisie de POURSUIVRE et délai de 10 secondes.
 - Surveillance native des températures via sysfs sous Linux et les API système sous Windows.
 
+<a id="version-1300"></a>
+
 ## [13.0.0] - 2026-12-08
 
 - Annonces de progression par paliers de 10 %, voix locale de qualité supérieure privilégiée et confirmation sonore des sélections.
 - Reflets discrets des cartes et fonds, apparition et disparition progressives de l’écran d’ouverture.
+
+<a id="version-1250"></a>
 
 ## [12.5.0] - 2026-12-08
 
@@ -23,9 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bips et annonces vocales de progression et de réussite, avec un réglage mémorisé pour les désactiver.
 - Tutoriels de récupération dans les README, mini-wiki et aide intégrée à la page « À propos ».
 
+<a id="version-1201"></a>
+
 ## [12.0.1] - 2026-12-08
 
 - Traductions embarquées dans la page native et familles d’outils clarifiées.
+
+<a id="version-1200"></a>
 
 ## [12.0.0] - 2026-12-08
 
@@ -33,19 +51,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contrôles renforcés sur les opérations disque, sauvegardes, fichiers compressés et entrées de l’API locale.
 - Construction Windows testée par le workflow de release, avec artefacts pour les constructions de branche.
 
+<a id="version-1005"></a>
+
 ## 10.0.5
 - Sécurité (destruction certifiée, Linux) : « Préparer » ne fait plus que lire les zones cachées HPA/DCO. Leur retrait demande une phrase de confirmation et passe les garde-fous (disque système refusé).
+
+<a id="version-1004"></a>
 
 ## 10.0.4
 - Carillon de fêtes joué directement par Windows (le son du navigateur intégré restait muet).
 
-## [Unreleased]
+<a id="version-1003"></a>
 
 ## [10.0.3] - 2026-12-06
 
 ### Corrigé
 - **Recherche des MFT NTFS perdues** : elle relisait tout le disque sans rien afficher avant la recherche par signature (le processus Système montait à 100 %). Elle est désormais limitée aux 64 premiers Go, où se trouve la MFT, avec sa progression affichée ; la recherche par signature couvre le reste.
 - **Crédits** : conception et développement Mehdy Sghaiar (Pixel's ASBL) ; concept des fichiers fragmentés et bêta-test Stéphane Quain.
+
+<a id="version-1002"></a>
 
 ## [10.0.2] - 2026-12-06
 
@@ -56,10 +80,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Modifié
 - **smartctl embarqué** dans l'exe : santé S.M.A.R.T. complète sans rien installer (voir LICENCES-TIERS.md).
 
+<a id="version-1001"></a>
+
 ## [10.0.1] - 2026-12-06
 
 ### Modifié
 - **Animation d'ouverture** plus longue (4,5 s) et centrée au pixel près ; du 1er décembre au 6 janvier, les secteurs forment un sapin étoilé sous la neige (« Joyeuses fêtes »).
+
+<a id="version-1000"></a>
 
 ## [10.0.0] - 2026-12-06 — La plateforme de récupération
 
@@ -80,6 +108,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Limites connues
 - Nouveautés testées sur images synthétiques et disques virtuels, pas encore sur de vrais disques. Les commandes d'effacement matérielles peuvent être refusées par certains pilotes ou adaptateurs USB : Mosaïk le signale et propose l'écrasement ou la clé de secours.
 
+<a id="version-900"></a>
+
 ## [9.0.0] - 2026-12-05 — Moteur 100 % intégré
 
 ### Ajouté
@@ -93,10 +123,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Limites connues
 - ext4 et APFS testés sur images synthétiques et images mke2fs, pas encore sur de vrais disques.
 
+<a id="version-801"></a>
+
 ## [8.0.1] - 2026-12-05
 
 ### Corrigé
 - **The Sleuth Kit retiré** de l'exe et plus jamais lancé d'office : `fls.exe` bloquait la récupération sous Windows. Le moteur intégré (NTFS, FAT, exFAT, XFS, Btrfs, F2FS, JFS, HFS/HFS+, MFS, UDF, ISO) fait le travail ; ext2/3/4 et APFS passent par la recherche par signatures (sans noms). Réactivable pour les experts avec `MOSAIK_TSK=1`.
+
+<a id="version-800"></a>
 
 ## [8.0.0] - 2026-12-05 — Tous les supports, toutes les langues
 
@@ -115,6 +149,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Limites connues
 - Ces nouveautés sont testées sur des images et des disques virtuels, pas encore sur du vrai matériel.
 
+<a id="version-701"></a>
+
 ## [7.0.1] - 2026-12-05
 
 ### Modifié
@@ -123,6 +159,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Corrigé
 - **Fenêtre noire** : plus aucune console ne s'ouvre pour les outils lancés par Mosaïk (smartctl, The Sleuth Kit, PowerShell) ; elle bloquait le démarrage jusqu'à sa fermeture.
 - **Température du processeur** : une sonde Windows de plus (compteur « Thermal Zone Information ») ; l'aide de « Proc. » explique quand Windows ne la fournit pas et comment la lire avec LibreHardwareMonitor.
+
+<a id="version-700"></a>
 
 ## [7.0.0] - 2026-12-05 — Tout gratuit, Hub central
 
@@ -136,10 +174,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Modifié
 - Charte « Labo & Technique » : sombre par défaut (#12151A), bleu électrique pour les actions, vert/ambre/rouge pour sain/lent/défectueux.
 
+<a id="version-600"></a>
+
+## [6.0.0] - 2026-12-05
+
+- Hub central sans menu caché, charte Labo, outils avancés accessibles avec liste des disques et contrôle des relectures, de la taille des blocs et des délais.
+
+<a id="version-510"></a>
+
 ## [5.1.0] - 2026-12-05 — The Sleuth Kit intégré
 
 ### Ajouté
 - **The Sleuth Kit intégré à Mosaik.exe** (Windows) : plus rien à installer pour récupérer les fichiers supprimés avec leur nom sur ext2/3/4, HFS+, APFS, et lire les images E01, VHD, VMDK. Version officielle 4.14.0, empreinte SHA-256 vérifiée à la construction ; licences jointes. Sous Linux : le paquet `sleuthkit` reste utilisé s'il est installé.
+
+<a id="version-500"></a>
 
 ## [5.0.0] - 2026-12-05 — Nouvelle interface (1/4)
 
@@ -149,6 +197,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Navigation regroupée** : Accueil, Outils, Mosaïk Pro.
 - **Tous les outils sur l'accueil**, sans menu : récupérer, image disque, partitions, déverrouillage, effacement, destruction certifiée, santé, tri, rapport, surveillance. On choisit l'outil d'abord, puis le disque, puis on lance.
 
+<a id="version-450"></a>
+
 ## [4.5.0] - 2026-12-05 — MFT retrouvée sans partition
 
 ### Ajouté
@@ -156,6 +206,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Corrigé
 - **Destruction certifiée (Pro)** : les méthodes d'effacement s'affichent dès l'étape 2, un numéro de série illisible n'affiche plus de caractère cassé, et l'assistant occupe toute la fenêtre (clé de licence et boutons masqués).
+
+<a id="version-442"></a>
 
 ## [4.4.2] - 2026-12-05
 
@@ -165,15 +217,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Ajouté
 - **Menu « Mosaïk Pro »** toujours visible dans la barre latérale : licence, essai et outils Pro dans MosaikPro.exe ; présentation des outils Pro dans Mosaïk Basic.
 
+<a id="version-441"></a>
+
 ## [4.4.1] - 2026-12-05
 
 ### Ajouté
 - **Ultra Turbo (Mosaïk Pro)** : Pro peut remplacer la compression et le calcul d'empreintes de l'imageur par des versions parallèles, au résultat identique octet pour octet. Sans Pro, rien ne change.
 
+<a id="version-440"></a>
+
 ## [4.4.0] - 2026-12-05 — Outils Pro à écran générique
 
 ### Ajouté
 - **Outils Mosaïk Pro** : un outil Pro livré s'ouvre depuis la fenêtre Pro (bouton « Ouvrir »), avec ses champs et ses actions décrits par le module Pro ; Basic n'affiche que du texte (aucun HTML venu du module). Premier outil : déverrouillage BitLocker / LUKS avec clé connue. Fermer la fenêtre efface la clé saisie.
+
+<a id="version-433"></a>
 
 ## [4.3.3] - 2026-12-05
 
@@ -181,10 +239,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Effacement sécurisé** : les raisons d'un disque interdit débordaient de sa carte ; elles sont listées une par une, sans doublon, dans la carte. Un numéro de série illisible (cartes SD) n'affiche plus de caractère cassé.
 - **Fenêtre figée (suite)** : la remise au premier plan n'utilise plus « toujours au-dessus », qui bloquait la fenêtre sous Windows.
 
+<a id="version-432"></a>
+
 ## [4.3.2] - 2026-12-05
 
 ### Corrigé
 - **Fenêtre bloquée** : relancer Mosaïk pendant que sa fenêtre se chargeait pouvait figer WebView2 ; la croix ne fermait plus rien et Mosaik.exe restait en mémoire. La remise au premier plan attend maintenant la fin du chargement.
+
+<a id="version-431"></a>
 
 ## [4.3.1] - 2026-12-05 — Destruction certifiée (Mosaïk Pro)
 
@@ -193,6 +255,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Interne
 - Test de fermeture de la fenêtre : diagnostic détaillé en cas d'échec (processus, journal, pile Python).
+
+<a id="version-430"></a>
 
 ## [4.3.0] - 2026-12-04 — Plus robuste, code découpé, prêt pour Mosaïk Pro
 
@@ -222,6 +286,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Journal des anomalies non bloquantes (`turbo.dense_logger.Issues`) : une ligne WARN par type, agrégée (« 1 532 entrées MFT illisibles (premières : #12, #57…) »), avec la raison. Zones illisibles de l'imageur plafonnées à 10 lignes plus un résumé.
 - Tests de robustesse sur supports abîmés (`tests/test_robustesse_*.py`) : images tronquées, structures corrompues, secteurs illisibles simulés, fuzzing déterministe ; générateurs FAT12/FAT32, partitions logiques et variantes abîmées dans `tests/synth.py`.
 
+<a id="version-420"></a>
+
 ## [4.2.0] - 2026-12-01 — Effacement sécurisé sous Windows
 
 ### Ajouté
@@ -237,6 +303,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - La mention « Effacement sécurisé sous Windows : bientôt » disparaît de l'interface et des README.
 - Le comportement sous Linux est inchangé.
 
+<a id="version-410"></a>
+
 ## [4.1.0] - 2026-12-01 — Une vraie application Windows
 
 ### Ajouté
@@ -246,6 +314,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Corrigé
 - **Mosaïk restait en mémoire après la fermeture** (il fallait le tuer dans le Gestionnaire des tâches) : fermer la fenêtre ou cliquer sur « Quitter » arrête désormais complètement le programme. En mode navigateur, Mosaïk s'arrête seul quand l'onglet est fermé et qu'aucune tâche ne tourne.
 - Fermer la fenêtre pendant une tâche demande confirmation (les fichiers déjà récupérés sont conservés).
+
+<a id="version-400"></a>
 
 ## [4.0.0] - 2026-11-29 — Refonte totale : un atelier complet de récupération, gratuit
 
@@ -269,6 +339,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Bientôt
 - Effacement sécurisé sous Windows (indiqué « bientôt » dans l'interface ; disponible sous Linux). Fait en 4.2.0.
 
+<a id="version-310"></a>
+
 ## [3.1.0] - 2026-11-29 — New look, faster, secure SSD erase, reference tools
 
 ### Added
@@ -284,10 +356,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Selecting a disk in the Recover screen no longer affects disks listed in other screens.
 
+<a id="version-302"></a>
+
 ## [3.0.2] - 2026-11-24
 
 ### Fixed
 - Windows checks the elevation of the running process and tests read access by opening the selected source read-only. Device errors now include the system message.
+
+<a id="version-301"></a>
 
 ## [3.0.1] - 2026-11-22 — Linux package
 
@@ -297,6 +373,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Linux package: Unix line endings and executable permissions (the first upload, built on the Windows runner, had CRLF line endings and `install.sh` failed).
 - The Linux (`install.sh`) and Windows (`install-windows.ps1`) installers now copy the `turbo/` package: the **Organise & search** mode and `mosaik turbo` failed with `No module named 'turbo'` after installation.
+
+<a id="version-300"></a>
 
 ## [3.0.0] - 2026-11-22 — Organise & search (Mosaïk Turbo)
 
@@ -315,6 +393,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Recovery log lines now use the dense format `[HH:MM:SS] [STATUS] [MODULE] message`.
 
+<a id="version-220"></a>
+
 ## [2.2.0] - 2026-11-17 — Windows: Mosaik.exe
 
 ### Added
@@ -325,6 +405,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The `.bat` / `.ps1` installer is kept as an alternative; `Mosaik.exe` is now the recommended way on Windows.
 
+<a id="version-210"></a>
+
 ## [2.1.0] - 2026-11-16 — Online version
 
 ### Added
@@ -334,6 +416,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Engine: works without threads or `os.pread` (browser), progress and per-file hooks.
 - Interface: relative asset paths, image drop zone and download buttons in online mode.
+
+<a id="version-200"></a>
 
 ## [2.0.0] - 2026-11-16 — Major update: speed and Windows port
 
@@ -360,6 +444,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Poppins font bundled (WOFF2, SIL OFL 1.1) and served locally, so the interface title matches the logo even when Poppins is not installed.
 - Vendor IDs such as `0x1af4` are no longer shown as disk names.
 - After a scan, reopening the interface shows the results instead of the setup screen.
+
+<a id="version-100"></a>
 
 ## [1.0.0] - 2026-11-16
 

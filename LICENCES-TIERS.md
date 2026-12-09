@@ -6,3 +6,7 @@
 | pywebview | Fenêtre de l'application | BSD-3-Clause | https://github.com/r0x0r/pywebview |
 
 Ces composants sont distribués sans modification, sous leur propre licence.
+
+## Annonces vocales prégénérées
+
+Mosaïk distribue les extraits parlés en français, anglais et néerlandais sous forme de MP3. Les sources, attributions et informations de licence figurent avec les fichiers audio. [Annonces Mosaïk](ui/voice/README.md)

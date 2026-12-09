@@ -22,46 +22,68 @@ function feedbackBip(frequence, delai = 0){
   }catch(e){}
 }
 
-function feedbackVoix(){
-  const locales = speechSynthesis.getVoices?.() || [];
-  const langue = LOCALES[LANG].toLowerCase();
-  const compatibles = locales.filter(v => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === LANG);
-  const naturelle = v => /natural|enhanced|premium|neural/i.test(v.name);
-  return compatibles.find(v => naturelle(v) && v.lang.toLowerCase() === langue)
-    || compatibles.find(naturelle)
-    || compatibles.find(v => v.lang.toLowerCase() === langue)
-    || compatibles[0];
+const feedbackFile = [];
+let feedbackPlayer = null;
+
+function feedbackArreter(){
+  feedbackFile.length = 0;
+  if(feedbackPlayer){
+    const player = feedbackPlayer;
+    feedbackPlayer = null;
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
 }
 
-function feedbackParler(texte, remplacer = false){
-  if(!feedbackOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-  try{
-    const annonce = new SpeechSynthesisUtterance(texte);
-    const voix = feedbackVoix();
-    if(voix) annonce.voice = voix;
-    annonce.lang = voix ? voix.lang : LOCALES[LANG];
-    annonce.rate = .94;
-    annonce.volume = .65;
-    if(remplacer) speechSynthesis.cancel();
-    speechSynthesis.speak(annonce);
-  }catch(e){}
+function feedbackSuivant(){
+  if(feedbackPlayer || !feedbackFile.length) return;
+  const cle = feedbackFile.shift();
+  const player = new Audio(`ui/voice/${LANG}/${cle}.mp3`);
+  feedbackPlayer = player;
+  player.volume = .65;
+  const avancer = () => {
+    if(feedbackPlayer !== player) return;
+    feedbackPlayer = null;
+    feedbackSuivant();
+  };
+  player.onended = avancer;
+  player.onerror = avancer;
+  player.play().catch(avancer);
+}
+
+function feedbackParler(cle, remplacer = false){
+  if(!feedbackOn || typeof Audio !== "function") return;
+  if(remplacer) feedbackArreter();
+  feedbackFile.push(cle);
+  feedbackSuivant();
+}
+
+function feedbackOutil(cle){
+  if(cle) feedbackParler(cle, !suiviSonore);
 }
 
 function feedbackStart(kind){
   feedbackBip(440);
   feedbackBip(660, .09);
-  feedbackParler(t(kind === "recup" ? "js.feedback.analysis_start" : "js.feedback.test"), true);
+  const annonce = {recup:"analysis_start", partitions:"partitions_start", image:"image_start"}[kind] || "test";
+  feedbackParler("js.feedback." + annonce, true);
 }
 
 function feedbackPercent(palier){
-  feedbackParler(t("js.feedback.percent", {n: palier}));
+  feedbackParler("js.feedback.percent." + palier);
 }
 
-function feedbackDone(kind, scan = false){
-  if(scan) feedbackPercent(100);
+function feedbackDone(kind, phase = "termine"){
+  if(phase !== "termine"){
+    feedbackParler("js.feedback." + (phase === "arrete" ? "stopped" : "error"), true);
+    return;
+  }
+  if(kind !== "health") feedbackPercent(100);
   feedbackBip(590);
   feedbackBip(790, .09);
-  feedbackParler(t(scan ? "js.feedback.scan_done" : "js.feedback.analysis_done"));
+  const annonce = {image:"image_done", health:"analysis_done"}[kind] || "scan_done";
+  feedbackParler("js.feedback." + annonce);
 }
 
 feedbackToggle.onclick = () => {
@@ -69,11 +91,14 @@ feedbackToggle.onclick = () => {
   feedbackToggle.setAttribute("aria-pressed", feedbackOn);
   try{ localStorage.setItem("mosaik-feedback", feedbackOn ? "on" : "off"); }catch(e){}
   if(feedbackOn) feedbackBip(620);
-  else if(window.speechSynthesis) speechSynthesis.cancel();
+  else feedbackArreter();
 };
 document.addEventListener("click", e => {
-  if(e.target.closest(".tool:not(:disabled), .scard:not(:disabled), .dev:not(:disabled)")){
+  const carte = e.target.closest(".tool:not(:disabled)");
+  const raccourci = e.target.closest("#navTurbo, #navSanit, #navReport, #navHisto, #hParts, #hRaid, #hUnlock, #hHex");
+  if(carte || raccourci || e.target.closest(".scard:not(:disabled), .dev:not(:disabled)")){
     feedbackBip(620);
     feedbackBip(830, .055);
   }
+  feedbackOutil(carte?.dataset.voice || raccourci?.dataset.i18n || raccourci?.querySelector("[data-i18n]")?.dataset.i18n);
 }, true);

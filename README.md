@@ -18,13 +18,15 @@ Windows 10/11 · [🇫🇷 Français](README.fr.md)
 
 </div>
 
+[Features](#what-mosaïk-does-exactly) · [Recovery tutorial](#recovery-tutorial) · [Version history](#version-history) · [Full changelog](CHANGELOG.md)
+
 ## In one sentence
 
 Mosaïk recovers photos, documents, music and videos lost from a disk, USB stick or memory card, **even when files are fragmented**, and permanently erases a drive with a certificate. Recovery opens the source read-only. Cloning, formatting and erasing write to their target.
 
 ## One window, every tool
 
-**Home in 3 steps**: pick the tool (all visible, grouped by purpose), pick the disk, start. The "Tâche en cours" page shows the disk map, the log and the recovered files, with previews for photos, audio, video and PDF. The interface is in French.
+**Home in 3 steps**: pick the tool (all visible, grouped by purpose), pick the disk, start. The "Tâche en cours" page shows the disk map, the log and the recovered files, with previews for photos, audio, video and PDF. The interface is available in French, English and Dutch.
 
 **Advanced mode** (left menu): every setting on one page, in collapsible groups (method, file types, hardware errors, RAID, hex view). S.M.A.R.T. health and read-only mode stay on top.
 
@@ -44,6 +46,14 @@ Mosaïk recovers photos, documents, music and videos lost from a disk, USB stick
 | **Certified erase** | NVMe Sanitize or full overwrite (NIST SP 800-88), sample verification, **PDF certificate with the workshop's name and logo**. System drive refused. |
 | **Organise and search** | Sort by real type, duplicates skipped, search index, network sources (SMB, NFS, SFTP). |
 | **Monitoring and reports** | CPU, RAM, temperatures with automatic pause; hex view; client report to print or save as PDF; CSV report with hashes. |
+
+| **File repair** | Creates a separate repaired copy for supported JPEG, PNG, MP4/MOV, Office/ODF, ZIP and PDF structures and records the result. |
+| **NTFS deletion history** | The USN journal can recover names and paths of recently deleted entries, even when the file record has been reused. File contents depend on which data remains readable. |
+| **Guided diagnosis and field work** | Six scenarios propose settings. The advanced view supports byte ranges and saved .mosaik sessions, and the rescue guide covers Linux and Windows PE. |
+| **Search and select** | Tree view, filters, previews and selective copying. Photo organisation groups copies by date or camera and identifies visually similar pictures. |
+| **External tools** | The manager points to the official sources for tools such as TestDisk, PhotoRec, Windows File Recovery and Recuva. External tools have their own requirements. |
+
+**420 is the number of formats recognised by signature.** The number of recovered files depends on the source and recovery method.
 
 <!-- formats:debut -->
 ## All 420 file formats found by signature
@@ -108,6 +118,51 @@ On Linux, `sudo mosaik --cli /dev/sdb --sortie /media/external/recovery` starts 
 - The native interface listens on `127.0.0.1` and uses a session token for its operations.
 - Cloning writes to the destination drive. Formatting and erasing require confirmation. Verify the destination before confirming.
 - Success depends on the drive condition, encryption, TRIM and overwrites. For repeated clicking, disconnections or irreplaceable data, consider stopping and consulting a recovery specialist.
+
+## Version history
+
+Work in progress for v14 is listed in [Development in progress](CHANGELOG.md#développement-en-cours). See the [full changelog](CHANGELOG.md) for additions, changes, fixes and limitations.
+
+| Version | Highlights and fixes |
+|---|---|
+| [13.1.0](CHANGELOG.md#version-1310) | File and folder pickers, a 10-second final confirmation delay and native Windows and Linux sensors. |
+| [13.0.0](CHANGELOG.md#version-1300) | 10% voice milestones, confirmation tones, reflections and smooth transitions. Included in release 13.1.0. |
+| [12.5.0](CHANGELOG.md#version-1250) | GNOME-inspired layout, tool-family colours, lighter startup, voice announcements, tutorials and mini-wiki. |
+| [12.0.1](CHANGELOG.md#version-1201) | Bundled translations fix visible translation keys and clarify tool groups. |
+| [12.0.0](CHANGELOG.md#version-1200) | Shared catalogue, vector tool cards and hardened disk writes, carving, decompression and local API. |
+| [10.0.5](CHANGELOG.md#version-1005) | Read-only HPA/DCO preparation. Removing hidden areas requires confirmation. |
+| [10.0.4](CHANGELOG.md#version-1004) | Startup chime played natively by Windows. |
+| [10.0.3](CHANGELOG.md#version-1003) | Lost-MFT search capped at 64 GiB with visible progress. Credits clarified. |
+| [10.0.2](CHANGELOG.md#version-1002) | Full list of 420 extensions, startup audio fix and bundled smartctl. |
+| [10.0.1](CHANGELOG.md#version-1001) | Centred startup animation and seasonal variant. |
+| [10.0.0](CHANGELOG.md#version-1000) | Scenario-based guidance, previews and selective extraction, file repair, USN journal, range scans and sessions. |
+| [9.0.0](CHANGELOG.md#version-900) | Built-in ext2/3/4 and APFS readers, snapshots and journals, fixed post-install launch. |
+| [8.0.1](CHANGELOG.md#version-801) | Removed The Sleuth Kit from the default path after fls.exe hangs. |
+| [8.0.0](CHANGELOG.md#version-800) | New file systems and signatures, phone copying, three languages, history, benchmarks and USB rescue. |
+| [7.0.1](CHANGELOG.md#version-701) | Restored the three-step workflow, suppressed disruptive console windows and improved CPU sensing. |
+| [7.0.0](CHANGELOG.md#version-700) | Free built-in advanced tools, reverse reads, hex view and hardware settings. |
+| [6.0.0](CHANGELOG.md#version-600) | Central hub, Lab theme, direct disk selection and read retry, block and timeout controls. |
+| [5.1.0](CHANGELOG.md#version-510) | Historically bundled The Sleuth Kit with build-time hash verification. |
+| [5.0.0](CHANGELOG.md#version-500) | Home tool catalogue, grouped navigation, themes and live task status. |
+| [4.5.0](CHANGELOG.md#version-450) | MFT search without a partition and fixes to the certified erase wizard. |
+| [4.4.2](CHANGELOG.md#version-442) | Native window with verified WebView2 installation and visible Pro access. |
+| [4.4.1](CHANGELOG.md#version-441) | Ultra Turbo extension hook for compression and hashing. |
+| [4.4.0](CHANGELOG.md#version-440) | Generic screens for advanced tools. |
+| [4.3.3](CHANGELOG.md#version-433) | Readable disk refusal reasons and serial number cleanup. |
+| [4.3.2](CHANGELOG.md#version-432) | Fixed foreground activation and window shutdown. |
+| [4.3.1](CHANGELOG.md#version-431) | Certified erase wizard and shutdown diagnostics. |
+| [4.3.0](CHANGELOG.md#version-430) | Modular code, pause, MFT mirror, corrupted-structure safeguards and aggregated logging. |
+| [4.2.0](CHANGELOG.md#version-420) | Windows secure erase, disk identification and target safeguards. |
+| [4.1.0](CHANGELOG.md#version-410) | Native Windows window and integration fixes. |
+| [4.0.0](CHANGELOG.md#version-400) | Unified workshop for recovery, imaging, partitions and disk health. |
+| [3.1.0](CHANGELOG.md#version-310) | Interface and performance changes, SSD erase and complementary tool references. |
+| [3.0.2](CHANGELOG.md#version-302) | Windows checks process elevation and tests the source in read-only mode. Device errors include the system message. |
+| [3.0.1](CHANGELOG.md#version-301) | Linux package and installation and detection fixes. |
+| [3.0.0](CHANGELOG.md#version-300) | Mosaïk Turbo for sorting, indexing and finding files. |
+| [2.2.0](CHANGELOG.md#version-220) | Standalone Mosaik.exe distribution for Windows. |
+| [2.1.0](CHANGELOG.md#version-210) | Introduced the historical online edition, removed in 10.0.0. |
+| [2.0.0](CHANGELOG.md#version-200) | Windows port, engine speedups, documentation and distribution. |
+| [1.0.0](CHANGELOG.md#version-100) | First public file recovery version. |
 
 ## Contribute
 
