@@ -18,8 +18,8 @@ jobs:
   exe:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Version
@@ -312,7 +312,7 @@ jobs:
           Write-Host "Installeur vérifié : installation, raccourcis et désinstallation propres."
           Get-ChildItem dist | Format-Table Name, Length | Out-String | Write-Host
       - name: Déposer les exécutables Windows
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Mosaik-Windows-${{ steps.v.outputs.version }}
           path: |
