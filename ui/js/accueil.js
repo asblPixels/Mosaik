@@ -44,7 +44,7 @@ function svg(n){ return `<svg class="ic"><use href="#i-${n}"/></svg>`; }
 
 function toolCard(x, {selected = false, details = ""} = {}){
   const cls = "tool" + (x.hero ? " hero" : "") + (selected ? " sel" : "");
-  return `<button type="button" class="${cls}" data-k="${esc(x.k)}" data-voice="${esc(x.name)}" data-cat="${esc(x.cat)}"${x.run ? "" : ` aria-pressed="${selected}"`} data-tip="${esc(t(x.tip))}"><span class="ti" aria-hidden="true">${svg(x.icon)}</span><span class="tool-copy"><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${details}</span></button>`;
+  return `<button type="button" class="${cls}" data-k="${esc(x.k)}" data-cat="${esc(x.cat)}"${x.run ? "" : ` aria-pressed="${selected}"`} data-tip="${esc(t(x.tip))}"><span class="ti" aria-hidden="true">${svg(x.icon)}</span><span class="tool-copy"><b>${esc(t(x.name))}</b><span class="d">${esc(t(x.desc))}</span>${details}</span></button>`;
 }
 
 /* ═══════════ Initialisation ═══════════ */

@@ -35,7 +35,6 @@ function guideChoisir(k){
   const s = scen(k); if(!s) return;
   G = {k, voir: false, reverse: false, diag: null};
   tool = s.tool; renderTools();
-  feedbackOutil(TOOLTXT[tool][0]);
   show("gScen", false); show("homeHead", false); show("gBar", true);
   $("gBarTxt").textContent = t(s.name); $("gBarIc").innerHTML = svg(s.icon);
   $("st2s").textContent = t(s.name);

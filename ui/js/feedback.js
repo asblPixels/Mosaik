@@ -22,32 +22,15 @@ function feedbackBip(frequence, delai = 0){
   }catch(e){}
 }
 
-// Les retours de navigation sont visuels. Les bips restent réglables.
-function feedbackArreter(){}
-function feedbackParler(){}
-function feedbackOutil(){}
-
-function feedbackStart(kind){
+function feedbackStart(){
   feedbackBip(440);
   feedbackBip(660, .09);
-  const annonce = {recup:"analysis_start", partitions:"partitions_start", image:"image_start"}[kind] || "test";
-  feedbackParler("js.feedback." + annonce, true);
-}
-
-function feedbackPercent(palier){
-  feedbackParler("js.feedback.percent." + palier);
 }
 
 function feedbackDone(kind, phase = "termine"){
-  if(phase !== "termine"){
-    feedbackParler("js.feedback." + (phase === "arrete" ? "stopped" : "error"), true);
-    return;
-  }
-  if(kind !== "health") feedbackPercent(100);
+  if(phase !== "termine") return;
   feedbackBip(590);
   feedbackBip(790, .09);
-  const annonce = {image:"image_done", health:"analysis_done"}[kind] || "scan_done";
-  feedbackParler("js.feedback." + annonce);
 }
 
 feedbackToggle.onclick = () => {
@@ -55,7 +38,6 @@ feedbackToggle.onclick = () => {
   feedbackToggle.setAttribute("aria-pressed", feedbackOn);
   try{ localStorage.setItem("mosaik-feedback", feedbackOn ? "on" : "off"); }catch(e){}
   if(feedbackOn) feedbackBip(620);
-  else feedbackArreter();
 };
 document.addEventListener("click", e => {
   const carte = e.target.closest(".tool:not(:disabled)");
@@ -64,5 +46,4 @@ document.addEventListener("click", e => {
     feedbackBip(620);
     feedbackBip(830, .055);
   }
-  feedbackOutil(carte?.dataset.voice || raccourci?.dataset.i18n || raccourci?.querySelector("[data-i18n]")?.dataset.i18n);
 }, true);

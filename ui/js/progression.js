@@ -7,10 +7,9 @@ function mapColors(){ COLORS = {}; for(let i = 0; i < 10; i++) COLORS[String(i)]
 const COLS = 60, ROWS = 40;
 const LEG = [["0","js.leg.0"],["1","js.leg.1"],["2","js.leg.2"],["4","js.leg.4"],["5","js.leg.5"],["6","js.leg.6"],["7","js.leg.7"],["8","js.leg.8"],["9","js.leg.9"],["3","js.leg.3"]];
 function legend(){ $("legend").innerHTML = LEG.map(([k, l]) => `<span><i style="background:${COLORS[k]}"></i>${esc(t(l))}</span>`).join(""); }
-let suiviSonore = false, lectureStatut = false, palierSonore = 0;
+let suiviSonore = false, lectureStatut = false;
 function startRun(kind){
   suiviSonore = !!kind;
-  palierSonore = 0;
   if(kind) feedbackStart(kind);
   files = []; filter = "Tous"; lastMap = ""; $("gallery").innerHTML = '<div class="empty">' + esc(t("js.run.empty")) + '</div>';
   $("resultBox").innerHTML = ""; exMaj(); show("navRun", true); go("run"); startPolling();
@@ -39,13 +38,6 @@ async function poll(){
   cur = s;
   document.body.classList.toggle("task-active", !!s.running && !s.paused);
   const pct = s.size ? Math.max(0, Math.min(100, 100 * s.pos / s.size)) : 0;
-  if(suiviSonore && s.running && !s.paused && (s.phase === "analyse" || s.kind === "image" && s.step === "lecture")){
-    const palier = Math.min(90, Math.floor(pct / 10) * 10);
-    while(palierSonore < palier){
-      palierSonore += 10;
-      feedbackPercent(palierSonore);
-    }
-  }
   const names = {attente:t("js.phase.attente"), chargement:t("js.phase.chargement"), clonage:t("js.phase.clonage"), noms:t("js.phase.noms"), analyse:t("js.phase.analyse"), termine:t("js.phase.termine"), arrete:t("js.phase.arrete"), erreur:t("js.phase.erreur")};
   { const kn = KIND[s.kind] ? t(KIND[s.kind]) : t("js.kind.task"); $("runTitle").textContent = s.running ? t("js.run.ing", {k: kn}) : kn; }
   $("runSrc").textContent = s.source ? t("js.run.src", {s: s.source}) : "";
