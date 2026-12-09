@@ -17,6 +17,7 @@ from pathlib import Path
 WINDOWS = os.name == "nt"
 PROC = "/proc"
 SYS = "/sys/class"
+DEV = "/dev"
 # LibreHardwareMonitorLib (MPL-2.0) embarquée dans l'exe : dossier lhm/ (voir release.yml)
 LHM_DIR = os.path.join(getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lhm")
 LHM_PERIODE = 10.0
@@ -316,7 +317,7 @@ def temp_disque(dev):
     if WINDOWS:
         return _win_temp_disque(dev)
     chemin = Path(os.path.realpath(dev))
-    if chemin.parent != Path("/dev"):
+    if chemin.parent != Path(DEV).resolve():
         return None, None
     nom = chemin.name
     bloc = Path(SYS, "block", nom)
@@ -352,7 +353,7 @@ def _disques_locaux():
             return []
         return [sanitize_win.device_path(int(nom[13:])) for nom in liste[:taille].split("\0")
                 if re.fullmatch(r"PhysicalDrive[0-9]+", nom, re.I)]
-    return ["/dev/" + bloc.name for bloc in Path(SYS, "block").glob("*")
+    return [str(Path(DEV, bloc.name)) for bloc in Path(SYS, "block").glob("*")
             if (bloc / "device").exists() and not (bloc / "partition").is_file()]
 
 

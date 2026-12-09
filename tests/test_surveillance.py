@@ -174,7 +174,10 @@ def test_temperature_disque_depuis_sysfs(tmp_path, monkeypatch):
     zone.mkdir(parents=True)
     (zone / "temp1_input").write_text("38500")
     (zone / "temp2_input").write_text("-273000")
-    assert sv.temp_disque("/dev/sdb") == (38.5, "hdd")
+    appareils = tmp_path / "dev"
+    appareils.mkdir()
+    monkeypatch.setattr(sv, "DEV", str(appareils))
+    assert sv.temp_disque(str(appareils / "sdb")) == (38.5, "hdd")
     assert sv.temp_disque(str(tmp_path / "sdb")) == (None, None)
 
 
