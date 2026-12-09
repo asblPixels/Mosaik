@@ -33,6 +33,11 @@ def _read(path):
 
 def public(path):
     """Réponse pour un fichier public, ou None si le chemin n'en est pas un."""
+    if path == "/pixels-logo.png":
+        return 200, _read(os.path.join(HERE, "assets", "pixels-logo.png")), "image/png"
+    if path in ("/licence.txt", "/licences-tiers.txt"):
+        nom = "LICENSE" if path == "/licence.txt" else "LICENCES-TIERS.md"
+        return 200, _read(os.path.join(HERE, nom)), "text/plain; charset=utf-8"
     if path in ("/logo.svg", "/favicon.svg"):
         try:
             return 200, _read(os.path.join(HERE, "assets", "mosaik-icon.svg")), "image/svg+xml"
