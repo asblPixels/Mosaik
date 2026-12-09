@@ -18,6 +18,8 @@ Windows 10/11 · [🇬🇧 English](README.md)
 
 </div>
 
+[Fonctionnalités](#ce-que-mosaïk-fait-très-exactement) · [Tutoriel](#tutoriel-de-récupération) · [Historique](#historique-des-versions) · [Journal détaillé](CHANGELOG.md)
+
 ## En une phrase
 
 Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque, une clé USB ou une carte mémoire, **même quand les fichiers sont fragmentés**, et efface définitivement un disque avec certificat. La récupération lit la source. Le clonage, le formatage et l’effacement écrivent sur leur cible.
@@ -44,6 +46,14 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 | **Effacement certifié** | NVMe Sanitize ou écrasement complet (NIST SP 800-88), vérification par échantillons, **certificat PDF au nom et au logo de l'atelier**. Disque système refusé. |
 | **Organiser et chercher** | Tri par type réel, doublons écartés, index de recherche, sources réseau (SMB, NFS, SFTP). |
 | **Suivi et rapports** | CPU, RAM, températures avec pause automatique ; analyse hexadécimale ; rapport client à imprimer ou enregistrer en PDF ; rapport CSV avec empreintes. |
+
+| **Réparation de fichiers** | Produit une copie réparée pour les structures JPEG, PNG, MP4/MOV, Office/ODF, ZIP et PDF prises en charge, avec rapport. |
+| **Historique des suppressions NTFS** | Le journal USN peut retrouver les noms et chemins de fichiers supprimés récemment même si leur entrée a été réutilisée. Le contenu dépend des données encore lisibles. |
+| **Diagnostic guidé et interventions** | Six situations proposent des réglages. Le mode avancé permet de limiter la zone à analyser et de rouvrir des sessions .mosaik. Le guide de secours couvre Linux et Windows PE. |
+| **Explorer et sélectionner** | Arborescence, filtres, aperçus et copie des fichiers choisis. Le tri photo regroupe les copies par date ou appareil et repère les images similaires. |
+| **Outils externes** | Le gestionnaire indique les sources officielles d’outils comme TestDisk, PhotoRec, Windows File Recovery et Recuva. Leurs propres prérequis s’appliquent. |
+
+**420 désigne les formats reconnus par signature.** Le nombre de fichiers récupérés dépend du support et de la méthode.
 
 <!-- formats:debut -->
 ## Les 420 formats retrouvés par signature
@@ -108,6 +118,51 @@ En ligne de commande sous Linux, une récupération vers un disque externe peut 
 - L’interface native écoute sur `127.0.0.1` et les opérations sont protégées par un jeton de session.
 - Le clonage écrit sur la destination. Le formatage et l’effacement demandent une confirmation. Vérifiez le support cible avant de valider.
 - Le résultat dépend de l’état du support, du chiffrement, de TRIM et de l’écrasement des données. Si le disque claque à répétition, se déconnecte ou contient des données irremplaçables, privilégiez l’arrêt et un diagnostic spécialisé.
+
+## Historique des versions
+
+Les changements en cours de préparation pour la v14 figurent dans [Développement en cours](CHANGELOG.md#développement-en-cours). Le [journal détaillé](CHANGELOG.md) donne les ajouts, reprises, corrections et limites par version.
+
+| Version | Évolutions et corrections |
+|---|---|
+| [13.1.0](CHANGELOG.md#version-1310) | Sélecteurs de fichiers et dossiers, confirmation finale différée de 10 secondes, sondes natives Windows et Linux. |
+| [13.0.0](CHANGELOG.md#version-1300) | Voix par paliers de 10 %, bips, reflets et transitions douces. Changements intégrés à la version 13.1.0. |
+| [12.5.0](CHANGELOG.md#version-1250) | Interface inspirée de GNOME, couleurs par famille, démarrage allégé, annonces vocales, tutoriels et mini-wiki. |
+| [12.0.1](CHANGELOG.md#version-1201) | Traductions embarquées, correction des clés visibles et clarification des familles d’outils. |
+| [12.0.0](CHANGELOG.md#version-1200) | Catalogue commun, cartes vectorielles, protections sur les écritures disque, le carving, la décompression et l’API locale. |
+| [10.0.5](CHANGELOG.md#version-1005) | Lecture seule des zones HPA/DCO pendant la préparation, confirmation nécessaire pour leur retrait. |
+| [10.0.4](CHANGELOG.md#version-1004) | Carillon d’ouverture joué par Windows. |
+| [10.0.3](CHANGELOG.md#version-1003) | Recherche des MFT perdues bornée à 64 Gio et progression visible. Crédits précisés. |
+| [10.0.2](CHANGELOG.md#version-1002) | Liste des 420 extensions rendue complète, son d’ouverture corrigé et smartctl embarqué. |
+| [10.0.1](CHANGELOG.md#version-1001) | Animation d’ouverture recentrée et variante saisonnière. |
+| [10.0.0](CHANGELOG.md#version-1000) | Guidage par situation, aperçu et extraction sélective, réparation de fichiers, journal USN, analyse par zone et sessions. |
+| [9.0.0](CHANGELOG.md#version-900) | Lecteurs intégrés ext2/3/4 et APFS, instantanés et journaux, lancement en fin d’installation corrigé. |
+| [8.0.1](CHANGELOG.md#version-801) | Retrait de The Sleuth Kit du chemin par défaut après des blocages de fls.exe. |
+| [8.0.0](CHANGELOG.md#version-800) | Nouveaux systèmes de fichiers et signatures, téléphones, trois langues, historique, banc d’essai et secours USB. |
+| [7.0.1](CHANGELOG.md#version-701) | Retour du parcours en trois étapes, suppression des consoles parasites, meilleure sonde CPU. |
+| [7.0.0](CHANGELOG.md#version-700) | Outils avancés intégrés et gratuits, lecture inversée, vue hexadécimale et réglages matériels. |
+| [6.0.0](CHANGELOG.md#version-600) | Hub central, charte Labo, sélection directe des disques et contrôle des relectures, blocs et délais. |
+| [5.1.0](CHANGELOG.md#version-510) | Intégration historique de The Sleuth Kit avec contrôle d’empreinte à la construction. |
+| [5.0.0](CHANGELOG.md#version-500) | Catalogue sur l’accueil, navigation regroupée, thèmes et état de tâche en direct. |
+| [4.5.0](CHANGELOG.md#version-450) | Recherche de MFT sans partition et corrections de l’assistant d’effacement certifié. |
+| [4.4.2](CHANGELOG.md#version-442) | Ouverture native avec installation de WebView2 vérifiée et accès Pro visible. |
+| [4.4.1](CHANGELOG.md#version-441) | Accroche Ultra Turbo pour la compression et les empreintes. |
+| [4.4.0](CHANGELOG.md#version-440) | Écrans génériques pour les outils avancés. |
+| [4.3.3](CHANGELOG.md#version-433) | Texte des interdictions lisible et nettoyage des numéros de série. |
+| [4.3.2](CHANGELOG.md#version-432) | Correction de la remise au premier plan et de la fermeture. |
+| [4.3.1](CHANGELOG.md#version-431) | Assistant de destruction certifiée et diagnostic de fermeture. |
+| [4.3.0](CHANGELOG.md#version-430) | Code modularisé, pause, miroir MFT, garde-fous sur les structures corrompues et journaux agrégés. |
+| [4.2.0](CHANGELOG.md#version-420) | Effacement Windows, identification des disques et protections de la cible. |
+| [4.1.0](CHANGELOG.md#version-410) | Fenêtre native Windows et corrections d’intégration. |
+| [4.0.0](CHANGELOG.md#version-400) | Refonte de l’atelier avec récupération, imagerie, partitions et santé dans la même interface. |
+| [3.1.0](CHANGELOG.md#version-310) | Interface et performances revues, effacement SSD et références aux outils complémentaires. |
+| [3.0.2](CHANGELOG.md#version-302) | Windows vérifie l’élévation réelle et teste l’accès en lecture seule. Les erreurs incluent le message système. |
+| [3.0.1](CHANGELOG.md#version-301) | Paquet Linux et correctifs d’installation et de détection. |
+| [3.0.0](CHANGELOG.md#version-300) | Mosaïk Turbo pour classer, indexer et retrouver les fichiers. |
+| [2.2.0](CHANGELOG.md#version-220) | Distribution sous forme de Mosaik.exe pour Windows. |
+| [2.1.0](CHANGELOG.md#version-210) | Introduction de la version en ligne historique, retirée en 10.0.0. |
+| [2.0.0](CHANGELOG.md#version-200) | Portage Windows, accélérations du moteur, documentation et distribution. |
+| [1.0.0](CHANGELOG.md#version-100) | Première version publique de la récupération de fichiers. |
 
 ## Contribuer
 
