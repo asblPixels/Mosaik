@@ -70,6 +70,40 @@ def test_fat16_fichiers_existants_en_option():
         assert len(live) == 1 and live[0]["status"] == "intact" and live[0]["path"] == "GARDE.TXT"
 
 
+def test_recovery_has_no_420_file_limit(tmp_path):
+    files = [{"name": "F%04d" % i, "ext": "ZZZ",
+              "data": i.to_bytes(2, "little"), "deleted": True}
+             for i in range(425)]
+    vol, _ = synth.fat16_volume(files)
+    out = tmp_path / "out"
+    with FileReader(_write(tmp_path, vol)) as reader:
+        result = fs_undelete.recover(reader, [(0, "volume")], out)
+    assert len(result) == len(files)
+    assert sorted(_collect(out).values()) == sorted(f["data"] for f in files)
+
+
+def test_ntfs_recovers_empty_resident_file(tmp_path):
+    files = [{"name": "vide", "data": b"", "deleted": True, "resident": True}]
+    vol, _ = synth.ntfs_volume(files)
+    out = tmp_path / "out"
+    with FileReader(_write(tmp_path, vol)) as reader:
+        result = fs_undelete.recover(reader, [(0, "volume")], out)
+    assert len(result) == 1
+    assert _collect(out) == {"volume_NTFS/vide": b""}
+
+
+def test_fat_and_exfat_recover_empty_files(tmp_path):
+    for fixture, fs in [(synth.fat16_volume, "FAT16"), (synth.exfat_volume, "exFAT")]:
+        files = [{"name": "GARDE", "ext": "TXT", "data": b""}]
+        vol, _ = fixture(files)
+        out = tmp_path / fs
+        with FileReader(_write(tmp_path, vol)) as reader:
+            assert not fs_undelete.recover(reader, [(0, "volume")], out)
+            result = fs_undelete.recover(reader, [(0, "volume")], out, include_live=True)
+        assert len(result) == 1
+        assert list(_collect(out).values()) == [b""]
+
+
 def test_exfat_supprime_contigu():
     files = [{"name": "Vidéo du mariage.mp4", "data": _data(50000, 5), "deleted": True},
              {"name": "présent.txt", "data": _data(1000, 6), "deleted": False}]
@@ -112,19 +146,18 @@ def test_ntfs_mft_noms_chemins_fragments_residents():
     assert abs(st.st_mtime - 1700000000) < 2
 
 
-def test_ntfs_clusters_reattribues_signales():
-    files = [{"name": "ancien.jpg", "data": _data(8192, 10), "deleted": True}]
+def test_ntfs_clusters_reattribues_signales(tmp_path):
+    files = [{"name": "ancien.jpg", "data": _data(4096 * 80, 10), "deleted": True}]
     vol, _ = synth.ntfs_volume(files)
-    vol = bytearray(vol)
-    # on marque le cluster 64 comme réutilisé dans $Bitmap (enregistrement 6, données résidentes)
-    tmp = tempfile.mkdtemp()
-    with FileReader(_write(tmp, bytes(vol))) as r:
-        v = fs_undelete.open_volume(r, 0)
-        v._bitmap()
-        v.bitmap = bytearray(v.bitmap)
-        v.bitmap[64 // 8] |= 1 << (64 % 8)
-        e = v.walk()[0]
-        assert e["status"] == "écrasé ?"
+    with FileReader(_write(tmp_path, vol)) as reader:
+        volume = fs_undelete.open_volume(reader, 0)
+        bitmap = volume._bitmap()
+        # Le fichier occupe les clusters 64 à 143, dont les derniers échappaient à l'ancien contrôle.
+        for cluster, status in [(63, "probable"), (64, "écrasé ?"), (134, "écrasé ?"),
+                                (143, "écrasé ?"), (144, "probable")]:
+            volume.bitmap = bytearray(bitmap)
+            volume.bitmap[cluster // 8] |= 1 << (cluster % 8)
+            assert volume.walk()[0]["status"] == status
 
 
 def test_safe_component():

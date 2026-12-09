@@ -22,46 +22,10 @@ function feedbackBip(frequence, delai = 0){
   }catch(e){}
 }
 
-const feedbackFile = [];
-let feedbackPlayer = null;
-
-function feedbackArreter(){
-  feedbackFile.length = 0;
-  if(feedbackPlayer){
-    const player = feedbackPlayer;
-    feedbackPlayer = null;
-    player.pause();
-    player.removeAttribute("src");
-    player.load();
-  }
-}
-
-function feedbackSuivant(){
-  if(feedbackPlayer || !feedbackFile.length) return;
-  const cle = feedbackFile.shift();
-  const player = new Audio(`ui/voice/${LANG}/${cle}.mp3`);
-  feedbackPlayer = player;
-  player.volume = .65;
-  const avancer = () => {
-    if(feedbackPlayer !== player) return;
-    feedbackPlayer = null;
-    feedbackSuivant();
-  };
-  player.onended = avancer;
-  player.onerror = avancer;
-  player.play().catch(avancer);
-}
-
-function feedbackParler(cle, remplacer = false){
-  if(!feedbackOn || typeof Audio !== "function") return;
-  if(remplacer) feedbackArreter();
-  feedbackFile.push(cle);
-  feedbackSuivant();
-}
-
-function feedbackOutil(cle){
-  if(cle) feedbackParler(cle, !suiviSonore);
-}
+// Les retours de navigation sont visuels. Les bips restent réglables.
+function feedbackArreter(){}
+function feedbackParler(){}
+function feedbackOutil(){}
 
 function feedbackStart(kind){
   feedbackBip(440);

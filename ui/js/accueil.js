@@ -130,6 +130,21 @@ async function miniHealth(){
 }
 
 /* ═══════════ Étape 2 : outil ═══════════ */
+function filtrerOutils(){
+  const recherche = $("toolSearch").value.trim().toLocaleLowerCase();
+  let visibles = 0;
+  document.querySelectorAll("#tools .tool").forEach(carte => {
+    carte.hidden = !carte.textContent.toLocaleLowerCase().includes(recherche);
+    if(!carte.hidden) visibles++;
+  });
+  document.querySelectorAll("#tools .tools").forEach(groupe => {
+    const vide = ![...groupe.children].some(carte => !carte.hidden);
+    groupe.hidden = vide;
+    groupe.previousElementSibling.hidden = vide;
+  });
+  $("toolEmpty").hidden = visibles > 0;
+}
+
 function renderTools(){
   const avail = x => !WEB || x.k === "deep";
   const bad = lastHealth && (lastHealth.verdict === "critique" || lastHealth.verdict === "surveiller");
@@ -148,13 +163,19 @@ function renderTools(){
   }).join("");
   const soon = [];
   if(WEB) soon.push(t("js.web.soon"));
+  filtrerOutils();
   $("soonBox").innerHTML = soon.map(s => `<div class="soon">${svg("info")}<span>${esc(s)}</span></div>`).join("");
 }
 $("tools").onclick = e => {
   const b = e.target.closest(".tool"); if(!b) return;
   const x = EXTRA.find(e2 => e2.k === b.dataset.k);
   if(x){ x.run(); return; }
-  tool = b.dataset.k; renderTools(); prepareTool();
+  tool = b.dataset.k;
+  if(tool === "deep"){
+    $("minsize").value = "0";
+    document.querySelector('[data-preset="all"]').click();
+  }
+  renderTools(); prepareTool();
   $("st2s").textContent = t((TOOLS.find(e2 => e2.k === tool) || {}).name || "");
   if(source){ setStep(3); } else { $("s1title").textContent = t("js.s1.which"); setStep(1); }
 };
@@ -175,11 +196,12 @@ function prepareTool(){
   show("go", tool !== "parts" && tool !== "health");
   if(rec){
     $("oRecupTitle").textContent = t(T[0]); $("oRecupLead").textContent = t(T[1]);
-    $("optNames").checked = tool !== "deep" && !WEB; $("optCarve").checked = tool !== "undelete";
+    $("optNames").checked = !WEB; $("optCarve").checked = tool !== "undelete";
     show("namesRow", !WEB); show("cloneRow", !WEB && sourceIsDevice); show("liveRow", !WEB); show("hashRow", !WEB); show("outBox", !WEB);
     syncTypes();
     $("namesHint").textContent = info.tsk ? t("js.names.tsk") : t("js.names.builtin");
   }
+  if(tool === "image") $("imgSource").textContent = sourceLabel || source || "—";
   if(tool === "parts"){ $("pOut").innerHTML = ""; alertBox("pErr", ""); }
   if(tool === "health"){ $("hOut").innerHTML = ""; show("hRead", sourceIsDevice); if(!sourceIsDevice) $("hOut").innerHTML = '<div class="alert info show">' + t("js.health.needdisk") + '</div>'; else if(lastHealth) renderHealth(lastHealth); }
   if(tool === "image" && !sourceIsDevice) alertBox("err", t("js.image.hint"), "info");
@@ -198,7 +220,7 @@ function checkGo(){
 function syncTypes(){ show("typesWrap", $("optCarve").checked); show("liveRow", !WEB && $("optNames").checked); }
 function setStep(n){
   if(n === 3 && !tool) n = 2;
-  step = n; show("s1", n === 1); show("s2", n === 2); show("s3", n === 3);
+  step = n; show("s1", n === 1); show("s2", true); show("s3", n === 3);
   ["st1","st2","st3"].forEach((id, i) => { $(id).classList.toggle("on", i + 1 === n); $(id).setAttribute("aria-selected", i + 1 === n); });
 }
 document.querySelector(".stepper").onclick = e => { const b = e.target.closest("button[data-s]"); if(b && !b.disabled) setStep(+b.dataset.s); };
@@ -248,3 +270,5 @@ $("go").onclick = async () => {
     startRun(tool === "parts" ? "partitions" : tool === "image" ? "image" : "recup");
   }catch(e){ alertBox("err", errMsg(e, "js.err.unknown")); }
 };
+
+$("toolSearch").addEventListener("input", filtrerOutils);

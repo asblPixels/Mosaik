@@ -32,6 +32,13 @@ def _sys_disks(sysdir):
 
 
 def same_physical_device(source_path, out_dir):
+    # Le contrôle doit aussi fonctionner avant de créer une destination imbriquée.
+    out_dir = os.path.realpath(out_dir)
+    while not os.path.exists(out_dir):
+        parent = os.path.dirname(out_dir)
+        if parent == out_dir:
+            break
+        out_dir = parent
     if WINDOWS:
         sp = source_path.upper()
         m = re.match(r"^\\\\\.\\PHYSICALDRIVE(\d+)$", sp)
@@ -49,8 +56,6 @@ def same_physical_device(source_path, out_dir):
         return False
     try:
         st = os.stat(source_path)
-        if not os.path.exists(out_dir):
-            out_dir = os.path.dirname(os.path.abspath(out_dir)) or "/"
         od = os.stat(out_dir).st_dev
     except OSError:
         return False

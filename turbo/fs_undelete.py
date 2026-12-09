@@ -353,7 +353,11 @@ class FatVolume:
                 gone = deleted or deleted_parent
                 if not gone and not include_live:
                     continue
-                if size == 0 or not self.valid(start):
+                if size == 0:
+                    res.append(dict(_fat_dates(e), path=full, size=0, deleted=gone, status="vide",
+                                    runs=[], data=b"", note="fichier vide"))
+                    continue
+                if not self.valid(start):
                     if gone:
                         res.append(dict(_fat_dates(e), path=full, size=size, deleted=True, status="vide", runs=[],
                                         note="fichier supprimé sans données"))
@@ -537,7 +541,11 @@ class ExFatVolume:
                     if not deleted and not include_live:
                         continue
                     mtime = _fat_time(mts >> 16, mts & 0xFFFF)
-                    if dlen == 0 or not self.valid(fc):
+                    if dlen == 0:
+                        res.append({"path": full, "size": 0, "deleted": deleted, "status": "vide",
+                                    "data": b"", "runs": [], "mtime": mtime, "note": "fichier vide"})
+                        continue
+                    if not self.valid(fc):
                         continue
                     cls = self.clusters(fc, dlen, nofat)
                     if not deleted:
@@ -801,9 +809,20 @@ class NtfsVolume:
                                 "#6", "enregistrement $Bitmap illisible")
         return self.bitmap
 
-    def allocated(self, lcn):
+    def allocated(self, lcn, count=1):
+        """Vérifie tous les clusters du fragment couverts par le bitmap."""
         bm = self._bitmap()
-        return bool(bm) and 0 <= lcn and lcn // 8 < len(bm) and bool(bm[lcn // 8] >> (lcn % 8) & 1)
+        end = min(lcn + count, len(bm) * 8)
+        if lcn < 0 or end <= lcn:
+            return False
+        first, start_bit = divmod(lcn, 8)
+        last, last_bit = divmod(end - 1, 8)
+        first_mask = 0xff << start_bit
+        last_mask = (1 << (last_bit + 1)) - 1
+        if first == last:
+            return bool(bm[first] & first_mask & last_mask)
+        return bool(bm[first] & first_mask or bm[last] & last_mask
+                    or bm.count(b"\x00", first + 1, last) != last - first - 1)
 
     def runs_bytes(self, runs, size, clipped=None):
         """Fragments en octets. Un fragment hors du volume (LCN négatif ou au-delà de la fin) est
@@ -920,8 +939,9 @@ class NtfsVolume:
                 if in_use:
                     entry["status"] = "intact"
                 else:
-                    reused = any(lcn is not None and any(self.allocated(lcn + k) for k in range(min(cnt, 64)))
-                                 for lcn, cnt in data["runs"])
+                    reused = any(off is not None and self.allocated((off - self.off) // self.cs,
+                                                                    (length + self.cs - 1) // self.cs)
+                                 for off, length in entry["runs"])
                     entry["status"] = "écrasé ?" if reused else "probable"
                     if reused:
                         entry["note"] = "des clusters ont été réattribués depuis la suppression"
@@ -1215,7 +1235,7 @@ def recover(reader, volumes, out_dir, include_live=False, stop=None, on_file=Non
             issues.emit(logger, log, prefix="%s : " % label)
             continue
         entries = [_bound(e, size, issues) for e in entries]
-        entries = [e for e in entries if e.get("size", 0) > 0 and (e.get("runs") or e.get("data") is not None or e.get("stream"))]
+        entries = [e for e in entries if e.get("data") is not None or (e.get("size", 0) > 0 and (e.get("runs") or e.get("stream")))]
         from turbo import fs_apple                   # iPod : artiste/titre rendus aux fichiers F00-F49
         entries = fs_apple.retitle_ipod(reader, entries, lambda m: say("OK", m))
         disparus = vol.journal().disparus() if vol.kind == "NTFS" and hasattr(vol, "journal") and vol.journal() else []

@@ -13,6 +13,25 @@
 | Téléphone accessible | **Copier depuis un téléphone** | Déverrouillez l’appareil et autorisez le transfert. L’outil copie les fichiers visibles et ne lit pas la mémoire brute. |
 | RAID ou NAS | Travailler à partir d’images des membres si possible. Consulter **Reconstruction RAID** | Notez l’ordre des membres, leurs tailles et les paramètres connus. Vérifiez le volume reconstruit avant d’extraire des fichiers. |
 
+## Trouver le plus de fichiers possible
+
+Le nombre affiché dans **À propos → Formats retrouvés par signature** désigne les formats reconnus. Le compteur de fichiers récupérés dépend de chaque analyse.
+
+1. Depuis une image du support, choisissez **Recherche profonde**. Gardez la recherche de noms et la recherche par signature actives, avec tous les formats sélectionnés. Les métadonnées peuvent restituer des fichiers sans extension ou dans un format inconnu du moteur de signatures.
+2. Cochez **Copier aussi les fichiers existants** si le volume est inaccessible dans votre système et si vous voulez également récupérer les fichiers encore présents.
+3. Vérifiez le rapport et les fichiers partiels. La déduplication par empreinte peut éviter d’enregistrer plusieurs copies d’un même contenu. Les secteurs écrasés et ceux restés illisibles ne peuvent pas être reconstruits par une seconde analyse logicielle.
+
+### Mesurer le taux de récupération
+
+L’objectif de 99 % se mesure sur un corpus de référence dont les originaux sont connus. Un résultat exact correspond à une copie dont le SHA-256 concorde avec l’original. Le rapport du banc compte séparément le contenu exact et la conservation du nom d’origine. Pour comparer des versions, utilisez le même corpus et séparez les résultats par système de fichiers et scénario de perte. Incluez les fichiers intacts, fragmentés, écrasés et ceux dont les métadonnées ont disparu dans les scénarios appropriés.
+
+Le scénario synthétique tourne sans privilèges et produit un rapport JSON.
+
+```sh
+MOSAIK_BENCH=1 MOSAIK_BENCH_JSON=resultats.json python -m pytest -q tests_bench/test_bench_recuperation.py -k mixte
+python tests_bench/resume.py resultats.json
+```
+
 ## Travailler sur une image
 
 Une image disque est une copie secteur par secteur. Un dossier de fichiers copiés ne contient généralement ni les zones libres ni les métadonnées nécessaires pour retrouver des fichiers supprimés.
