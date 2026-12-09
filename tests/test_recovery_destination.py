@@ -33,6 +33,8 @@ def test_same_disk_uses_existing_ancestor(tmp_path, monkeypatch):
             return SimpleNamespace(st_mode=stat.S_IFBLK, st_rdev=real_stat(tmp_path).st_dev)
         return real_stat(path, *args, **kwargs)
 
+    monkeypatch.setattr(disques.os, "major", lambda value: value, raising=False)
+    monkeypatch.setattr(disques.os, "minor", lambda value: 0, raising=False)
     monkeypatch.setattr(disques, "WINDOWS", False)
     monkeypatch.setattr(disques.os, "stat", fake_stat)
     monkeypatch.setattr(disques, "_sys_disks", lambda device: {device})
