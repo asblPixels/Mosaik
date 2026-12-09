@@ -76,7 +76,7 @@ function feedbackPercent(palier){
 
 function feedbackDone(kind, phase = "termine"){
   if(phase !== "termine"){
-    feedbackParler(phase === "arrete" ? "js.feedback.stopped" : "js.feedback.error", true);
+    feedbackParler("js.feedback." + (phase === "arrete" ? "stopped" : "error"), true);
     return;
   }
   if(kind !== "health") feedbackPercent(100);

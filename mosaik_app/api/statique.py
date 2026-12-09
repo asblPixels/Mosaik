@@ -19,7 +19,7 @@ from ..config import HERE, VERSION
 FONTS = re.compile(r"^/fonts/((?:Poppins-(?:Light|Regular|Medium|Bold)|InstrumentSans-(?:Regular|SemiBold)|"
                    r"PlusJakartaSans-(?:Regular|Medium|SemiBold)|JetBrainsMono-(?:Regular|SemiBold))\.woff2)$")
 UI = re.compile(r"^/ui/((?:js/)?[a-z0-9][a-z0-9-]*\.(css|js)|lang/(?:fr|en|nl)\.(json))$")
-VOIX = re.compile(r"^/ui/(voice/(?:fr|en|nl)/[a-zA-Z0-9.]+\.mp3)$")
+VOIX = re.compile(r"^/ui/(voice/(?:fr|en|nl)/[a-zA-Z0-9_.]+\.mp3)$")
 UI_MIME = {"css": "text/css; charset=utf-8", "js": "text/javascript; charset=utf-8", "json": "application/json; charset=utf-8"}
 
 # Aucun script en ligne : tout le JavaScript vient de ui/ (script-src 'self').

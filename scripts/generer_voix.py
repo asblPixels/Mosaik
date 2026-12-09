@@ -7,8 +7,6 @@ import re
 import subprocess
 import wave
 
-from piper_tts import PiperVoice, SynthesisConfig
-
 ROOT = Path(__file__).resolve().parents[1]
 MODELES = {"fr": "fr_FR-siwis-medium", "en": "en_US-ljspeech-medium", "nl": "nl_BE-nathalie-medium"}
 RACCOURCIS = ("nav.navTurbo", "nav.navSanit", "nav.navReport", "nav.navHisto",
@@ -17,18 +15,20 @@ RACCOURCIS = ("nav.navTurbo", "nav.navSanit", "nav.navReport", "nav.navHisto",
 
 def annonces(langue):
     dictionnaire = json.loads((ROOT / "ui" / "lang" / (langue + ".json")).read_text(encoding="utf-8"))
+    textes = json.loads((ROOT / "ui" / "voice" / "textes.json").read_text(encoding="utf-8"))[langue]
     accueil = (ROOT / "ui" / "js" / "accueil.js").read_text(encoding="utf-8")
     outils = sorted(set(re.findall(r'name:"(js\.(?:tool|x)\.[a-z]+\.name)"', accueil)))
-    retour = {cle: dictionnaire[cle] for cle in dictionnaire
-              if cle.startswith("js.feedback.") and "{" not in dictionnaire[cle]}
+    retour = {cle: texte for cle, texte in textes.items() if "{" not in texte}
     for cle in (*outils, *RACCOURCIS):
-        retour[cle] = dictionnaire["js.feedback.tool"].replace("{name}", dictionnaire[cle])
+        retour[cle] = textes["js.feedback.tool"].replace("{name}", dictionnaire[cle])
     for palier in range(10, 101, 10):
-        retour[f"js.feedback.percent.{palier}"] = dictionnaire["js.feedback.percent"].replace("{n}", str(palier))
+        retour[f"js.feedback.percent.{palier}"] = textes["js.feedback.percent"].replace("{n}", str(palier))
     return retour
 
 
 def main():
+    from piper_tts import PiperVoice, SynthesisConfig
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("modeles", type=Path, help="Dossier contenant les modèles .onnx et .onnx.json")
     args = parser.parse_args()
