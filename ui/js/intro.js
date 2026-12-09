@@ -6,6 +6,7 @@
   try{ vu = sessionStorage.getItem("mosaik-intro") === "1"; sessionStorage.setItem("mosaik-intro", "1"); }catch(e){}
   if(vu || !window.requestAnimationFrame || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  const version = document.querySelector('meta[name="mosaik-version"]')?.content || "";
   const d = new Date(), h = location.hash;
   const NOEL = h === "#noel" || (h !== "#classique" && (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)));
 
@@ -42,7 +43,7 @@
     W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0);
     T = Math.max(9, Math.min(26, Math.floor(Math.min(W * 0.5 / COLS, H * 0.42 / ROWS))));
     G = Math.max(2, Math.round(T / 6));
-    const gw = COLS * (T + G) - G, gh = ROWS * (T + G) - G, texte = T * 1.6 + T * 2.2 + T * 1.6 + T * 1.8;
+    const gw = COLS * (T + G) - G, gh = ROWS * (T + G) - G, texte = T * 1.6 + T * 2.2 + T * 1.6 + T * 4.2;
     X0 = (W - gw) / 2; Y0 = (H - (gh + texte)) / 2;              // bloc mosaïque + titre centré au pixel près
     YT = Y0 + gh + T * 1.6;
   }
@@ -108,13 +109,16 @@
       ctx.globalAlpha = txt; ctx.textAlign = "center"; ctx.textBaseline = "top";
       ctx.font = "700 " + Math.round(T * 2.2) + "px " + FONT; ctx.fillStyle = "#FFFFFF";
       ctx.fillText("Mosaïk", W / 2, YT + (1 - txt) * 12);
+      ctx.font = "700 " + Math.round(T * 1.8) + "px " + FONT;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText("v" + version, W / 2, YT + T * 2.5 + (1 - txt) * 12);
       ctx.font = "500 " + Math.round(T * 0.8) + "px " + FONT; ctx.fillStyle = NOEL ? "#F5C542" : "#26EFC5";
       ctx.shadowBlur = 0;
       const lg = T * 6 * txt;                                         // filet doré
-      ctx.fillRect(W / 2 - lg / 2, YT + T * 2.55, lg, 1);
-      ctx.fillText(NOEL ? "Joyeuses fêtes · Pixel's ASBL" : "Pixel's ASBL", W / 2, YT + T * 2.85 + (1 - txt) * 12);
+      ctx.fillRect(W / 2 - lg / 2, YT + T * 4.65, lg, 1);
+      ctx.fillText(NOEL ? "Joyeuses fêtes · Pixel's ASBL" : "Pixel's ASBL", W / 2, YT + T * 4.95 + (1 - txt) * 12);
       ctx.font = "400 " + Math.round(T * 0.62) + "px " + FONT; ctx.fillStyle = "rgba(255,255,255,.62)";
-      ctx.fillText("Récupération de données · Réparation · Effacement certifié", W / 2, YT + T * 4.1 + (1 - txt) * 12);
+      ctx.fillText("Récupération de données · Réparation · Effacement certifié", W / 2, YT + T * 6.2 + (1 - txt) * 12);
       ctx.globalAlpha = 1;
     }
     if(t >= FONDU && cv.style.opacity !== "0") cv.style.opacity = "0";

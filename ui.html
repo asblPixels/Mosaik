@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.mosaik_recuperation_fichiers">Mosaïk — récupération de fichiers</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="mosaik-version" content="__VERSION__">
 <meta name="mosaik-token" content="__TOKEN__">
 <meta name="mosaik-languages" content="__MOSAIK_LANGS__">
 <link rel="stylesheet" href="ui/mosaik.css?v=__VERSION__">
@@ -158,12 +159,12 @@
 </section>
 
 <section id="p-home">
-  <div class="scen" id="gScen">
+  <details class="scen" id="gScen"><summary data-tip="Être guidé selon ma situation" data-i18n-tip="home.situation_help" data-i18n="home.situation_help">Être guidé selon ma situation</summary>
     <div class="head"><h1 data-i18n="guide.titre">Que s'est-il passé ?</h1><p data-i18n="guide.lead">Choisissez ce qui ressemble le plus à votre situation. Mosaïk règle tout pour vous, puis vous choisissez le disque.</p></div>
     <div class="scen-grid" id="gCartes"></div>
     <div class="scen-foot"><span class="muted small" data-i18n="guide.rien_ecrit">À aucune étape, rien n'est écrit sur le disque à récupérer.</span>
       <button class="link" id="gAvance" data-tip="Pour les habitués : tous les réglages techniques sur une seule page (méthode, types, secteurs abîmés, lecture inversée…)." data-i18n="home.reglages_avances" data-i18n-tip="guide.gAvance.tip">Réglages avancés</button></div>
-  </div>
+  </details>
   <div class="gbar" id="gBar" hidden>
     <span class="gbar-ic" id="gBarIc"></span><span class="grow"><small data-i18n="guide.situation">Votre situation</small><b id="gBarTxt"></b></span>
     <button class="link" id="gChanger" data-tip="Revenir aux six situations pour en choisir une autre. Rien n'a encore été lancé." data-i18n="guide.gChanger" data-i18n-tip="guide.gChanger.tip">Changer de situation</button>

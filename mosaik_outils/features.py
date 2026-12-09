@@ -1,6 +1,7 @@
 """Liste des outils avancés : (identifiant, nom, catégorie, palier). Tous gratuits depuis la 6.0."""
 
 FEATURES = [
+    ("artefacts", "Adresses et liens dans une image", "Récupération", "pro"),
     ("ultra_turbo", "Moteur Ultra Turbo (image disque : compression et empreintes sur tous les cœurs)", "Récupération", "pro"),
     ("dechiffrement", "Déverrouillage et déchiffrement (BitLocker, LUKS, VeraCrypt)", "Récupération", "pro"),
     ("raid_nas", "RAID et NAS", "Récupération", "pro"),

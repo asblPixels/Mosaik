@@ -1,4 +1,9 @@
 {
+ "home.situation_help": "Help me choose for my situation",
+ "js.x.artefacts.name": "Adresses et liens",
+ "js.x.artefacts.desc": "Retrouver les adresses e-mail et URL dans une image.",
+ "js.x.artefacts.tip": "Lecture seule, positions conservées. Analyse limitée à 256 Mio et 1 000 résultats.",
+
  "home.tool_search": "Find a tool",
  "home.tool_empty": "No matching tools.",
  "js.choice.cancel": "Cancel",

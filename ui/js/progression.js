@@ -37,6 +37,7 @@ async function poll(){
   try{ s = await api("/api/status?since=" + files.length); }catch(e){ return; }
   finally{ lectureStatut = false; }
   cur = s;
+  document.body.classList.toggle("task-active", !!s.running && !s.paused);
   const pct = s.size ? Math.max(0, Math.min(100, 100 * s.pos / s.size)) : 0;
   if(suiviSonore && s.running && !s.paused && (s.phase === "analyse" || s.kind === "image" && s.step === "lecture")){
     const palier = Math.min(90, Math.floor(pct / 10) * 10);
