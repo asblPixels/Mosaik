@@ -24,6 +24,7 @@ const CATS = [["sauver", "js.cat.sauver"], ["copier", "js.cat.copier"], ["repare
   ["surveiller trier", "js.cat.surveiller"], ["effacer", "js.cat.effacer"]];
 const proOpenTool = fn => fn();
 const EXTRA = [
+  {k:"x-artefacts", cat:"sauver", icon:"search", name:"js.x.artefacts.name", desc:"js.x.artefacts.desc", tip:"js.x.artefacts.tip", run:() => outilOpen("artefacts")},
   {k:"x-tri", cat:"trier", icon:"sort", name:"js.x.tri.name", desc:"js.x.tri.desc", tip:"js.x.tri.tip", run:() => go("turbo")},
   {k:"x-sanit", cat:"effacer", icon:"erase", name:"js.x.sanit.name", desc:"js.x.sanit.desc", tip:"js.x.sanit.tip", run:() => go("sanit")},
   {k:"x-dest", cat:"effacer", icon:"erase", name:"js.x.dest.name", desc:"js.x.dest.desc", tip:"js.x.dest.tip", run:() => proOpenTool(destOpen)},
@@ -146,6 +147,7 @@ function filtrerOutils(){
 }
 
 function renderTools(){
+  $("p-home").prepend($("s2"));
   const avail = x => !WEB || x.k === "deep";
   const bad = lastHealth && (lastHealth.verdict === "critique" || lastHealth.verdict === "surveiller");
   const tiles = TOOLS.filter(avail).map(x => {
@@ -219,8 +221,9 @@ function checkGo(){
 ["optNames","optCarve"].forEach(id => $(id).addEventListener("change", () => { syncTypes(); checkGo(); }));
 function syncTypes(){ show("typesWrap", $("optCarve").checked); show("liveRow", !WEB && $("optNames").checked); }
 function setStep(n){
+  $("p-home").classList.toggle("catalogue", n === 2);
   if(n === 3 && !tool) n = 2;
-  step = n; show("s1", n === 1); show("s2", true); show("s3", n === 3);
+  step = n; show("s1", n === 1); show("s2", n === 2); show("s3", n === 3);
   ["st1","st2","st3"].forEach((id, i) => { $(id).classList.toggle("on", i + 1 === n); $(id).setAttribute("aria-selected", i + 1 === n); });
 }
 document.querySelector(".stepper").onclick = e => { const b = e.target.closest("button[data-s]"); if(b && !b.disabled) setStep(+b.dataset.s); };

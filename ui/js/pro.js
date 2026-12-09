@@ -164,6 +164,7 @@ async function outilOpen(id, pre){
     + e.actions.map(a => `<button class="btn" data-act="${esc(a.id)}" data-tip="${esc(a.aide || "")}">${esc(a.label)}</button>`).join("") + `</div>`;
   Object.keys(pre || {}).forEach(k => { const i = $("out_" + k); if(i) i.value = pre[k]; });
   for(const c of e.champs){
+    if(id === "artefacts" && c.id === "source") boutonParcourir("out_source", "file");
     if(c.id === "dossier") boutonParcourir("out_dossier", "folder");
     if((fichiersOutils[id] || []).includes(c.id)) boutonParcourir("out_" + c.id, "file", c.id === "membres");
   }
