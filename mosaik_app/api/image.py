@@ -32,12 +32,12 @@ def start_image(cfg):
     if err:
         return 400, {"erreur": err}
     dest_dir = os.path.expanduser((cfg.get("dest") or os.path.join(etat.DEFAULT_OUT, "Images")).strip())
+    if same_physical_device(src, dest_dir):
+        return 400, {"erreur": "La destination est sur le disque à copier ! Choisissez un autre disque."}
     try:
         os.makedirs(dest_dir, exist_ok=True)
     except OSError as e:
         return 400, {"erreur": "Dossier de destination impossible : %s" % e}
-    if same_physical_device(src, dest_dir):
-        return 400, {"erreur": "La destination est sur le disque à copier ! Choisissez un autre disque."}
     s = Source(src)
     size = s.size
     s.close()

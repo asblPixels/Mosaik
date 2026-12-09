@@ -61,7 +61,7 @@
     <div class="chips-side"><span class="pill" id="rootBadge">…</span><span class="pill">v__VERSION__</span></div>
     <select id="langSel" class="lang" aria-label="Langue" data-i18n-aria="nav.lang.aria" data-tip="Langue de l'interface : français, anglais ou néerlandais. Votre choix est mémorisé." data-i18n-tip="nav.lang.tip">
       <option value="fr">Français</option><option value="en">English</option><option value="nl">Nederlands</option></select>
-    <div class="row2"><button type="button" id="feedbackSound" data-tip="Activer ou couper les bips et la voix. Votre choix est mémorisé." data-i18n-tip="nav.feedback_sound.tip" aria-pressed="true" data-i18n="nav.feedback_sound">Sons et annonces</button></div>
+    <div class="row2"><button type="button" id="feedbackSound" data-tip="Activer ou couper les bips. Votre choix est mémorisé." data-i18n-tip="nav.feedback_sound.tip" aria-pressed="true" data-i18n="nav.feedback_sound">Sons de clic</button></div>
     <div class="row2">
       <button id="themeBtn" data-tip="Changer de thème : clair, sombre ou automatique (comme votre système). Votre choix est mémorisé." data-i18n-tip="nav.themeBtn.tip"><svg class="ic"><use href="#i-moon"/></svg><span id="themeLbl" data-i18n="nav.themeLbl">Auto</span></button>
       <button id="quit" data-tip="Fermer Mosaïk. Une tâche en cours est arrêtée ; les fichiers déjà récupérés sont conservés." data-i18n-tip="nav.quit.tip"><svg class="ic"><use href="#i-x"/></svg><span data-i18n="nav.quit">Quitter</span></button>
@@ -197,6 +197,8 @@
 
   <!-- Étape 2 -->
   <div id="s2" hidden>
+    <label class="f tool-search"><span data-i18n="home.tool_search">Rechercher un outil</span><input id="toolSearch" data-tip="Rechercher un outil" data-i18n-tip="home.tool_search" type="search" autocomplete="off"></label>
+    <p id="toolEmpty" class="muted" hidden data-i18n="home.tool_empty">Aucun outil correspondant.</p>
     <div class="tools" id="tools"></div>
     <div id="soonBox" style="margin-top:14px;display:grid;gap:8px"></div>
   </div>
@@ -214,7 +216,7 @@
         <label class="chk" data-tip="Parcourt tout le disque à la recherche des signatures de fichiers (début de photo, de PDF…). Retrouve les fichiers même après un formatage, et recolle ceux qui sont fragmentés. Plus long : lit tout le disque." data-i18n-tip="home.recherche_profonde_par_signature.tip"><input type="checkbox" id="optCarve" checked data-tip="Activer la recherche par signature sur tout le disque (carving profond)." data-i18n-tip="home.optCarve.tip"><span><b data-i18n="home.recherche_profonde_par_signature">Recherche profonde par signature</b><span data-i18n="home.apres_formatage_une_partition">Après un formatage ou une partition perdue ; recolle les fichiers fragmentés.</span></span></label>
         <label class="chk" id="cloneRow" data-tip="Pour un disque qui claque, ralentit ou affiche des erreurs : Mosaïk en fait d'abord une image (zones saines d'abord, carte des secteurs) puis récupère depuis l'image. Le disque n'est lu qu'une fois. Il faut autant de place libre que la taille du disque." data-i18n-tip="home.cloneRow.tip"><input type="checkbox" id="optClone" data-tip="Copier d'abord le disque abîmé vers une image, puis récupérer depuis l'image." data-i18n-tip="home.optClone.tip"><span><b data-i18n="home.disque_est_abime">Le disque est abîmé</b><span><span data-i18n="home.copier_abord_une_seule">Le copier d'abord, une seule lecture.</span> <span class="badge ok" id="ddrBadge" hidden data-i18n="home.ddrBadge">GNU ddrescue ✓</span></span></span></label>
         <label class="chk" data-tip="Ne garde qu'un exemplaire des fichiers identiques octet pour octet (empreinte SHA-256). Les doublons sont comptés mais pas enregistrés : gain de place et de temps de tri." data-i18n-tip="home.ecarter_les_doublons.tip"><input type="checkbox" id="optDedup" checked data-tip="Écarter les fichiers identiques (déduplication par empreinte SHA-256)." data-i18n-tip="home.optDedup.tip"><span><b data-i18n="expert.ecarter_les_doublons">Écarter les doublons</b><span data-i18n="home.seul_exemplaire_chaque_fichier">Un seul exemplaire de chaque fichier identique.</span></span></label>
-        <label class="chk" id="liveRow" data-tip="Récupère aussi les fichiers encore présents (non supprimés). Utile quand Windows ou Linux n'arrive plus à ouvrir la partition mais que sa structure est lisible. Ne concerne que le moteur intégré (NTFS, FAT, exFAT)." data-i18n-tip="home.liveRow.tip"><input type="checkbox" id="optLive" data-tip="Inclure les fichiers existants, pas seulement les supprimés." data-i18n-tip="home.optLive.tip"><span><b data-i18n="home.copier_aussi_les_fichiers">Copier aussi les fichiers existants</b><span data-i18n="home.partition_illisible_par_systeme">Partition illisible par le système mais structure intacte.</span></span></label>
+        <label class="chk" id="liveRow" data-tip="Récupère aussi les fichiers encore présents (non supprimés). Utile quand Windows ou Linux n'arrive plus à ouvrir la partition mais que sa structure est lisible." data-i18n-tip="home.liveRow.tip"><input type="checkbox" id="optLive" data-tip="Inclure les fichiers existants, pas seulement les supprimés." data-i18n-tip="home.optLive.tip"><span><b data-i18n="home.copier_aussi_les_fichiers">Copier aussi les fichiers existants</b><span data-i18n="home.partition_illisible_par_systeme">Partition illisible par le système mais structure intacte.</span></span></label>
       </div>
       <div id="typesWrap">
         <h2 class="sec" data-i18n="home.types_fichiers_recherches_par">Types de fichiers recherchés par signature</h2>
@@ -245,8 +247,16 @@
     <!-- Image disque -->
     <div id="o-image" class="panel" hidden>
       <h3 data-i18n="home.image_disque_secteur_par">Image disque secteur par secteur</h3>
-      <p class="muted small" style="margin:2px 0 14px" data-i18n-html="home.les_zones_saines_sont">Les zones saines sont lues d'abord, les zones abîmées ensuite, jamais deux fois. La carte des secteurs (.map, format ddrescue) permet de <b>reprendre après une interruption</b> : relancez avec la même source et la même destination.</p>
-      <label class="f"><span data-i18n="home.dossier_destination_sur_autre">Dossier de destination (sur un autre disque)</span><input type="text" id="imgDest" data-tip="Où enregistrer l'image. Il faut autant d'espace libre que la taille du disque. Jamais sur le disque copié." data-i18n-tip="home.imgDest.tip"></label>
+      <p class="muted small" style="margin:2px 0 14px" data-i18n-html="home.les_zones_saines_sont">Les zones saines sont lues d'abord, les zones abîmées ensuite. La carte des secteurs (.map, format ddrescue) permet de <b>reprendre après une interruption</b> : relancez avec la même source et la même destination.</p>
+      <div class="image-paths">
+        <section class="image-path image-source">
+          <b data-i18n="image.source_readonly">Source en lecture seule</b>
+          <div id="imgSource"></div>
+        </section>
+        <section class="image-path image-destination">
+          <label class="f"><span data-i18n="home.dossier_destination_sur_autre">Dossier de destination (sur un autre disque)</span><input type="text" id="imgDest" data-tip="Où enregistrer l'image. Il faut autant d'espace libre que la taille du disque. Jamais sur le disque copié." data-i18n-tip="home.imgDest.tip"></label>
+        </section>
+      </div>
       <div class="checks" style="margin-top:12px">
         <label class="chk" data-tip="Compresse l'image en .img.gz (gzip standard, lisible par tous les outils). Mosaïk peut ensuite récupérer directement depuis l'image compressée. Un disque à moitié vide prend beaucoup moins de place. Plus lent." data-i18n-tip="home.compresser_image_img.tip"><input type="checkbox" id="imgGz" data-tip="Compresser l'image en .img.gz avec index d'accès direct." data-i18n-tip="home.imgGz.tip"><span><b data-i18n="home.compresser_image_img">Compresser l'image (.img.gz)</b><span data-i18n="home.gain_place_lisible_par">Gain de place ; lisible par gunzip et par Mosaïk.</span></span></label>
         <label class="chk" data-tip="Relit l'image terminée et compare son empreinte SHA-256 à celle calculée pendant la copie. Garantit que l'image est fidèle à ce qui a été lu." data-i18n-tip="home.verifier_image.tip"><input type="checkbox" id="imgVerify" checked data-tip="Vérifier l'image par son empreinte SHA-256." data-i18n-tip="home.imgVerify.tip"><span><b data-i18n="home.verifier_image">Vérifier l'image</b><span data-i18n="home.empreinte_sha_256_relue">Empreinte SHA-256 relue et comparée.</span></span></label>

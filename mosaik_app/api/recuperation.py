@@ -36,13 +36,13 @@ def start_job(cfg):
         return 400, {"erreur": message}
     except OSError as e:
         return 400, {"erreur": "Ouverture en lecture impossible pour %s (%s)." % (src, e)}
+    if same_physical_device(src, out):
+        return 400, {"erreur": "Le dossier de sortie est sur le disque à récupérer ! "
+                               "Choisissez un autre disque (clé USB, disque externe…) pour ne rien écraser."}
     try:
         os.makedirs(out, exist_ok=True)
     except OSError as e:
         return 400, {"erreur": "Dossier de sortie impossible : %s" % e}
-    if same_physical_device(src, out):
-        return 400, {"erreur": "Le dossier de sortie est sur le disque à récupérer ! "
-                               "Choisissez un autre disque (clé USB, disque externe…) pour ne rien écraser."}
     if os.path.realpath(out).startswith(os.path.realpath(src) + os.sep):
         return 400, {"erreur": "Dossier de sortie invalide."}
     JOB.reset()

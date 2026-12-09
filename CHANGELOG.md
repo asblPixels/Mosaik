@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [14.0.0] - 2026-12-09
+
+- Navigation en grandes cartes pastel, reflets au survol, sélection visible et recherche des outils.
+- Annonces vocales désactivées, bips réglables.
+- Recherche profonde combinant métadonnées et signatures, tous formats et petits fichiers.
+- Récupération des fichiers vides identifiables et meilleure détection des clusters NTFS réutilisés.
+- Contrôle de la destination avant sa création et dossiers de récupération distincts.
+- Extraction The Sleuth Kit distinguant les résultats partiels et les fichiers existants.
+
 ## Développement en cours
 
 - **Couverture de la récupération** · La Recherche profonde associe noms d’origine et signatures, sélectionne tous les formats et conserve aussi les petits fichiers. Le moteur intégré restitue les fichiers vides identifiables sur FAT, exFAT et NTFS.

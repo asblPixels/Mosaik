@@ -101,6 +101,34 @@ def _contenus(job):
     return trouves
 
 
+def test_recuperation_mixte_sur_image(tmp_path, note):
+    """Mesure le contenu exact et les noms sur une image synthétique sans privilèges."""
+    from tests.synth import fat16_volume
+
+    jeu = _jeu()
+    fichiers = [
+        {"name": "FICH%04d" % i, "ext": "BIN", "long": os.path.basename(rel), "data": data,
+         "deleted": supprime, "dir": os.path.dirname(rel)}
+        for i, (rel, (data, supprime, _)) in enumerate(jeu.items())
+    ]
+    image, _ = fat16_volume(fichiers)
+    source = tmp_path / "source.img"
+    source.write_bytes(image)
+    job = _scan({"source": str(source), "out": str(tmp_path / "out"), "native": True,
+                 "carve": True, "include_live": True, "min_size": 0})
+    trouves = _contenus(job)
+    pourcentage = {}
+    for etat, supprime in [("supprimés", True), ("encore présents", False)]:
+        attendus = {rel: _sha(data) for rel, (data, s, _) in jeu.items() if s == supprime}
+        exacts = sum(sha in trouves for sha in attendus.values())
+        nommes = sum(any(f["origin"].lstrip("/") == rel for f in trouves.get(sha, []))
+                     for rel, sha in attendus.items())
+        note(etat, f"{exacts}/{len(attendus)} contenus exacts, {nommes}/{len(attendus)} avec le nom exact")
+        pourcentage[etat] = exacts / len(attendus)
+    assert source.read_bytes() == image
+    assert pourcentage == {"supprimés": 1.0, "encore présents": 1.0}
+
+
 @pytest.mark.parametrize("fs", ["ntfs", "fat32", "exfat"])
 def test_recuperation_par_noms(banc, tmp_path, fs, note):
     """FAT32 / exFAT / NTFS : moteur intégré, noms d'origine, contenu identique à l'original."""
@@ -133,16 +161,20 @@ def test_recuperation_ext4_par_signature(banc, tmp_path, note):
     trouves = _contenus(job)
     attendus = {rel: d for rel, (d, s, c) in jeu.items() if s and c}
     manque = [rel for rel, d in attendus.items() if _sha(d) not in trouves]
-    note("supprimés par signature retrouvés", "%d / %d" % (len(attendus) - len(manque), len(attendus)))
+    tous_supprimes = [d for d, s, _ in jeu.values() if s]
+    exacts = sum(_sha(d) in trouves for d in tous_supprimes)
+    note("contenus exacts parmi tous les fichiers supprimés", "%d / %d" % (exacts, len(tous_supprimes)))
+    note("contenus exacts parmi les formats ciblés", "%d / %d" % (len(attendus) - len(manque), len(attendus)))
     note("fichiers écrits par la recherche profonde", len(job.files))
     assert not manque, "non retrouvés : %s" % manque
 
 
-def test_recuperation_ext4_noms_sleuthkit(banc, tmp_path, note):
+def test_recuperation_ext4_noms_sleuthkit(banc, tmp_path, note, monkeypatch):
     """ext4 + The Sleuth Kit : ext4 remet la taille du fichier à zéro à la suppression, donc fls/icat ne
     peuvent généralement plus rien rendre (limite connue, la recherche profonde prend le relais).
     Ce test vérifie surtout qu'un fichier rendu par ce chemin n'est JAMAIS faux."""
     exiger_outils("fls", "icat", "mmls", "fsstat")
+    monkeypatch.setenv("MOSAIK_TSK", "1")
     dev, jeu = _preparer(banc, "ext4")
     job = _scan({"source": dev, "out": str(tmp_path / "out"), "carve": False})
     faux = []

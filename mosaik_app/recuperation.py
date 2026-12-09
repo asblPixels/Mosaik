@@ -6,6 +6,7 @@ import datetime
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 
 from .config import (APP, VERSION, SECTOR, WEB, WINDOWS, SCAN_CHUNK, MAP_CELLS, CATEGORY, FAMILIES,
@@ -128,12 +129,13 @@ def run_scan(cfg, job):
     owner = cfg.get("owner")
     job.cfg = dict(cfg)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    out_root = os.path.join(cfg["out"], "mosaik-" + stamp)
-    os.makedirs(out_root, exist_ok=True)
-    job.out_dir = out_root
+    out_root = None
     source = cfg["source"]
     hashdb = set()
     try:
+        os.makedirs(cfg["out"], exist_ok=True)
+        out_root = tempfile.mkdtemp(prefix="mosaik-" + stamp + "-", dir=os.path.abspath(cfg["out"]))
+        job.out_dir = out_root
         if cfg.get("hashdb"):
             hashdb = load_hashdb(os.path.expanduser(cfg["hashdb"]))
             job.say("Base de hachages chargée : %d empreintes" % len(hashdb))
@@ -188,11 +190,13 @@ def run_scan(cfg, job):
             job.started = time.time()
             if tsk_available() and not cfg.get("native") and not source.lower().endswith(".gz") \
                     and not apple_native(source) and not zone:
-                job.say("The Sleuth Kit : recherche des fichiers supprimés avec leur nom d'origine")
-                n = tsk_recover(source, out_root, job, hashdb)
+                job.say("The Sleuth Kit : recherche des fichiers avec leur nom d'origine")
+                inclure_existants = bool(cfg.get("include_live"))
+                n = tsk_recover(source, out_root, job, hashdb, include_live=inclure_existants)
                 if not container:      # The Sleuth Kit ne lit ni XFS ni Btrfs : le moteur intégré prend le relais
                     try:
-                        n += native_recover(source, out_root, job, hashdb, bool(cfg.get("include_live")), kinds=("XFS", "Btrfs"))
+                        n += native_recover(source, out_root, job, hashdb, inclure_existants,
+                                            kinds=("XFS", "Btrfs"))
                     except (OSError, ValueError) as exc:
                         job.say("Moteur intégré : %s" % exc, "WARN", "UNDEL")
             else:
@@ -333,12 +337,14 @@ def run_scan(cfg, job):
             job.say("Terminé : %d fichier(s) récupéré(s)%s" % (len(job.files), "" if WEB else " dans " + out_root))
     except KeyboardInterrupt:
         job.phase = "arrete"
-        chown_tree(out_root, owner)
+        if out_root:
+            chown_tree(out_root, owner)
     except Exception as e:
         job.phase = "erreur"
         job.message = str(e)
         job.say("Erreur : %s" % e)
-        chown_tree(out_root, owner)
+        if out_root:
+            chown_tree(out_root, owner)
     finally:
         job.running = False
 

@@ -97,7 +97,7 @@ def _safe_rel(path):
     return os.path.join(*parts) if parts else "sans_nom"
 
 
-def tsk_recover(src, out_root, job, hashdb):
+def tsk_recover(src, out_root, job, hashdb, include_live=False):
     """Retrouve les fichiers supprimés AVEC leur nom et dossier d'origine."""
     parts, unit, mmls_txt = tsk_partitions(src)
     candidates = [(p[0], p[2]) for p in parts] or [(0, "volume entier")]
@@ -118,7 +118,7 @@ def tsk_recover(src, out_root, job, hashdb):
         if rc != 0 and not body:
             job.say("  fls a échoué : %s" % err.strip()[:200])
             continue
-        deleted = []
+        selection = []
         for line in body.splitlines():
             f = line.split("|")
             if len(f) < 11:
@@ -136,10 +136,13 @@ def tsk_recover(src, out_root, job, hashdb):
             except ValueError:
                 continue
             timeline.append((mt, at, ct, bt, sz, is_del, label, clean))
-            if is_del and mode.startswith("r/") and sz > 0 and not inode.startswith("0"):
-                deleted.append((inode, clean, sz, at, mt))
-        job.say("  %d fichier(s) supprimé(s) avec nom retrouvé(s)" % len(deleted))
-        for i, (inode, path, sz, at, mt) in enumerate(deleted):
+            # ext réinitialise la taille à la suppression, même pour un ancien fichier non vide.
+            taille_fiable = sz > 0 or (sz == 0 and (not is_del or fstype.upper().startswith(("FAT", "EXFAT", "NTFS"))))
+            if ((is_del or include_live) and mode.startswith("r/") and taille_fiable
+                    and re.fullmatch(r"[1-9][0-9]*(?:-[0-9]+)*", inode)):
+                selection.append((inode, clean, sz, at, mt, is_del))
+        job.say("  %d fichier(s) avec nom sélectionné(s)" % len(selection))
+        for i, (inode, path, sz, at, mt, is_del) in enumerate(selection):
             if job.stop_flag:
                 break
             dest = os.path.join(base, label, _safe_rel(path))
@@ -147,21 +150,28 @@ def tsk_recover(src, out_root, job, hashdb):
             if os.path.exists(dest):
                 root, ext = os.path.splitext(dest)
                 dest = "%s_%s%s" % (root, inode.replace("-", "_"), ext)
+            cree = False
             try:
-                with open(dest, "wb") as fh:
-                    subprocess.run(["icat", "-r", "-o", str(start), src, inode],
-                                       stdout=fh, stderr=subprocess.DEVNULL, timeout=3600)
-            except (OSError, subprocess.TimeoutExpired):
-                continue
+                with open(dest, "xb") as fh:
+                    cree = True
+                    cmd = ["icat"] + (["-r"] if is_del else []) + ["-o", str(start), src, inode]
+                    resultat = subprocess.run(cmd, stdout=fh, stderr=subprocess.DEVNULL, timeout=3600)
+            except subprocess.TimeoutExpired:
+                resultat = None
+            except OSError:
+                if cree:
+                    os.remove(dest)
+                raise
             got = os.path.getsize(dest)
-            if got == 0:
+            extraction_ok = resultat is not None and resultat.returncode == 0
+            if got == 0 and (sz != 0 or not extraction_ok):
                 os.remove(dest)
                 continue
             try:
                 os.utime(dest, (at or mt, mt or at))
             except OSError:
                 pass
-            status = "complet" if got >= sz else "partiel"
+            status = ("complet" if is_del else "intact") if got == sz and extraction_ok else "partiel"
             ext = os.path.splitext(dest)[1].lower().lstrip(".")
             md5, sha = file_hashes(dest)
             job.hashes.setdefault(sha, os.path.basename(dest))
@@ -173,7 +183,7 @@ def tsk_recover(src, out_root, job, hashdb):
                                   "note": "%s:%s" % (label, path), "path": dest, "cell": -1,
                                   "md5": md5, "sha256": sha, "known": known, "origin": path})
             n_ok += 1
-            job.message = "Extraction %d / %d (%s)" % (i + 1, len(deleted), label)
+            job.message = "Extraction %d / %d (%s)" % (i + 1, len(selection), label)
     job.message = ""
     with open(os.path.join(out_root, "partitions.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(report))
