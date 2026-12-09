@@ -7,15 +7,16 @@ import ctypes
 import glob
 import json
 import os
+import re
 import sys
 import threading
 import time
-import urllib.request
+import struct
+from pathlib import Path
 
 WINDOWS = os.name == "nt"
 PROC = "/proc"
 SYS = "/sys/class"
-LHM_URL = "http://127.0.0.1:8085/data.json"
 # LibreHardwareMonitorLib (MPL-2.0) embarquée dans l'exe : dossier lhm/ (voir release.yml)
 LHM_DIR = os.path.join(getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lhm")
 LHM_PERIODE = 10.0
@@ -121,23 +122,11 @@ def parse_lhm(data):
 
 
 
-# Un seul PowerShell toutes les 30 s, dans un fil séparé : températures CPU (zones thermiques
-# Windows, puis ACPI) et de tous les disques (compteurs de fiabilité du stockage, sans outil externe).
-PS_TEMP = (
-    "$c=@(); try { $c += Get-CimInstance Win32_PerfFormattedData_Counters_ThermalZoneInformation -EA Stop |"
-    " % { $_.HighPrecisionTemperature / 10 - 273.15 } } catch {};"
-    " if (-not $c) { try { $c += (Get-Counter '\\Thermal Zone Information(*)\\Temperature' -EA Stop).CounterSamples |"
-    " % { $_.CookedValue - 273.15 } } catch {} };"
-    " if (-not $c) { try { $c += Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -EA Stop |"
-    " % { $_.CurrentTemperature / 10 - 273.15 } } catch {} };"
-    " $d=@(); try { Get-PhysicalDisk | % { $t = ($_ | Get-StorageReliabilityCounter -EA SilentlyContinue).Temperature;"
-    " if ($t) { $d += @{t=[double]$t; m=[string]$_.MediaType; b=[string]$_.BusType} } } } catch {};"
-    " @{cpu=@($c); disques=@($d)} | ConvertTo-Json -Compress -Depth 3")
-_WIN = {"at": 0.0, "busy": False, "http": None, "win": (None, None), "disque": (None, None)}
+_WIN = {"at": float("-inf"), "busy": False, "win": (None, None)}
 
 
 def parse_ps_temp(text):
-    """Sortie de PS_TEMP -> ((°C CPU, source) , (°C disque le plus chaud, type))."""
+    """Ancienne sortie PowerShell -> ((°C CPU, source) , (°C disque le plus chaud, type))."""
     d = json.loads(text or "{}") or {}
     cpu = [float(v) for v in d.get("cpu") or [] if isinstance(v, (int, float)) and 0 < v < 130]
     best = (None, None)
@@ -221,50 +210,157 @@ def _lhm_integre():
         return None
 
 
+def _win_temp_cpu():
+    """Compteurs thermiques ACPI accessibles par Performance Data Helper."""
+    from ctypes import wintypes as w
+
+    class Valeur(ctypes.Structure):
+        _fields_ = [("statut", w.DWORD), ("kelvin", ctypes.c_double)]
+
+    class Mesure(ctypes.Structure):
+        _fields_ = [("nom", w.LPWSTR), ("valeur", Valeur)]
+
+    pdh = ctypes.WinDLL("pdh")
+    pointeur = ctypes.c_void_p
+    pdh.PdhOpenQueryW.argtypes = [w.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(pointeur)]
+    pdh.PdhAddEnglishCounterW.argtypes = [pointeur, w.LPCWSTR, ctypes.c_size_t, ctypes.POINTER(pointeur)]
+    pdh.PdhCollectQueryData.argtypes = [pointeur]
+    pdh.PdhGetFormattedCounterArrayW.argtypes = [
+        pointeur, w.DWORD, ctypes.POINTER(w.DWORD), ctypes.POINTER(w.DWORD), pointeur,
+    ]
+    pdh.PdhCloseQuery.argtypes = [pointeur]
+    requete, compteur = pointeur(), pointeur()
+    if pdh.PdhOpenQueryW(None, 0, ctypes.byref(requete)):
+        return None, None
+    try:
+        if pdh.PdhAddEnglishCounterW(requete, r"\Thermal Zone Information(*)\Temperature", 0, ctypes.byref(compteur)):
+            return None, None
+        if pdh.PdhCollectQueryData(requete):
+            return None, None
+        taille, nombre = w.DWORD(), w.DWORD()
+        lire = pdh.PdhGetFormattedCounterArrayW
+        args = (compteur, 0x200, ctypes.byref(taille), ctypes.byref(nombre))
+        lire(*args, None)
+        if not 0 < taille.value <= 65536:
+            return None, None
+        tampon = ctypes.create_string_buffer(taille.value)
+        if lire(*args, tampon) or nombre.value > len(tampon) // ctypes.sizeof(Mesure):
+            return None, None
+        mesures = (Mesure * nombre.value).from_buffer(tampon)
+        valeurs = [m.valeur.kelvin - 273.15 for m in mesures
+                   if m.valeur.statut in (0, 1) and 273.15 < m.valeur.kelvin < 403.15]
+        return (round(max(valeurs), 1), "Windows ACPI") if valeurs else (None, None)
+    finally:
+        pdh.PdhCloseQuery(requete)
+
+
+def _temperature_stockage(buf):
+    if len(buf) < 24:
+        return None
+    taille, nombre = struct.unpack_from("<I4xH", buf, 4)
+    if taille < 24 or 24 + 16 * nombre > min(taille, len(buf)):
+        return None
+    valeurs = [struct.unpack_from("<h", buf, 26 + 16 * i)[0] for i in range(nombre)]
+    return max((t for t in valeurs if 0 < t < 130), default=None)
+
+
+def _win_temp_disque(dev):
+    from turbo import sanitize_win
+
+    try:
+        numero = sanitize_win.disk_number(dev)
+        volume = re.fullmatch(r"(?:\\\\[.?]\\)?([a-z]:)[\\/]?", dev, re.I)
+        if numero is None and volume:
+            numeros = sanitize_win.backend().disks_of_path(volume[1] + "\\")
+            if len(numeros) == 1:
+                numero = next(iter(numeros))
+        if numero is None:
+            return None, None
+        with sanitize_win.DiskHandle(numero) as disque:
+            def propriete(identifiant):
+                return disque.ioctl(sanitize_win.IOCTL_STORAGE_QUERY_PROPERTY,
+                                    struct.pack("<II4x", identifiant, 0), 4096)
+            temperature = _temperature_stockage(propriete(52))
+            if temperature is None:
+                return None, None
+            try:
+                bus = sanitize_win.parse_device_descriptor(propriete(0)).get("bus")
+                rotation = propriete(7)[8:9]
+            except OSError:
+                bus, rotation = None, b""
+            kind = "nvme" if bus == "nvme" else "ssd" if rotation == b"\0" else "hdd"
+            return temperature, kind
+    except OSError:
+        return None, None
+
+
 def _win_refresh():
+    cpu = (None, None)
     try:
-        with urllib.request.urlopen(LHM_URL, timeout=0.5) as r:
-            donnees = r.read((1 << 20) + 1)
-            if len(donnees) > 1 << 20:
-                raise ValueError("Réponse capteurs trop volumineuse")
-            t = parse_lhm(json.loads(donnees))
-        lhm = t
-    except Exception:
-        lhm = None
-    try:
-        import subprocess
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", PS_TEMP],
-                           capture_output=True, text=True, timeout=30,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        cpu, disque = parse_ps_temp(r.stdout.strip())
-    except Exception:
-        cpu, disque = (None, None), (None, None)
-    _WIN.update(http=lhm, win=cpu, disque=disque, at=time.time(), busy=False)
+        cpu = _win_temp_cpu()
+    except (OSError, AttributeError):
+        cpu = (None, None)
+    finally:
+        _WIN.update(win=cpu, at=time.monotonic(), busy=False)
 
 
 def _temps_windows():
-    """Meilleure source disponible (DLL intégrée, 10 s ; autres sources rafraîchies toutes les 30 s)."""
-    if not _WIN["busy"] and time.time() - _WIN["at"] > 30:
+    if not _WIN["busy"] and time.monotonic() - _WIN["at"] > 30:
         _WIN["busy"] = True
         threading.Thread(target=_win_refresh, daemon=True).start()
-    return choisir_temp_cpu(_lhm_integre(), _WIN["http"], _WIN["win"])
+    return _WIN["win"]
 
-
-# --- Disque en cours d'analyse (réutilise turbo.health de Basic) -----------
 
 def temp_disque(dev):
-    """(°C, type « hdd »/« ssd »/« nvme ») via turbo.health.check de Basic, ou (None, None)."""
-    try:
-        from turbo import health
-        items = health.check(dev).get("items", [])
-        labels = " ".join(i["label"] for i in items)
-        kind = "nvme" if "NVMe" in labels else ("ssd" if "SSD" in labels else "hdd")
-        for i in items:
-            if i["label"] == "Température":
-                return float(str(i["value"]).split()[0]), kind
-    except Exception:
-        pass
-    return None, None
+    """Température de la source via le pilote, sans lancer de programme externe."""
+    if WINDOWS:
+        return _win_temp_disque(dev)
+    chemin = Path(os.path.realpath(dev))
+    if chemin.parent != Path("/dev"):
+        return None, None
+    nom = chemin.name
+    bloc = Path(SYS, "block", nom)
+    if not bloc.exists():
+        return None, None
+    if (bloc / "partition").is_file():
+        bloc = bloc.resolve().parent
+        nom = bloc.name
+    dispositif = (bloc / "device").resolve()
+    dossiers = [bloc, dispositif]
+    if nom.startswith("nvme"):
+        dossiers.append(dispositif.parent)
+    valeurs = []
+    for dossier in dossiers:
+        for fichier in dossier.glob("hwmon/hwmon*/temp*_input"):
+            try:
+                valeur = int(_lire(fichier)) / 1000
+                if 0 < valeur < 130:
+                    valeurs.append(valeur)
+            except (TypeError, ValueError):
+                continue
+    kind = "nvme" if nom.startswith("nvme") else "ssd" if (_lire(bloc / "queue/rotational") or "").strip() == "0" else "hdd"
+    return (max(valeurs), kind) if valeurs else (None, None)
+
+
+def _disques_locaux():
+    if WINDOWS:
+        from turbo import sanitize_win
+
+        liste = ctypes.create_unicode_buffer(32768)
+        taille = ctypes.windll.kernel32.QueryDosDeviceW(None, liste, len(liste))
+        if not taille:
+            return []
+        return [sanitize_win.device_path(int(nom[13:])) for nom in liste[:taille].split("\0")
+                if re.fullmatch(r"PhysicalDrive[0-9]+", nom, re.I)]
+    return ["/dev/" + bloc.name for bloc in Path(SYS, "block").glob("*")
+            if (bloc / "device").exists() and not (bloc / "partition").is_file()]
+
+
+def _releve_disque(dev):
+    if dev:
+        return temp_disque(dev)
+    mesures = (temp_disque(p) for p in _disques_locaux()[:32])
+    return max((m for m in mesures if m[0] is not None), key=lambda m: m[0], default=(None, None))
 
 
 # --- Seuils ----------------------------------------------------------------
@@ -298,7 +394,7 @@ class Surveillance:
     def __init__(self, app=None, seuils=None):
         self.app, self.seuils = app, seuils or _seuils()
         self.prev, self.en_pause = None, False
-        self.disque = (None, None, 0.0, False)  # temp, type, instant, en cours
+        self.disque = ("", None, None, float("-inf"), False)  # source, température, type, instant, en cours
         self.etat = {}
         self._lock = threading.Lock()
 
@@ -313,22 +409,18 @@ class Surveillance:
         return _temps_windows() if WINDOWS else _temps_linux()
 
     def _disque(self):
-        """Relevé SMART toutes les 60 s dans un fil séparé (smartctl est lent)."""
-        t, k, at, busy = self.disque
-        dev = None
-        try:
-            dev = self.app.current_device() if hasattr(self.app, "current_device") else None
-        except Exception:
-            pass
-        if not dev:            # aucune tâche : sous Windows, disque le plus chaud du PC
-            return _WIN["disque"] if WINDOWS else (None, None)
-        if not busy and time.time() - at > 60:
-            self.disque = (t, k, at, True)
+        """Interroge le pilote en arrière-plan et ne réutilise pas la mesure d'une autre source."""
+        source, t, k, at, busy = self.disque
+        dev = self.app.current_device() if hasattr(self.app, "current_device") else None
+        if not busy and (dev != source or time.monotonic() - at > 60):
+            self.disque = (dev, t if dev == source else None, k if dev == source else None, at, True)
 
             def run():
-                self.disque = temp_disque(dev) + (time.time(), False)
+                temp, kind = self._safe(lambda: _releve_disque(dev), (None, None))
+                self.disque = (dev, temp, kind, time.monotonic(), False)
+
             threading.Thread(target=run, daemon=True).start()
-        return t, k
+        return (t, k) if dev == source else (None, None)
 
     def _safe(self, fn, default):
         try:
@@ -380,6 +472,8 @@ class Surveillance:
                "avertissement": "Chauffe : vitesse réduite à 75 % pour laisser refroidir.",
                "critique": "Surchauffe : vitesse bridée à 40 % (processeur, mémoire et disque soulagés)." if hook
                else "Température critique ! Arrêtez la tâche en cours et laissez refroidir."}[n]
+        if n == "ok" and all(t is None for t, _ in temps):
+            msg = "Pleine vitesse : aucune température exposée par le système."
         if self.en_pause:
             msg = "Surchauffe forte : tâche en pause jusqu'au refroidissement."
         r.update(niveau=n, message=msg, en_pause=self.en_pause, pause_auto=hook, vitesse=0 if self.en_pause else vitesse,

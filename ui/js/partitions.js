@@ -36,12 +36,21 @@ function partsHTML(a, cands){
   }
   return h;
 }
-document.addEventListener("change", e => { if(e.target.id === "rpTarget") show("rpImage", e.target.value === "image"); });
+document.addEventListener("change", e => {
+  if(e.target.id !== "rpTarget") return;
+  const choisirImage = e.target.value === "image";
+  show("rpImage", choisirImage);
+  if(choisirImage && !$("rpImageBrowse")) boutonParcourir("rpImage", "file");
+  if($("rpImageBrowse")) show("rpImageBrowse", choisirImage);
+});
 document.addEventListener("click", async e => {
   if(!e.target.closest("#rpGo") || !pLast) return;
   const chosen = [...document.querySelectorAll(".pc:checked")].map(x => pLast.candidates[+x.dataset.i]);
+  const requete = {source, mode:$("rpMode").value, target:$("rpTarget").value, image:($("rpImage")||{}).value || "", chosen};
+  if(requete.target === "image" && requete.image &&
+     !await confirmerEcriture(t("js.parts.apply"), requete.image)) return;
   try{
-    const r = await api("/api/partitions/repair", {source, mode:$("rpMode").value, target:$("rpTarget").value, image:($("rpImage")||{}).value || "", chosen});
+    const r = await api("/api/partitions/repair", requete);
     alertBox("rpMsg", r.summary + " " + r.message, "ok");
   }catch(err){ alertBox("rpMsg", errMsg(err)); }
 });

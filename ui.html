@@ -145,8 +145,8 @@
         <button class="btn ghost wide" id="hSessOpen" data-tip="Rouvre une analyse enregistrée (.mosaik). Refusé si le disque a changé depuis." data-i18n="expert.hSessOpen" data-i18n-tip="expert.hSessOpen.tip">Rouvrir une analyse</button>
       <label class="tg" data-tip="Une seule copie de chaque fichier identique." data-i18n-tip="expert.ecarter_les_doublons.tip"><input type="checkbox" id="hDedup" checked><span class="sw"></span><span><b data-i18n="expert.ecarter_les_doublons">Écarter les doublons</b><small class="help" data-i18n="expert.une_seule_copie_chaque">Une seule copie de chaque fichier identique.</small></span></label>
       <label class="tg" data-tip="Récupère aussi les fichiers encore présents (disque qui ne démarre plus)." data-i18n-tip="expert.inclure_les_fichiers_non.tip"><input type="checkbox" id="hLive"><span class="sw"></span><span><b data-i18n="expert.inclure_les_fichiers_non">Inclure les fichiers non supprimés</b><small class="help" data-i18n="expert.recupere_aussi_les_fichiers">Récupère aussi les fichiers encore présents (disque qui ne démarre plus).</small></span></label>
-        <label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé." data-i18n-tip="expert.dossier_sortie.tip"><span data-i18n="expert.dossier_sortie">Dossier de sortie</span><input id="hOutputDir" spellcheck="false"></label>
       </details>
+      <div class="blk hub-output"><label class="out" data-tip="Dossier où les fichiers récupérés sont écrits. Jamais sur le disque analysé." data-i18n-tip="expert.dossier_sortie.tip"><span data-i18n="expert.dossier_sortie">Dossier de sortie</span><input id="hOutputDir" spellcheck="false"></label></div>
       <section class="blk" aria-labelledby="hToolsTitle">
         <h3 id="hToolsTitle" data-i18n="expert.autres_outils">Autres outils</h3>
         <div class="tools" id="hTools"></div>
@@ -578,7 +578,9 @@
 </div>
 <div id="tipbox" role="tooltip"></div>
 
+<dialog id="choiceDialog" class="choice-dialog" aria-labelledby="choiceTitle"></dialog>
 <script src="ui/js/base.js?v=__VERSION__"></script>
+<script src="ui/js/selection.js?v=__VERSION__"></script>
 <script src="ui/js/feedback.js?v=__VERSION__"></script>
 <script src="ui/js/accueil.js?v=__VERSION__"></script>
 <script src="ui/js/guidage.js?v=__VERSION__"></script>

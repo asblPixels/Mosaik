@@ -27,6 +27,7 @@ Une image disque est une copie secteur par secteur. Un dossier de fichiers copi�
 
 - **Accueil** propose deux entrées. Les cartes de situation aident à choisir une méthode. Le catalogue sert quand vous savez déjà quel outil ouvrir. Le parcours guidé distingue l’outil, la source et le lancement.
 - **Mode avancé** regroupe la source, la méthode, les formats, les options de lecture et les accès directs aux outils. Pour un premier essai, gardez les réglages par défaut. Réduire les formats limite les résultats parasites et peut raccourcir certaines analyses.
+- **Parcourir les fichiers** et **Choisir un dossier** ouvrent le navigateur local. Vous pouvez aussi saisir directement un chemin. Le formatage et l’effacement conservent leurs confirmations propres, puis demandent de taper `POURSUIVRE`. Dans la dernière fenêtre, **Non** est disponible immédiatement et **Oui** après 10 secondes.
 - **Tâche en cours** présente la progression, les messages et les fichiers retrouvés. Si nécessaire, utilisez **Arrêter** et attendez la fin de l’arrêt avant de débrancher le support.
 - **Sons et annonces** active ou coupe les signaux de sélection et les annonces de tâche. La synthèse privilégie une voix locale de qualité supérieure quand le système en propose une. Pendant un scan dont la progression est connue, Mosaïk annonce les paliers de 10 %. Il réserve l’annonce de 100 % aux scans arrivés à leur terme.
 - **Rapport client** permet de conserver un compte rendu de l’intervention. Pour une transmission, retirez les chemins, noms de fichiers et identifiants sensibles.

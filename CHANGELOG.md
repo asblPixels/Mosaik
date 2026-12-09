@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.1.0] - 2026-12-09
+
+- Navigateur local pour sélectionner les images, fichiers et dossiers des outils avancés.
+- Vérification finale avant une opération destructive, avec saisie de POURSUIVRE et délai de 10 secondes.
+- Surveillance native des températures via sysfs sous Linux et les API système sous Windows.
+
 ## [13.0.0] - 2026-12-08
 
 - Annonces de progression par paliers de 10 %, voix locale de qualité supérieure privilégiée et confirmation sonore des sélections.

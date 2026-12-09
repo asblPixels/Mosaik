@@ -664,3 +664,14 @@ html[data-theme="dark"]{--verre-lumiere:rgba(218,233,255,.16);--verre-clair:rgba
 @media (prefers-reduced-motion:reduce){
   #tools .tool::before,#hTools .tool::before,.scard::before{transition:none}
 }
+
+.choice-dialog{width:min(640px,calc(100vw - 32px));max-height:85vh;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--fg);box-shadow:var(--sh3)}
+.choice-dialog::backdrop{background:rgba(15,22,32,.65)}
+.choice-dialog h2{margin-bottom:14px}
+.choice-dialog p{overflow-wrap:anywhere}
+.choice-dialog .row{flex-wrap:wrap}
+.choice-entries{display:grid;gap:4px;max-height:38vh;overflow:auto;margin:12px 0}
+.choice-entries .btn{width:100%;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.choix-parcourir{margin:0 0 8px;max-width:100%}
+.blk.hub-output{padding:10px 12px}
+.blk.hub-output > *:not(summary){margin:0 0 6px}

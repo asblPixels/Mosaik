@@ -44,8 +44,12 @@ $("sStop").onclick = async () => {
   sPoll();
 };
 $("sGo").onclick = async () => {
-  if(!confirm(t("js.eff.go.confirm", {d: sPlan.device, m: sPlan.model || ""}))) return;
-  try{ await api("/api/sanitize/start", {token: sPlan.token, confirm: $("sConfirm").value.trim()}); }
+  const plan = sPlan, phrase = $("sConfirm").value.trim();
+  if(!plan || phrase !== plan.confirm_phrase || !$("sAck").checked) return;
+  if(!await confirmerEcriture(t("js.eff.go.confirm", {d: plan.device, m: plan.model || ""}), plan.device)) return;
+  if(sPlan !== plan || !$("sAck").checked || $("sConfirm").value.trim() !== phrase) return;
+  $("sGo").disabled = true;
+  try{ await api("/api/sanitize/start", {token: plan.token, confirm: phrase}); }
   catch(e){ sPlan = null; $("sGo").disabled = true; return sShowErr("sErr", errMsg(e) + " — " + t("js.eff.reselect")); }
   show("sPlanBox", false); sPlan = null; sWatch();
 };

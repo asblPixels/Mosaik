@@ -34,6 +34,7 @@ $("hSessOpen").onclick = () => {
   $("destBox").innerHTML = `<h3>${esc(t("js.sess.title"))}</h3><p>${esc(t("js.sess.lead"))}</p>
     <label class="dest-f" data-tip="${esc(t("js.sess.path.tip"))}"><span>${esc(t("js.sess.path"))}</span><input id="sessPath" spellcheck="false" autocomplete="off" placeholder="analyse-….mosaik" data-tip="${esc(t("js.sess.path.tip"))}"></label>
     <div class="alert" id="destNote"></div><div class="pro-acts"><button class="btn primary" id="sessGo" data-tip="${esc(t("js.sess.go.tip"))}">${esc(t("js.sess.go"))}</button></div>`;
+  boutonParcourir("sessPath", "file");
   $("sessGo").onclick = async () => {
     let r;
     try{ r = await api("/api/session/ouvrir", {chemin: $("sessPath").value}); }
