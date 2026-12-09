@@ -108,7 +108,7 @@ def test_atelier_info_defaut_et_perso(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     a = client_report.atelier_info()
-    assert a["nom"] == "Pixel's ASBL" and a["logo_uri"] == ""
+    assert a["nom"] == "Pixel's ASBL" and a["logo_uri"].startswith("data:image/png;base64,")
     logo = tmp_path / "logo.png"
     logo.write_bytes(PNG)
     from mosaik_outils import atelier
