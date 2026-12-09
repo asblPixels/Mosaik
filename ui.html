@@ -72,6 +72,7 @@
 
 <main class="main" id="main">
 <header class="topbar" aria-label="État" data-i18n-aria="top.etat.aria">
+  <button type="button" class="btn ghost retour-hub" id="retourHub" data-tip="← Tous les outils" data-i18n-tip="nav.retour_hub" data-i18n="nav.retour_hub">← Tous les outils</button>
   <span class="crumb" id="crumb" data-i18n="nav.accueil">Accueil</span><span class="grow"></span>
   <span class="kpi" id="kTask" data-tip="Tâche en cours : étape, avancement et vitesse. Cliquez pour l'ouvrir." data-i18n-tip="top.kTask.tip"><i class="dot"></i><span id="kTaskTxt" data-i18n="top.kTaskTxt">Aucune tâche</span></span>
   <span class="kpi promon" id="proMon" hidden role="status" aria-live="polite"></span>
@@ -582,7 +583,7 @@
 </div>
 <div class="modal" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
   <div class="box pro-box">
-    <div class="bh"><b id="proTitle" data-i18n="home.outil">Outil</b>
+    <div class="bh"><button type="button" class="btn ghost retour-hub" id="retourOutil" data-tip="← Tous les outils" data-i18n-tip="nav.retour_hub" data-i18n="nav.retour_hub">← Tous les outils</button><b id="proTitle" data-i18n="home.outil">Outil</b>
       <button class="btn ghost" id="proClose" data-tip="Fermer (touche Échap)." data-i18n-tip="outil.proClose.tip"><svg class="ic"><use href="#i-x"/></svg></button></div>
     <div class="bb"><div class="dest" id="destBox"></div></div>
   </div>

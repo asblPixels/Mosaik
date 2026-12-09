@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [16.0.0] - 2026-12-09
+
+- Hub conforme à la direction visuelle approuvée : cartes neutres horizontales, regroupement par usage, descriptions et sélection bleue.
+- Retour « Tous les outils » disponible dans les pages et fenêtres des outils.
+- Maintien du numéro de version dans le splash et du ï rouge signalant une tâche active.
+
 ## [15.0.0] - 2026-12-09
 
 - Accueil par cartes avec recherche et explications françaises des actions.
