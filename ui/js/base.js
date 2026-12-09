@@ -110,3 +110,15 @@ $("aboutHome").onclick = () => go("home");
 if(LANG === "en") $("aboutGuide").href = "https://github.com/asblPixels/Mosaik/blob/main/README.md#recovery-tutorial";
 $("kTask").onclick = () => { if(!$("navRun").hidden) go("run"); };
 $("nav").onclick = e => { const b = e.target.closest("button[data-p]"); if(b) go(b.dataset.p); };
+
+
+// Retour au catalogue depuis toutes les pages et les fenêtres d'outils.
+const retourHub = $("retourHub");
+retourHub.onclick = () => {
+  if($("proModal")?.classList.contains("show")) $("proClose").click();
+  go("home");
+  setStep(2);
+  document.querySelector("#tools .tool")?.focus({preventScroll:true});
+  scrollTo(0, 0);
+};
+$("retourOutil").onclick = retourHub.onclick;
