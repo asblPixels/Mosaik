@@ -121,7 +121,7 @@ En ligne de commande sous Linux, une récupération vers un disque externe peut 
 
 ## Historique des versions
 
-Les changements en cours de préparation pour la v14 figurent dans [Développement en cours](CHANGELOG.md#développement-en-cours). Le [journal détaillé](CHANGELOG.md) donne les ajouts, reprises, corrections et limites par version.
+Les prochains chantiers proposés (V17 à V19) sont dans la [feuille de route](docs/FEUILLE-DE-ROUTE.md). Le [journal détaillé](CHANGELOG.md) donne les ajouts, reprises, corrections et limites par version.
 
 | Version | Évolutions et corrections |
 |---|---|

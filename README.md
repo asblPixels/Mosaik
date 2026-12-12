@@ -26,7 +26,7 @@ Mosaïk is an application for data recovery, storage acquisition, diagnostics an
 
 Recovery accesses its source in read-only mode. Cloning, formatting and erasure write to the target device.
 
-**Version 14 is in development.** The download link points to the latest published release. Version-specific changes and restrictions are documented in the [changelog](CHANGELOG.md).
+**Roadmap (French):** planned work for versions 17 to 19 is in [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md). The download link points to the latest published release; version-specific changes and restrictions are in the [changelog](CHANGELOG.md).
 
 ## Core capabilities
 
