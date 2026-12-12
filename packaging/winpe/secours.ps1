@@ -4,7 +4,8 @@
 #    la clé de secours et les disques USB restent modifiables (destination des fichiers récupérés) ;
 # 2. démarre Mosaïk en serveur local (--no-browser) : Windows PE n'a ni navigateur ni WebView2 ;
 # 3. ouvre l'interface dans le navigateur portable placé par vous sur la clé (\Navigateur), s'il existe ;
-# 4. propose un menu : mode texte sans navigateur, état des disques, déverrouillage pour effacement…
+# 4. propose un menu : mode texte sans navigateur, état des disques, déverrouillage pour effacement,
+#    réparation d'un Windows qui ne démarre plus (bcdboot, chkdsk, DISM, sfc)…
 #
 # Un disque interne n'est déverrouillé que sur demande explicite, avec une phrase à recopier.
 
@@ -172,6 +173,28 @@ function Unlock-PourEffacement($disqueCle) {
     Write-Host "  Disque $n déverrouillé. Mosaïk demandera encore sa propre confirmation avant d'effacer." -ForegroundColor Yellow
 }
 
+# --- Réparer un Windows qui ne démarre plus -------------------------------------------
+# Mosaik.exe (sans console) analyse puis répare ; il écrit son compte rendu dans un journal affiché ici.
+# Le disque de Windows n'est déverrouillé (puis reverrouillé) que par Mosaïk, après la phrase exacte.
+function Repair-Windows {
+    Titre "Réparer un Windows qui ne démarre plus"
+    Alerte "Si le disque est abîmé (bruits, lenteurs), sauvez d'abord vos fichiers (choix 2)."
+    $j = Join-Path $DONNEES "demarrage.log"
+    Remove-Item -LiteralPath $j -ErrorAction SilentlyContinue
+    Start-Process -FilePath $EXE -Wait -WindowStyle Hidden -ArgumentList ('demarrage --analyser --journal "' + $j + '"') | Out-Null
+    Get-Content -LiteralPath $j -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $_" }
+    $phrase = "REPARER WINDOWS"
+    Write-Host "  Réparations : chkdsk, mise à jour bloquée annulée (DISM), démarrage recréé (bcdboot), fichiers système (sfc)."
+    Write-Host "  Comptez 15 à 60 minutes. Ne coupez pas le courant."
+    $r = Read-Host "  Pour lancer, tapez exactement : $phrase (Entrée = annuler)"
+    if ($r -cne $phrase) { Alerte "annulé : rien n'a été écrit."; return }
+    Remove-Item -LiteralPath $j -ErrorAction SilentlyContinue
+    Write-Host "  Réparation en cours, patientez…"
+    Start-Process -FilePath $EXE -Wait -WindowStyle Hidden -ArgumentList ('demarrage --confirmer "' + $phrase + '" --journal "' + $j + '"') | Out-Null
+    Get-Content -LiteralPath $j -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $_" }
+    Write-Host "  Ensuite : choix 6 (Redémarrer), retirez la clé. Laissez Windows terminer s'il vérifie le disque."
+}
+
 # --- Démarrage ------------------------------------------------------------------------
 Clear-Host
 Write-Host "  Mosaïk — clé de secours (Pixel's ASBL)" -ForegroundColor Cyan
@@ -191,6 +214,7 @@ while ($true) {
     Write-Host "    5  Invite de commandes"
     Write-Host "    6  Redémarrer"
     Write-Host "    7  Éteindre"
+    Write-Host "    8  Réparer un Windows qui ne démarre plus"
     switch (Read-Host "  Votre choix") {
         "1" { Open-Interface $url $cle }
         "2" { Start-ModeTexte $cle $disqueCle }
@@ -199,6 +223,7 @@ while ($true) {
         "5" { Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" | Out-Null }
         "6" { & wpeutil.exe reboot }
         "7" { & wpeutil.exe shutdown }
+        "8" { Repair-Windows }
         default { }
     }
 }

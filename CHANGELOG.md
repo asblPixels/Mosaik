@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [16.1.0] - 2026-12-12
+
+- **Réparer un Windows qui ne démarre plus**, depuis la clé de secours Linux, la clé Windows PE (choix 8 du menu) ou l'outil « Réparer un Windows qui ne démarre plus » de l'interface (`mosaik demarrage` en ligne de commande). Diagnostic sans rien écrire, puis réparations après la phrase « REPARER WINDOWS », chacune précédée d'une sauvegarde :
+  - depuis Linux : fichiers de démarrage UEFI recopiés depuis Windows (et chemin de secours `\EFI\Boot\bootx64.efi`), entrée « Windows Boot Manager » recréée et remise en premier, code MBR et partition active rétablis sur les anciens PC en mode BIOS, NTFS corrigé par ntfsfix avec chkdsk programmé au démarrage, veille prolongée supprimée seulement avec la phrase « SUPPRIMER LA VEILLE » ;
+  - depuis Windows PE : chkdsk /f, mise à jour bloquée annulée (DISM /RevertPendingActions), démarrage recréé (bcdboot), fichiers système réparés (sfc hors ligne) ; seul le disque de Windows est déverrouillé, puis reverrouillé.
+- Ce que Linux ne sait pas faire (BCD absent, fichiers système de Windows) est signalé avec la marche à suivre sur la clé Windows PE ; un Windows chiffré par BitLocker est signalé, jamais modifié.
+
 ## [16.0.0] - 2026-12-09
 
 - Hub conforme à la direction visuelle approuvée : cartes neutres horizontales, regroupement par usage, descriptions et sélection bleue.

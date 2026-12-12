@@ -8,6 +8,7 @@ FEATURES = [
     ("journal_usn", "Fichiers supprimés récemment (journal des modifications NTFS)", "Récupération", "pro"),
     ("telephones", "Copier depuis un téléphone ou une tablette", "Récupération", "pro"),
     ("reparation", "Réparer des fichiers abîmés (photos, vidéos, Office, ZIP, PDF)", "Récupération", "pro"),
+    ("demarrage", "Réparer un Windows qui ne démarre plus (démarrage, disque, mise à jour bloquée)", "Disques", "pro"),
     ("clonage", "Clonage de disque", "Disques", "pro"),
     ("partitions", "Découpage et formatage", "Disques", "pro"),
     ("surveillance", "Surveillance CPU, RAM et température", "Système", "pro"),

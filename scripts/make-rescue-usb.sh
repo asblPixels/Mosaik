@@ -247,7 +247,7 @@ run() {  # exécute (ou affiche en simulation) une commande, jamais via un shell
 STAGE="$TMP/persist"
 ROOT="$STAGE"
 if [ "$DISTRO" = "ubuntu" ]; then ROOT="$STAGE/upper"; fi   # casper : couche supérieure dans upper/
-mkdir -p "$ROOT/opt" "$ROOT/usr/local/bin" "$ROOT/etc/xdg/autostart"
+mkdir -p "$ROOT/opt" "$ROOT/usr/local/bin" "$ROOT/etc/xdg/autostart" "$ROOT/usr/share/applications" "$ROOT/etc/skel/Desktop"
 if [ "$DISTRO" = "ubuntu" ]; then mkdir -p "$STAGE/work"; fi
 mkdir -p "$ROOT/opt/mosaik"
 SRC_COPIE=""
@@ -267,6 +267,11 @@ if [ -n "$SRC_COPIE" ]; then
 else
   : > "$ROOT/opt/mosaik/mosaik.py"   # simulation uniquement (téléchargement simulé)
 fi
+# Code de démarrage MBR de syslinux (GPL, 440 octets) pour réparer les anciens PC en mode BIOS :
+# l'image live ne le contient pas toujours, on prend celui de l'ordinateur qui prépare la clé.
+for mbr in /usr/lib/syslinux/mbr/mbr.bin /usr/share/syslinux/mbr.bin /usr/lib/SYSLINUX/mbr.bin; do
+  if [ -f "$mbr" ]; then mkdir -p "$ROOT/opt/mosaik/outils" && cp -- "$mbr" "$ROOT/opt/mosaik/outils/mbr.bin"; break; fi
+done
 chmod -R u+rwX,go+rX,go-w "$ROOT/opt/mosaik"
 if [ "$DISTRO" = "debian" ]; then printf '/ union\n' > "$STAGE/persistence.conf"; fi
 
@@ -310,6 +315,33 @@ Terminal=false
 X-GNOME-Autostart-enabled=true
 DESKTOP
 chmod 644 "$ROOT/etc/xdg/autostart/mosaik-secours.desktop"
+
+# Réparer un Windows qui ne démarre plus : terminal, analyse puis réparations après la phrase exacte.
+# Seul le disque de Windows est déverrouillé, le temps des réparations (Mosaïk le reverrouille ensuite).
+cat > "$ROOT/usr/local/bin/mosaik-reparer-windows" <<'REPARER'
+#!/bin/sh
+SUDO=""
+[ "$(id -u)" -eq 0 ] || SUDO="sudo"
+$SUDO python3 /opt/mosaik/mosaik.py demarrage
+echo
+printf "Appuyez sur Entrée pour fermer cette fenêtre. "
+read -r _
+REPARER
+chmod 755 "$ROOT/usr/local/bin/mosaik-reparer-windows"
+
+for dest in "$ROOT/usr/share/applications" "$ROOT/etc/skel/Desktop"; do
+  cat > "$dest/mosaik-reparer-windows.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Réparer Windows (Mosaïk)
+Comment=Réparer un Windows qui ne démarre plus : démarrage UEFI ou MBR, disque, veille prolongée
+Exec=/usr/local/bin/mosaik-reparer-windows
+Terminal=true
+Icon=drive-harddisk
+Categories=System;
+DESKTOP
+  chmod 755 "$dest/mosaik-reparer-windows.desktop"
+done
 
 # --- Écriture -----------------------------------------------------------------------
 if [ "$DRY" -eq 0 ]; then
