@@ -115,6 +115,12 @@ def relaunch_as_root(argv):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "demarrage":   # mosaik demarrage : réparer un Windows qui ne démarre plus
+        sys.path.insert(0, HERE)
+        from mosaik_outils.demarrage import cli as demarrage_cli
+        if sys.stdout is None:                             # Mosaik.exe fenêtré : sortie via --journal uniquement
+            sys.stdout = sys.stderr = open(os.devnull, "w")
+        sys.exit(demarrage_cli(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] == "turbo":       # mosaik turbo run|search|open …
         sys.path.insert(0, HERE)
         from turbo.cli import main as turbo_main

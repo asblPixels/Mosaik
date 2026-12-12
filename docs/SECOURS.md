@@ -10,12 +10,54 @@ Deux clés USB de secours démarrent un ordinateur en panne et ouvrent Mosaïk t
 | Ce qu'il faut | une image live Debian ou Ubuntu (gratuite) | le Windows ADK et son module Windows PE (gratuits, gros téléchargement) |
 | Interface de Mosaïk | complète, dans le navigateur de l'image live | navigateur portable à fournir, sinon mode texte |
 | Effacement total | Secure Erase ATA rarement bloqué | effacement par les outils Windows ; Secure Erase ATA plus souvent bloqué |
+| Réparer un Windows qui ne démarre plus | fichiers de démarrage UEFI, entrée UEFI, code MBR, NTFS (ntfsfix + chkdsk au démarrage) | tout cela plus BCD (bcdboot), chkdsk, mise à jour bloquée (DISM), fichiers système (sfc) |
 | Script | `scripts/make-rescue-usb.sh` | `scripts/creer-cle-secours.ps1` |
 
 - **Choisissez la clé Linux** si vous avez un PC Linux, si vous voulez une clé entièrement gratuite et sans l'ADK, ou pour un effacement total par Secure Erase.
 - **Choisissez la clé Windows PE** si vous n'avez que des PC Windows, ou si l'ordinateur en panne a besoin de pilotes Windows (certains contrôleurs RAID ou disques récents).
 
 > **Statut : aucune des deux clés n'a encore été essayée sur du vrai matériel.** Essayez-les sur un ordinateur dont vous n'avez pas besoin avant le jour où elles servent vraiment.
+
+## Réparer un Windows qui ne démarre plus
+
+Quand Windows ne démarre plus (écran noir, « No bootable device », « Boot device not found », redémarrages en boucle après une mise à jour, « Your PC/Device needs to be repaired »…), les deux clés peuvent **remettre le disque C: en route**, sans réinstaller Windows ni toucher à vos fichiers.
+
+**D'abord sauver les fichiers** si le disque est abîmé (bruits, lenteurs, erreurs) : une réparation écrit sur le disque.
+
+### Où la lancer
+
+- **Clé Windows PE** : choix **8** du menu, « Réparer un Windows qui ne démarre plus ».
+- **Clé Linux** : icône **Réparer Windows (Mosaïk)** sur le bureau ou dans le menu des applications (un terminal s'ouvre).
+- **Interface de Mosaïk** (sur la clé, ou sur un autre PC où le disque est branché) : outil « Réparer un Windows qui ne démarre plus », dans la catégorie Disques.
+- **Ligne de commande** : `sudo python3 /opt/mosaik/mosaik.py demarrage` (Linux), `Mosaik.exe demarrage --journal X:\demarrage.log` (Windows).
+
+### Comment ça se passe
+
+1. **Analyse, sans rien écrire.** Mosaïk trouve le ou les Windows, la partition de démarrage (EFI) ou le secteur de démarrage (anciens PC en mode BIOS), et liste ce qui ne va pas, avec la réparation proposée.
+2. **Confirmation.** Tapez exactement `REPARER WINDOWS`. Sans cette phrase, rien n'est écrit.
+3. **Réparations, chacune précédée d'une sauvegarde** (partition EFI en `.zip`, premier Mio du disque…) dans le dossier `Mosaik-reparation`, jamais sur le disque réparé. Les clés de secours verrouillent les disques internes : seul le disque de Windows est déverrouillé le temps de la réparation, puis reverrouillé.
+4. **Retirez la clé et redémarrez.** Si Windows lance une vérification du disque (chkdsk), laissez-la finir.
+
+### Ce que chaque clé répare
+
+| Panne | Clé Linux | Clé Windows PE |
+|---|---|---|
+| Gestionnaire de démarrage UEFI absent ou abîmé | recopié depuis `C:\Windows\Boot\EFI`, plus `\EFI\Boot\bootx64.efi` | `bcdboot` |
+| Entrée « Windows Boot Manager » disparue du BIOS (mise à jour du BIOS, pile changée, Linux installé à côté) | recréée et remise en premier (`efibootmgr`) | `bcdboot` |
+| Configuration de démarrage (BCD) absente ou fausse | signalé : utilisez la clé Windows PE | `bcdboot` |
+| Ancien PC en mode BIOS : code MBR effacé, plus de partition active | rétablis (`mbr.bin` de syslinux, table de partitions intacte) | `bcdboot`, partition rendue active |
+| Arrêt brutal, coupure de courant (NTFS « à vérifier ») | `ntfsfix`, puis chkdsk programmé au démarrage | `chkdsk /f` |
+| Mise à jour Windows bloquée (redémarrages en boucle) | signalé | `DISM /RevertPendingActions` |
+| Fichiers système de Windows abîmés | non | `sfc` hors ligne |
+| Windows en veille prolongée (démarrage rapide) | supprimée seulement avec la phrase `SUPPRIMER LA VEILLE` (la session en veille est perdue) | `chkdsk` |
+| Disque chiffré par BitLocker | signalé, jamais modifié : déverrouillez-le d'abord avec sa clé de récupération | idem (`manage-bde`) |
+
+### Limites, honnêtement
+
+- Réparations essayées sur des disques reconstitués (partition EFI vidée, entrée UEFI disparue, MBR effacé, NTFS « sale », veille prolongée), **pas encore sur un vrai PC en panne**.
+- Les commandes Windows PE (`bcdboot`, `chkdsk`, `DISM`, `sfc`) sont celles de Microsoft ; leur enchaînement par Mosaïk n'a pas pu être exécuté ici (il faut Windows PE).
+- Clé Linux : `efibootmgr` et `ntfs-3g` doivent être présents dans l'image live (c'est en général le cas des images de bureau Ubuntu et Debian, à vérifier sur la vôtre) ; sinon l'analyse le dit.
+- Un disque physiquement mourant ne se répare pas par logiciel : clonez-le d'abord (Mosaïk, clonage), puis réparez la copie.
 
 ## Clé Windows PE
 
