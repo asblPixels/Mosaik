@@ -114,6 +114,14 @@ class Source:
                 self._cache.pop(self._order.pop(0), None)
         return b
 
+    def read_exact(self, off, n):
+        """Lit exactement la plage demandée, sans le cache de blocs de 1 Mio : pour le contenu des
+        fichiers exportés, lu une seule fois. Un petit fichier ne coûte plus un bloc entier.
+        Même tolérance aux zones illisibles que read() (zéros, zone mémorisée)."""
+        if off < 0 or n <= 0 or off >= self.size:
+            return b""
+        return self._raw(off, min(n, self.size - off))
+
     def read(self, off, n):
         if off < 0 or n <= 0 or off >= self.size:
             return b""

@@ -1128,6 +1128,9 @@ def extract(reader, entry, dest, issues=None):
     issues = issues if issues is not None else Issues(MODULE)
     n = 0
     valid = entry.get("valid")
+    # contenu lu une seule fois : lecture exacte si le lecteur la propose (mosaik_app.source.Source),
+    # sinon par morceaux de 64 Kio comme les métadonnées
+    exact = getattr(reader, "read_exact", None)
     with open(dest, "wb") as f:
         if entry.get("data") is not None:
             f.write(entry["data"])
@@ -1141,7 +1144,8 @@ def extract(reader, entry, dest, issues=None):
                 p = 0
                 while p < ln:
                     k = min(4 * 1024 * 1024, ln - p)
-                    chunk = bytes(k) if off is None else _rd_chunks(reader, off + p, k, issues).ljust(k, b"\0")
+                    chunk = bytes(k) if off is None else (
+                        exact(off + p, k) if exact else _rd_chunks(reader, off + p, k, issues)).ljust(k, b"\0")
                     if valid is not None and n + k > valid:
                         keep = max(0, valid - n)
                         chunk = chunk[:keep] + bytes(k - keep)
