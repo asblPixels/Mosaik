@@ -114,6 +114,31 @@ class Source:
                 self._cache.pop(self._order.pop(0), None)
         return b
 
+    def prime(self, off, data):
+        """Place dans le cache les blocs de 1 Mio entièrement contenus dans `data` (lu à l'octet `off`) :
+        la recherche par signature vient de les lire, les carveurs n'ont pas à les redemander au disque."""
+        first = -(-off // self.BLOCK)
+        fin = off + len(data)
+        last = -(-fin // self.BLOCK) if fin >= self.size else fin // self.BLOCK   # dernier bloc, plus court
+        with self._lock:
+            for idx in range(first, last):
+                rel = idx * self.BLOCK - off
+                blk = data[rel:rel + self.BLOCK]
+                if len(blk) < min(self.BLOCK, self.size - idx * self.BLOCK) or idx in self._cache:
+                    continue
+                self._cache[idx] = bytes(blk)
+                self._order.append(idx)
+                if len(self._order) > 48:
+                    self._cache.pop(self._order.pop(0), None)
+
+    def read_exact(self, off, n):
+        """Lit exactement la plage demandée, sans le cache de blocs de 1 Mio : pour le contenu des
+        fichiers exportés, lu une seule fois. Un petit fichier ne coûte plus un bloc entier.
+        Même tolérance aux zones illisibles que read() (zéros, zone mémorisée)."""
+        if off < 0 or n <= 0 or off >= self.size:
+            return b""
+        return self._raw(off, min(n, self.size - off))
+
     def read(self, off, n):
         if off < 0 or n <= 0 or off >= self.size:
             return b""
