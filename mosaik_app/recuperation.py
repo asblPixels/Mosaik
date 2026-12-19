@@ -268,6 +268,7 @@ def run_scan(cfg, job):
             if not cur:
                 break
             main = len(cur)
+            src.prime(pos, cur)               # les carveurs relisent ces zones : depuis la mémoire
             fut = submit(pos + main)
             if not cur.strip(b"\0"):          # zone vide : rien à chercher
                 job.mark(pos, main, C_EMPTY)

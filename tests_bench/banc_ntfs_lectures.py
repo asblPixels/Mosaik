@@ -132,8 +132,17 @@ def passe_complete(image, chaud):
         t0 = time.perf_counter()
         recuperation.run_scan({"source": image, "out": sortie, "carve": True}, job)
         t = time.perf_counter() - t0
+    # tous les fichiers récupérés (noms d'origine et signatures) -> sha256 ; rapports exclus (horodatés)
+    resultats = {}
+    for r, _d, fs in os.walk(sortie):
+        for f in fs:
+            p = os.path.join(r, f)
+            rel = os.path.relpath(p, sortie).replace(os.sep, "/").split("/", 1)[-1]   # sans le dossier daté
+            if "/" not in rel and not rel.lower().endswith((".img", ".bin")):
+                continue                                   # rapport, partitions.txt, CSV… à la racine
+            resultats[rel] = sha256(p)
     shutil.rmtree(sortie)
-    return {"temps": {"complet": t}, "appels": dict(c.appels), "octets": dict(c.octets), "relus": dict(c.relus),
+    return {"temps": {"complet": t}, "resultats": resultats, "appels": dict(c.appels), "octets": dict(c.octets), "relus": dict(c.relus),
             "alertes": [l for l in job.log if "[WARN]" in l or "[ERR" in l],
             "par_fonction": sorted(((k, v[0], v[1]) for k, v in c.par_fonction.items()), key=lambda x: -x[2])}
 
@@ -218,8 +227,8 @@ def main():
     if a.complet_seul:
         r = passe_complete(a.image, a.chaud)
         r["image_intacte"] = sha256(a.image) == avant
-        print("cache %s · récupération complète · alertes : %d · image intacte : %s"
-              % ("chaud" if a.chaud else "froid", len(r["alertes"]), r["image_intacte"]))
+        print("cache %s · récupération complète · %d fichiers récupérés · alertes : %d · image intacte : %s"
+              % ("chaud" if a.chaud else "froid", len(r["resultats"]), len(r["alertes"]), r["image_intacte"]))
         print("  complet     %6.3f s  %6d lectures  %8.2f Mo demandés  dont %8.2f Mo relus"
               % (r["temps"]["complet"], r["appels"].get("complet", 0), r["octets"].get("complet", 0) / mo,
                  r["relus"].get("complet", 0) / mo))

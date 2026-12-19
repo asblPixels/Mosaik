@@ -98,3 +98,21 @@ def test_zone_illisible_remplie_de_zeros_comme_avant(tmp_path):
         assert src.bad_sectors == 65536 // 512
     finally:
         src.close()
+
+
+def test_blocs_du_balayage_places_dans_le_cache(tmp_path):
+    """Recherche par signature : les blocs que le balayage vient de lire ne sont pas redemandés au disque."""
+    chemin, data = _image(tmp_path, taille=5 * MIO + 300)
+    src = Source(chemin)
+    try:
+        src.prime(MIO // 2, data[MIO // 2:4 * MIO + 10])       # seuls les blocs 1, 2 et 3 sont entiers
+        demandes = _compter(src)
+        assert src.read(MIO + 5, 3 * MIO - 10) == data[MIO + 5:4 * MIO - 5]
+        assert demandes == []
+        assert src.read(10, 100) == data[10:110] and demandes == [(0, MIO)]   # bloc 0 incomplet : lu
+        # dernier bloc, plus court que 1 Mio : accepté seulement s'il est complet
+        demandes.clear()
+        src.prime(5 * MIO, data[5 * MIO:])
+        assert src.read(5 * MIO + 1, 50) == data[5 * MIO + 1:5 * MIO + 51] and demandes == []
+    finally:
+        src.close()
