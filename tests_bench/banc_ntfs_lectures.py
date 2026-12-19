@@ -50,7 +50,7 @@ class Compteur:
         self.octets = collections.Counter()
         self.relus = collections.Counter()
         self.par_fonction = collections.defaultdict(lambda: [0, 0])
-        self.vus = []                      # intervalles déjà lus (début, fin), pour les relectures
+        self.vus = bytearray((st.st_size + 511) // 512)   # secteurs déjà demandés pendant la passe
         self._fds = {}
 
     def _est_image(self, fd):
@@ -73,19 +73,21 @@ class Compteur:
         return "?"
 
     def _deja_lu(self, debut, fin):
-        n = 0
-        for a, b in self.vus:
-            if a < fin and debut < b:
-                n += min(b, fin) - max(a, debut)
-        return n
+        """Octets de [debut, fin) déjà demandés aux mêmes adresses (au secteur de 512 octets près),
+        puis marque la plage comme lue. Une relecture est comptée une fois par secteur relu."""
+        a, b = debut // 512, min(len(self.vus), (fin + 511) // 512)
+        if b <= a:
+            return 0
+        relus = (b - a - self.vus.count(0, a, b)) * 512
+        self.vus[a:b] = b"\x01" * (b - a)
+        return min(relus, fin - debut)
 
     def noter(self, fd, off, n):
         if not self._est_image(fd):
             return
         self.appels[self.phase] += 1
         self.octets[self.phase] += n
-        self.relus[self.phase] += min(n, self._deja_lu(off, off + n))
-        self.vus.append((off, off + n))
+        self.relus[self.phase] += self._deja_lu(off, off + n)
         k = self._appelant()
         self.par_fonction[k][0] += 1
         self.par_fonction[k][1] += n
@@ -115,6 +117,25 @@ class Compteur:
 
     def __exit__(self, *exc):
         os.pread, os.read, os.lseek = self._pread, self._read, self._lseek
+
+
+def passe_complete(image, chaud):
+    """Récupération complète telle que l'interface la lance : noms d'origine puis signatures."""
+    from mosaik_app import recuperation
+    from mosaik_app.job import Job
+    if not chaud:
+        vider_cache(image)
+    sortie = tempfile.mkdtemp(prefix="banc-ntfs-")
+    job = Job()
+    with Compteur(image) as c:
+        c.phase = "complet"
+        t0 = time.perf_counter()
+        recuperation.run_scan({"source": image, "out": sortie, "carve": True}, job)
+        t = time.perf_counter() - t0
+    shutil.rmtree(sortie)
+    return {"temps": {"complet": t}, "appels": dict(c.appels), "octets": dict(c.octets), "relus": dict(c.relus),
+            "alertes": [l for l in job.log if "[WARN]" in l or "[ERR" in l],
+            "par_fonction": sorted(((k, v[0], v[1]) for k, v in c.par_fonction.items()), key=lambda x: -x[2])}
 
 
 def passe(image, manifeste, chaud, signatures):
@@ -188,12 +209,27 @@ def main():
     ap.add_argument("manifeste")
     ap.add_argument("--chaud", action="store_true")
     ap.add_argument("--avec-signatures", action="store_true")
+    ap.add_argument("--complet-seul", action="store_true",
+                    help="une seule passe run_scan complète (noms d'origine + signatures), comme l'interface")
     ap.add_argument("--json")
     a = ap.parse_args()
     avant = sha256(a.image)
+    mo = 1024 * 1024
+    if a.complet_seul:
+        r = passe_complete(a.image, a.chaud)
+        r["image_intacte"] = sha256(a.image) == avant
+        print("cache %s · récupération complète · alertes : %d · image intacte : %s"
+              % ("chaud" if a.chaud else "froid", len(r["alertes"]), r["image_intacte"]))
+        print("  complet     %6.3f s  %6d lectures  %8.2f Mo demandés  dont %8.2f Mo relus"
+              % (r["temps"]["complet"], r["appels"].get("complet", 0), r["octets"].get("complet", 0) / mo,
+                 r["relus"].get("complet", 0) / mo))
+        for k, n, o in r["par_fonction"][:8]:
+            print("    %-45s %6d  %8.2f" % (k, n, o / mo))
+        if a.json:
+            json.dump(r, open(a.json, "w"), ensure_ascii=False, indent=1)
+        return
     r = passe(a.image, json.load(open(a.manifeste)), a.chaud, a.avec_signatures)
     r["image_intacte"] = sha256(a.image) == avant
-    mo = 1024 * 1024
     print("cache %s · %d/%d fichiers identiques (%d exportés, %.2f Mo de données) · alertes : %d · image intacte : %s"
           % ("chaud" if a.chaud else "froid", r["identiques"], r["attendus"], r["fichiers"], r["donnees"] / 1048576,
              len(r["alertes"]), r["image_intacte"]))
