@@ -199,7 +199,7 @@ Une clé USB bootable qui démarre un système Linux « live » et ouvre Mosaïk
 
 ### Ce qu'il vous faut
 
-- Un ordinateur Linux (pour préparer la clé) avec les outils `dd`, `sfdisk`, `mkfs.ext4` (paquets `util-linux` et `e2fsprogs`, présents par défaut) ; `sgdisk` (paquet `gdisk`) est utile pour les images Ubuntu.
+- Un ordinateur Linux (pour préparer la clé) avec les outils `dd`, `sfdisk`, `mkfs.ext4` (paquets `util-linux` et `e2fsprogs`, présents par défaut) ; `unsquashfs` (paquet `squashfs-tools`) est requis pour vérifier l’image ; `sgdisk` (paquet `gdisk`) est utile pour les images Ubuntu.
 - Une clé USB **d'au moins 4 Gio** (taille de l'image + 512 Mio pour Mosaïk).
 - Une image live **Debian** (ex. `debian-live-…-gnome.iso`) ou **Ubuntu** (ex. `ubuntu-…-desktop-amd64.iso`), téléchargée depuis le site officiel de la distribution. Relevez sa somme SHA-256 sur ce site.
 - Les **sources de Mosaïk**, au choix :
@@ -242,6 +242,7 @@ sudo bash scripts/make-rescue-usb.sh \
 
 - `--distro debian|ubuntu` est à ajouter si le nom du fichier ne contient ni « debian » ni « ubuntu ».
 - Le script affiche la clé choisie et attend la phrase `EFFACER /dev/sdb` (à recopier exactement).
+- Avant de demander confirmation ou d'écrire sur la clé, il vérifie dans le système live que Python 3.8+, un navigateur, `efibootmgr` et `ntfs-3g` sont installés ; une image minimale ou incomplète est refusée.
 - L'archive des sources est contrôlée avant extraction (un seul dossier racine, ni chemin absolu, ni « .. », ni lien) ; un dossier local avec un lien symbolique est refusé. Seuls les fichiers utiles de Mosaïk sont copiés.
 - Il écrit l'image, la **relit pour vérifier**, ajoute la partition de persistance, puis y place Mosaïk. Comptez quelques minutes.
 

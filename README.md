@@ -28,6 +28,13 @@ Recovery accesses its source in read-only mode. Cloning, formatting and erasure 
 
 **Roadmap (French):** planned work for versions 17 to 19 is in [docs/FEUILLE-DE-ROUTE.md](docs/FEUILLE-DE-ROUTE.md). The download link points to the latest published release; version-specific changes and restrictions are in the [changelog](CHANGELOG.md).
 
+## Interface screenshots
+
+Screenshots of Mosaïk 16.1.0 in French. The home screen groups tools by task; Advanced mode keeps the read-only status and analysis controls together.
+
+<p align="center"><img src="docs/capture-accueil-16-1.png" width="100%" alt="Mosaïk 16.1.0 home screen, tools grouped by task"></p>
+<p align="center"><img src="docs/capture-mode-avance-16-1.png" width="100%" alt="Mosaïk 16.1.0 Advanced mode, analysis controls and read-only status"></p>
+
 ## Core capabilities
 
 | Area | Capabilities |
