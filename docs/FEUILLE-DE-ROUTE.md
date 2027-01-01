@@ -24,7 +24,7 @@ Les clés de secours et la réparation du démarrage n’ont été vérifiées q
 - [ ] **M17-02 — Clé Linux démarrée en machine virtuelle** : construire la clé avec `make-rescue-usb.sh` sur une image Debian live officielle, la démarrer dans QEMU en UEFI **et** en BIOS. Critère : test automatique qui constate l’ouverture de Mosaïk et les disques internes en lecture seule.
 - [ ] **M17-03 — Clé Windows PE démarrée en machine virtuelle** : démarrer l’ISO de M17-01 dans QEMU (UEFI). Critère : menu de secours affiché, Mosaik.exe ouvert, disque interne verrouillé.
 - [ ] **M17-04 — Mosaik.exe sous Windows PE** : vérifier la décompression PyInstaller en mémoire et l’interface. Prévoir un repli si aucun navigateur portable ne démarre (interface minimale ou ligne de commande guidée).
-- [ ] **M17-05 — Image live incomplète détectée à la création** : `make-rescue-usb.sh` vérifie Python 3.8+, un navigateur, `efibootmgr` et `ntfs-3g` dans l’image choisie et refuse une image minimale en expliquant quoi prendre.
+- [x] **M17-05 — Image live incomplète détectée à la création** : `make-rescue-usb.sh` vérifie Python 3.8+, un navigateur, `efibootmgr` et `ntfs-3g` dans l’image choisie et refuse une image minimale en expliquant quoi prendre.
 - [ ] **M17-06 — Persistance sans manipulation** : entrée « Mosaïk (avec persistance) » ajoutée au menu de démarrage de la clé ; fonctionnement de la couche `upper/` de `casper` confirmé sur Ubuntu.
 - [ ] **M17-07 — Disques USB externes cohérents** : même règle sur les deux clés (aujourd’hui verrouillés sous Linux s’ils se disent « non amovibles », laissés modifiables sous Windows PE) ; choix explicite « Utiliser ce disque comme destination » qui le déverrouille.
 

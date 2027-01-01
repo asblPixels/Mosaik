@@ -30,6 +30,13 @@ Mosaïk retrouve les photos, documents, musiques et vidéos perdus sur un disque
 
 **Mode avancé** (menu de gauche) : tous les réglages sur une seule page, en groupes repliables (méthode, types de fichiers, erreurs matérielles, RAID, vue hexadécimale). La santé S.M.A.R.T. et la lecture seule restent en haut.
 
+## Aperçu de l’interface
+
+Captures de Mosaïk 16.1.0, interface française. L’accueil regroupe les fonctions par usage ; le mode avancé rassemble les réglages et garde la lecture seule visible.
+
+<p align="center"><img src="docs/capture-accueil-16-1.png" width="100%" alt="Accueil de Mosaïk 16.1.0, avec les fonctions groupées par usage"></p>
+<p align="center"><img src="docs/capture-mode-avance-16-1.png" width="100%" alt="Mode avancé de Mosaïk 16.1.0, réglages d’analyse et lecture seule"></p>
+
 ## Ce que Mosaïk fait, très exactement
 
 | Besoin | Ce que fait Mosaïk |

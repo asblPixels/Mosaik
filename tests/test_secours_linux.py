@@ -14,6 +14,7 @@ from conftest import HERE
 
 RACINE = os.path.dirname(HERE)
 SCRIPT = os.path.join(RACINE, "scripts", "make-rescue-usb.sh")
+CHECK_IMAGE = os.path.join(RACINE, "scripts", "check-rescue-image.sh")
 bash = pytest.mark.skipif(os.name == "nt" or shutil.which("bash") is None, reason="script Linux (bash absent ou Windows)")
 
 
@@ -44,6 +45,61 @@ def faux(tmp_path):
 def test_syntaxe():
     r = subprocess.run(["bash", "-n", SCRIPT], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+@bash
+def test_syntaxe_verification_image():
+    r = subprocess.run(["bash", "-n", CHECK_IMAGE], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def _paquet(nom, version, status="install ok installed"):
+    return "Package: %s\nStatus: %s\nVersion: %s\n\n" % (nom, status, version)
+
+
+@bash
+def test_verification_image_live_complete(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("".join((_paquet("python3", "3.11.2-1"),
+                               _paquet("firefox-esr", "128.0"),
+                               _paquet("efibootmgr", "17-2"),
+                               _paquet("ntfs-3g", "2022.10.3"))))
+    r = subprocess.run(["bash", CHECK_IMAGE, str(status)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "Python 3.11" in r.stdout and "firefox-esr" in r.stdout
+
+
+@bash
+def test_verification_image_live_refuse_minimale_et_python_trop_ancien(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("".join((_paquet("python3", "3.7.3-1"),
+                               _paquet("efibootmgr", "17-2", "deinstall ok config-files"))))
+    r = subprocess.run(["bash", CHECK_IMAGE, str(status)], capture_output=True, text=True)
+    assert r.returncode != 0
+    assert "Python 3.8" in r.stderr and "navigateur" in r.stderr
+    assert "ntfs-3g" in r.stderr and "image Debian/Ubuntu avec bureau" in r.stderr
+
+
+@bash
+def test_verification_image_live_ignore_paquets_non_installes(tmp_path):
+    status = tmp_path / "status"
+    status.write_text("".join((_paquet("python3", "3.8.0-1"),
+                               _paquet("chromium", "120.0", "deinstall ok config-files"),
+                               _paquet("firefox", "120.0"),
+                               _paquet("efibootmgr", "17-2"),
+                               _paquet("ntfs-3g", "2022.10.3"))))
+    r = subprocess.run(["bash", CHECK_IMAGE, str(status)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "navigateur firefox" in r.stdout
+
+
+@bash
+def test_preflight_image_avant_confirmation_et_ecriture():
+    with open(SCRIPT, encoding="utf-8") as f:
+        s = f.read()
+    assert 'mount -o loop,ro -- "$ISO"' in s and "unsquashfs -cat" in s
+    assert "check-rescue-image.sh" in s
+    assert s.index("\nverifier_image_live\n") < s.index('read -r ans') < s.index('run dd if="$ISO"')
 
 
 @bash

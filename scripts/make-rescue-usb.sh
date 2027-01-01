@@ -14,6 +14,7 @@
 set -euo pipefail
 
 REPO="https://github.com/asblPixels/Mosaik"
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 # fichiers de Mosaïk copiés sur la clé (le reste du dépôt n'y sert pas)
 CONTENU="mosaik.py mosaik_app turbo mosaik_outils ui.html ui assets LICENSE"
 MIB=$((1024 * 1024))
@@ -23,12 +24,18 @@ MAX_DEVICE=$((512 * 1024 * MIB))  # au-delà : probablement pas une clé, refus�
 ISO="" TARBALL="" SRCDIR="" TAG="" DEVICE="" DISTRO="" ISO_SHA256=""
 DRY=0 ALLOW_LARGE=0
 TMP=""
+ISO_MOUNT=""
 
 say()  { printf '\033[1;36m▶\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mERREUR\033[0m %s\n' "$*" >&2; exit 1; }
 
-cleanup() { if [ -n "$TMP" ] && [ -d "$TMP" ]; then rm -rf -- "$TMP"; fi; }
+cleanup() {
+  if [ -n "$ISO_MOUNT" ] && mountpoint -q -- "$ISO_MOUNT"; then
+    umount "$ISO_MOUNT" || warn "impossible de démonter l'image live : $ISO_MOUNT"
+  fi
+  if [ -n "$TMP" ] && [ -d "$TMP" ]; then rm -rf -- "$TMP"; fi
+}
 trap cleanup EXIT
 
 usage() {
@@ -164,6 +171,30 @@ if [ -n "$ISO_SHA256" ]; then
 else
   warn "Aucune somme --iso-sha256 fournie : l'authenticité de l'image n'est pas vérifiée."
 fi
+
+verifier_image_live() {
+  if [ "$DRY" -eq 1 ]; then
+    say "[simulation] vérification du système live ignorée (image factice)"
+    return
+  fi
+  for t in find mount mountpoint umount unsquashfs; do
+    command -v "$t" >/dev/null 2>&1 || die "outil manquant : $t (paquet squashfs-tools ou util-linux)"
+  done
+  ISO_MOUNT="$TMP/live"
+  mkdir -p "$ISO_MOUNT"
+  mount -o loop,ro -- "$ISO" "$ISO_MOUNT" || die "impossible d'ouvrir l'image ISO en lecture seule"
+  local squash
+  squash=$(find "$ISO_MOUNT" -type f -name filesystem.squashfs -print -quit)
+  [ -n "$squash" ] || die "aucun système live SquashFS trouvé ; choisissez une image Debian/Ubuntu Desktop"
+  unsquashfs -cat "$squash" var/lib/dpkg/status > "$TMP/dpkg-status" 2>/dev/null ||
+    die "impossible de lire la liste des paquets du système live"
+  bash "$SCRIPT_DIR/check-rescue-image.sh" "$TMP/dpkg-status" ||
+    die "image live non compatible avec la clé de secours"
+  umount "$ISO_MOUNT" || die "impossible de démonter l'image live après vérification"
+  ISO_MOUNT=""
+}
+
+verifier_image_live
 
 # --- Sécurité de la cible ----------------------------------------------------------
 # Renvoie 0 si $1 (chemin de périphérique) est, ou contient, un disque du système.
